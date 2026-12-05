@@ -23,7 +23,7 @@ import { MoneyAmount } from "@/components/money-amount";
 import { ScreenHeader } from "@/components/screen-header";
 import { BodyText, StackGap, SupportingText } from "@/components/screen";
 import { TextField } from "@/components/text-field";
-import { controlSize, space, typeScale } from "@/constants/theme";
+import { browseList, controlSize, space, typeScale } from "@/constants/theme";
 import { useAppTheme } from "@/navigation/app-theme";
 import { expenseBrowseIssues } from "./browse-state";
 import { formatBrowseDate, formatBrowseDateRange } from './browse-format';
@@ -110,20 +110,16 @@ export function ExpenseBrowse({
         accessibilityLabel={`${item.description || 'Expense'}, ${category?.name ?? 'Category'}, ${item.amount} Philippine pesos, ${formatExpenseDate(item.expenseDate)}${deletedOnly && item.deletedAt ? ', deleted ' + item.deletedAt.slice(0, 10) : ''}`}
         onPress={() => onOpenExpense(item.id)}
         style={{
-          minHeight: controlSize.field,
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 12,
-          paddingVertical: 11,
+          ...browseList.row,
           borderTopWidth: 1,
           borderColor: palette.fieldBorder,
         }}
       >
-        <CategoryIconMark iconKey={category?.iconKey ?? 'shapes'} colorKey={category?.colorKey ?? 'slate'} size={18} />
+        <CategoryIconMark iconKey={category?.iconKey ?? 'shapes'} colorKey={category?.colorKey ?? 'slate'} size={browseList.categoryIconSize} />
         <View
           style={{
             flex: 1,
-            gap: 5,
+            gap: browseList.rowTextGap,
           }}
         >
           <Text
@@ -138,7 +134,7 @@ export function ExpenseBrowse({
           <Text style={metadataStyle}>{category?.name ?? 'Category'}</Text>
           {deletedOnly && item.deletedAt ? <Text style={metadataStyle}>{`Deleted ${item.deletedAt.slice(0, 10)}`}</Text> : null}
         </View>
-        <View style={{ flexShrink: 1, alignItems: 'flex-end', gap: 5 }}>
+        <View style={{ flexShrink: 1, alignItems: 'flex-end', gap: browseList.rowTextGap }}>
           <MoneyAmount amount={item.amount} variant="row" />
           <Text style={metadataStyle}>{formatExpenseDate(item.expenseDate)}</Text>
         </View>
@@ -162,6 +158,8 @@ export function ExpenseBrowse({
           }
           keyExtractor={(expense) => expense.id}
           renderItem={renderExpense}
+          contentInsetAdjustmentBehavior="never"
+          automaticallyAdjustContentInsets={false}
           keyboardShouldPersistTaps="handled"
           onScroll={(event) => {
             if ((loaded?.expenses.length ?? 0) === 0) return;
@@ -185,6 +183,7 @@ export function ExpenseBrowse({
               insets.bottom + controlSize.navigation + controlSize.addAction,
             paddingHorizontal: space.screenHorizontal,
           }}
+          ListHeaderComponentStyle={{ paddingBottom: space.cardGap }}
           ListHeaderComponent={
             <StackGap>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.fieldLabelGap }}>
@@ -193,8 +192,10 @@ export function ExpenseBrowse({
               </View>
               {scopeLabel ? <SupportingText>{scopeLabel}</SupportingText> : null}
               {loaded && issues.length === 0 ? (
-                <View style={{ alignItems: 'center', gap: 3, paddingTop: 8, paddingBottom: 4 }}>
-                  <Text style={metadataStyle}>{deletedOnly ? 'Deleted total' : 'Total spent'}</Text>
+                <View style={browseList.summary}>
+                  <View style={browseList.summaryLabel}>
+                    <Text style={metadataStyle}>{deletedOnly ? 'Deleted total' : 'Total spent'}</Text>
+                  </View>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
                     <Text accessible={false} style={{ color: palette.textPrimary, fontFamily: fonts.semibold, fontSize: 42, letterSpacing: -2 }}>₱</Text>
                     <MoneyAmount amount={loaded.totalAmount} variant="total" />
@@ -209,8 +210,7 @@ export function ExpenseBrowse({
                   <View ref={categoryRef} collapsable={false} style={{ maxWidth: '100%' }}>
                   <CompactAction wrapLabel accessibilityLabel={`Category: ${selection.categoryId ? categoryName(categories.categories, selection.categoryId) : "All categories"}`} label={selection.categoryId ? categoryName(categories.categories, selection.categoryId) : "Category"} selected={selection.categoryId !== null} icon={<Shapes size={16} color={palette.brandPrimary} />} onPress={() => setCategoryOpen(true)} />
                   </View>
-                  <View style={{ flex: 1 }} />
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.fieldLabelGap, maxWidth: '100%' }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.fieldLabelGap, maxWidth: '100%', marginLeft: 'auto' }}>
                     <View ref={sortRef} collapsable={false} style={{ flexShrink: 1 }}>
                       <CompactAction wrapLabel label={sortByDate ? 'Date' : 'Amount'} accessibilityLabel={`Sort by ${sortByDate ? 'date' : 'amount'}: ${sortLabels[selection.sort]}; opens sort options`}
                         icon={sortAscending ? <ArrowUp size={17} color={palette.textSecondary} /> : <ArrowDown size={17} color={palette.textSecondary} />}

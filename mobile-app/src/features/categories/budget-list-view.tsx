@@ -16,7 +16,7 @@ import {
   type BudgetSortField,
 } from './budget-browse';
 import { CategoryIconMark } from '@/components/category-mark';
-import { controlSize, space, typeScale } from '@/constants/theme';
+import { browseList, controlSize, space, typeScale } from '@/constants/theme';
 import { useAppTheme } from '@/navigation/app-theme';
 
 import { SkeletonBlock, ListSkeleton } from '@/components/skeleton';
@@ -96,17 +96,13 @@ export function BudgetListView({
         accessibilityHint={canEdit ? 'Opens Category and Budget settings' : 'Opens Category details'}
         onPress={() => onOpen(category.id)}
         style={{
-          minHeight: 67,
+          ...browseList.row,
           borderTopWidth: 1,
           borderColor: palette.fieldBorder,
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 12,
-          paddingVertical: 12,
           flexWrap: 'wrap',
         }}>
-        <CategoryIconMark iconKey={category.iconKey} colorKey={category.colorKey} size={20} />
-        <View style={{ flex: 1, minWidth: 80, gap: 3 }}>
+        <CategoryIconMark iconKey={category.iconKey} colorKey={category.colorKey} size={browseList.categoryIconSize} />
+        <View style={{ flex: 1, minWidth: 80, gap: browseList.rowTextGap }}>
           <Text
             style={{ color: palette.textPrimary, fontFamily: fonts.medium, fontSize: 14 }}>
             {category.name}
@@ -114,7 +110,7 @@ export function BudgetListView({
           {!category.isActive ? <Text style={{ color: palette.textSecondary, fontFamily: fonts.regular, fontSize: 12 }}>Inactive</Text> : null}
           {!details ? <Text style={{ color: palette.stateWarning, fontFamily: fonts.regular, fontSize: 12 }}>No Budget set</Text> : null}
         </View>
-        <View style={{ alignItems: 'flex-end', maxWidth: '100%', gap: 3 }}>
+        <View style={{ alignItems: 'flex-end', maxWidth: '100%', gap: browseList.rowTextGap }}>
           {details ? (
             <>
               <Text style={{ color: palette.textPrimary, fontFamily: fonts.medium, fontSize: 14 }}>
@@ -150,11 +146,11 @@ export function BudgetListView({
           accessibilityLabel={planAvailable
             ? `Monthly-equivalent plan ${plan.monthlyEquivalent}; annual equivalent ${plan.annualEquivalent}; ${plan.budgetCount} active ${plan.budgetCount === 1 ? 'Budget' : 'Budgets'}`
             : 'Budget plan loading'}
-          style={{ gap: 4, alignItems: 'center', paddingTop: 4, paddingBottom: 6 }}>
+          style={browseList.summary}>
           <View ref={planInfoRef} collapsable={false}>
             <Pressable accessibilityRole="button" accessibilityLabel="About monthly plan"
               accessibilityState={{ expanded: planInfoVisible }} onPress={() => setPlanInfoVisible(true)}
-              style={{ minWidth: controlSize.minimumTarget, minHeight: controlSize.minimumTarget, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.fieldLabelGap }}>
+              style={{ ...browseList.summaryLabel, minWidth: controlSize.minimumTarget, flexDirection: 'row', alignItems: 'center', gap: space.fieldLabelGap }}>
               <Text style={{ color: palette.textSecondary, fontFamily: fonts.regular, fontSize: typeScale.metadata }}>
                 Monthly plan
               </Text>

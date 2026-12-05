@@ -156,7 +156,30 @@ test('summary opens statements and import and shows concise budget wording', asy
   assert.deepEqual(calls, ['history', 'import']);
   const text = renderer.root.findAllByType('Text').map(node => node.props.children).join(' ');
   assert.match(text, /Planned/);
+  assert.match(text, /50\.0% of plan used/);
   assert.doesNotMatch(text, /Budgeted|Based on recorded expenses|Highest spend|Imported/);
+});
+
+test('summary ring shows spending above plan and handles a missing plan', async (t) => {
+  const report = reviewFixture();
+  report.summary.actualAmount = '1000.00';
+  report.summary.comparison = { direction: 'above_plan', difference: { amount: '200.00' }, percentage: null };
+  const props = { report, onOpenExpenses() {}, onOpenImportHistory() {} };
+  const overPlan = await render(t, HomeSummary, props);
+  assert.ok(overPlan.root.findAllByType('View').some(node => node.props.accessibilityLabel === '125.0% of plan used'));
+  assert.equal(overPlan.root.findAllByType('Circle').length, 3);
+
+  const noPlanReport = {
+    ...report,
+    summary: {
+      ...report.summary,
+      planned: { ...report.summary.planned, amount: '0.00' },
+      comparison: { direction: 'no_plan', difference: { amount: '1000.00' }, percentage: null },
+    },
+  };
+  const noPlan = await render(t, HomeSummary, { ...props, report: noPlanReport });
+  assert.ok(noPlan.root.findAllByType('View').some(node => node.props.accessibilityLabel === 'No plan set'));
+  assert.equal(noPlan.root.findAllByType('Circle').length, 1);
 });
 
 test('budget review keeps annual checks when selected period is empty and opens exact annual expenses', async (t) => {
@@ -186,19 +209,20 @@ test('category review reveals low spending through More and opens budget without
 });
 
 
-test('home shows resolved months and omits charts for a single month or an empty report', async (t) => {
+test('home keeps the summary ring and omits trend charts for a single month or an empty report', async (t) => {
   const report = reviewFixture();
   report.monthlyExpenses = [report.monthlyExpenses[1]];
   report.range.fromDate = '2026-10-01'; report.range.toDate = '2026-10-31';
   const controller = { report, categories: [], chartCategoryIds: [], categoryMarkers: {}, months: 1, view: 'monthly', refresh() {} };
   const renderer = await render(t, HomeView, { controller, spaceStatus: null, onOpenExpenses() {}, onOpenBudgetCategory() {}, onOpenImportHistory() {} });
   assert.ok(target(renderer, 'Choose period, Oct 2026'));
-  assert.equal(renderer.root.findAllByType('Svg').length, 0);
+  assert.equal(renderer.root.findAllByType('Svg').length, 1);
   assert.equal(action(renderer, 'Totals'), undefined);
   assert.equal(action(renderer, 'Trends'), undefined);
   assert.ok(renderer.root.findAllByType('Text').some(node => node.props.children === 'Category spending'));
   const empty = { ...report, summary: { ...report.summary, expenseCount: '0' } };
   await act(async () => renderer.update(React.createElement(HomeView, { controller: { ...controller, report: empty }, spaceStatus: null, onOpenExpenses() {}, onOpenBudgetCategory() {}, onOpenImportHistory() {} })));
+  assert.equal(renderer.root.findAllByType('Svg').length, 1);
   assert.equal(renderer.root.findAllByType('Text').some(node => node.props.children === 'Category spending'), false);
   assert.ok(target(renderer, 'Insurance · 2026,'));
 });

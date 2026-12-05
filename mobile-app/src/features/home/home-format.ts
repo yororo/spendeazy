@@ -84,6 +84,16 @@ export function meterSegments(actual: string, limit: string) {
   return { allocation, excess: 100 - allocation };
 }
 
+export function planUsagePercent(actual: string, limit: string): string | null {
+  const cap = moneyToCents(limit);
+  if (cap <= 0n) return null;
+  const spent = moneyToCents(actual);
+  const magnitude = spent < 0n ? -spent : spent;
+  const tenths = (magnitude * 1000n + cap / 2n) / cap;
+  const sign = spent < 0n && tenths > 0n ? "-" : "";
+  return `${sign}${tenths / 10n}.${tenths % 10n}%`;
+}
+
 export function annualUsageText(actual: string, limit: string): string {
   const cap = moneyToCents(limit);
   if (cap <= 0n) return "No plan set";

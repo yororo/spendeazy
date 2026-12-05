@@ -6,6 +6,7 @@ import {
   View,
 } from "react-native";
 import type { ElementRef, ReactNode } from "react";
+import Svg, { Circle } from "react-native-svg";
 import type {
   HomeExpenseFilter,
   HomeReport,
@@ -24,6 +25,7 @@ import {
   compareMoney,
   formatPhp,
   labelMonth,
+  planUsagePercent,
 } from "./home-format";
 import { DesignSurface } from "@/components/design-surface";
 import { CategoryMarker } from "./category-marker";
@@ -218,13 +220,11 @@ function HomeSummary({
   const [showDetails, setShowDetails] = useState(false);
   const infoTrigger = useRef<ElementRef<typeof View>>(null);
   const { summary, range } = report;
-  const comparisonText =
-    summary.comparison.direction === "no_plan"
-      ? "No plan set"
-      : summary.comparison.direction === "equal_plan"
-        ? "Exactly on plan"
-        : `${formatPhp(summary.comparison.difference.amount.replace(/^-/, ""))} ${summary.comparison.direction === "above_plan" ? "above" : "below"} plan${summary.comparison.percentage ? ` (${summary.comparison.percentage.amount}%)` : ""}`;
-  const overPlan = summary.comparison.direction === "above_plan";
+  const { direction, difference, percentage } = summary.comparison;
+  const overPlan = direction === "above_plan";
+  const comparisonText = direction === "equal_plan"
+    ? "Exactly on plan"
+    : `${formatPhp(difference.amount.replace(/^-/, ""))} ${overPlan ? "above" : "below"} plan${percentage ? ` (${percentage.amount}%)` : ""}`;
   return (
     <ChartCard title="Summary" inset={20} accessory={
       <Pressable
@@ -238,12 +238,13 @@ function HomeSummary({
         <Info size={18} color={palette.textSecondary} />
       </Pressable>
     }>
+      <PlanRing actual={summary.actualAmount} limit={summary.planned.amount} />
       <View
         style={{
           flexDirection: "row",
           justifyContent: "space-between",
           flexWrap: "wrap",
-          gap: 12,
+          gap: space.cardGap,
         }}
       >
         <Pressable
@@ -256,10 +257,9 @@ function HomeSummary({
             })
           }
           style={{
-            minHeight: 48,
+            minHeight: controlSize.minimumTarget,
             maxWidth: "100%",
-            flexBasis: "100%",
-            gap: 3,
+            gap: space.rowGap,
           }}
         >
           <SupportingText>Recorded spending</SupportingText>
@@ -267,7 +267,7 @@ function HomeSummary({
             style={{
               color: palette.textPrimary,
               fontFamily: fonts.medium,
-              fontSize: 34,
+              fontSize: typeScale.summaryMetric,
               fontVariant: ["tabular-nums"],
             }}
           >
@@ -276,7 +276,8 @@ function HomeSummary({
         </Pressable>
         <View
           style={{
-            gap: 3,
+            maxWidth: "100%",
+            gap: space.rowGap,
           }}
         >
           <SupportingText>Planned</SupportingText>
@@ -284,7 +285,7 @@ function HomeSummary({
             style={{
               color: palette.textPrimary,
               fontFamily: fonts.medium,
-              fontSize: 18,
+              fontSize: typeScale.summaryMetric,
               fontVariant: ["tabular-nums"],
             }}
           >
@@ -292,28 +293,22 @@ function HomeSummary({
           </Text>
         </View>
       </View>
-      <View
-        accessible
-        accessibilityLabel={comparisonText}
-        style={{
-          gap: 9,
-        }}
-      >
-        <SpendingMeter actual={summary.actualAmount} limit={summary.planned.amount} prominent />
+      {direction !== "no_plan" ? (
         <Text
           style={{
             color: overPlan
               ? palette.stateNegative
               : palette.textSecondary,
             fontFamily: fonts.medium,
-            fontSize: 12,
-            textAlign: "right",
+            fontSize: typeScale.metadata,
+            textAlign: "center",
           }}
         >
           {comparisonText}
         </Text>
-      </View>
+      ) : null}
       {summary.expenseCount === "0" ? <BodyText>{onImport ? "No recorded expenses in this period. Import a statement or choose another period." : "No recorded expenses in this period. Choose another period to review spending."}</BodyText> : null}
+      <View style={{ height: 1, backgroundColor: palette.divider }} />
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
         {onImport ? <CompactAction label="Import statement" icon={<FileUp size={18} color={palette.brandPrimary} />} onPress={onImport} /> : null}
         <CompactAction label="Statements" variant="quiet" icon={<History size={18} color={palette.textSecondary} />} onPress={onOpenImportHistory} />
@@ -644,13 +639,45 @@ function CategoryChoice({ label, icon, selected, onPress }: {
     </Pressable>
   );
 }
-function SpendingMeter({ actual, limit, prominent = false }: { actual: string; limit: string; prominent?: boolean }) {
-  const { palette } = useAppTheme();
+function PlanRing({ actual, limit }: { actual: string; limit: string }) {
+  const { palette, fonts } = useAppTheme();
+  const percentage = planUsagePercent(actual, limit);
   const { allocation, excess } = meterSegments(actual, limit);
+  const ringRadius = 88;
+  const circumference = 2 * Math.PI * ringRadius;
   return (
-    <View accessible={false} style={{ height: prominent ? 10 : 7, borderRadius: 4, overflow: "hidden", flexDirection: "row", backgroundColor: palette.meterTrack }}>
-      <View style={{ height: prominent ? 10 : 7, width: `${allocation}%`, backgroundColor: prominent ? palette.chartBar : palette.spendingMeter }} />
-      <View style={{ height: prominent ? 10 : 7, width: `${excess}%`, backgroundColor: palette.meterExcess }} />
+    <View
+      accessible
+      accessibilityLabel={percentage === null ? "No plan set" : `${percentage} of plan used`}
+      style={{ alignSelf: "center", width: "100%", maxWidth: 224, aspectRatio: 1, justifyContent: "center", alignItems: "center" }}
+    >
+      <View
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0 }}
+      >
+        <Svg width="100%" height="100%" viewBox="0 0 200 200">
+          <Circle cx={100} cy={100} r={ringRadius} stroke={palette.meterTrack} strokeWidth={18} fill="none" />
+          {allocation > 0 ? (
+            <Circle cx={100} cy={100} r={ringRadius} stroke={palette.chartBar} strokeWidth={18} fill="none"
+              strokeDasharray={allocation < 100 ? [circumference * allocation / 100, circumference] : undefined}
+              rotation={-90} origin="100,100" />
+          ) : null}
+          {excess > 0 ? (
+            <Circle cx={100} cy={100} r={ringRadius} stroke={palette.meterExcess} strokeWidth={18} fill="none"
+              strokeDasharray={[circumference * excess / 100, circumference]}
+              strokeDashoffset={-circumference * allocation / 100} rotation={-90} origin="100,100" />
+          ) : null}
+        </Svg>
+      </View>
+      <Text
+        adjustsFontSizeToFit
+        numberOfLines={1}
+        style={{ maxWidth: "72%", textAlign: "center", color: palette.textPrimary, fontFamily: fonts.semibold, fontSize: percentage === null ? typeScale.summaryMetric : typeScale.budgetTotal, fontVariant: ["tabular-nums"] }}
+      >
+        {percentage ?? "No plan set"}
+      </Text>
+      {percentage === null ? null : <SupportingText>of plan used</SupportingText>}
     </View>
   );
 }

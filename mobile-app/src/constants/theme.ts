@@ -151,6 +151,28 @@ export const controlSize = {
   minimumTarget: 48,
 } as const;
 
+export const browseList = {
+  summary: {
+    alignItems: 'center',
+    gap: space.rowGap,
+    paddingTop: space.rowGap,
+    paddingBottom: space.fieldLabelGap,
+  },
+  summaryLabel: {
+    minHeight: controlSize.minimumTarget,
+    justifyContent: 'center',
+  },
+  row: {
+    minHeight: 67,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 12,
+  },
+  rowTextGap: 3,
+  categoryIconSize: 20,
+} as const;
+
 // Optical sizing for the supported-provider row: compact symbols need more height
 // than wide wordmarks. Both appearances retain the same row footprint.
 export const providerLogoSize = {

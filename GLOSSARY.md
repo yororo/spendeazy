@@ -63,7 +63,7 @@ An Expense removed from active lists and spending totals but retained with its A
 _Avoid_: Excluded Transaction, erased Expense
 
 **Home**:
-The overview of a Space's actual Expenses, planning equivalents, Budget checks and successful Statement Imports for the selected Reporting Period.
+The starting view for a Space's current Budget Alerts and recommended next step based on recorded Expenses. It also surfaces recent Statement Imports that add Expenses to earlier months, while each Budget remains tied to its applicable calendar month or year.
 _Avoid_: Spending Overview, Overview page
 
 **Appearance**:
@@ -115,6 +115,10 @@ _Avoid_: Projected breach, Over Budget
 **At Budget Limit**:
 A Category whose actual Expenses equal its applicable Budget limit exactly.
 _Avoid_: Over Budget, rounded-to-limit
+
+**Budget Alert**:
+A notice that recorded Expenses in a Space meet a condition that warrants attention for a Category's Budget in the applicable calendar month or year. It remains applicable while the condition holds, even after a User reviews it.
+_Avoid_: Task, to-do, reminder
 
 **Unbudgeted Expenses**:
 Expenses assigned to Categories without a current active Budget. They remain part of actual Expense totals without an invented spending limit.

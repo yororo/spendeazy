@@ -39,8 +39,20 @@ Stop and ask the user when any of these conditions applies:
 
 ## Daily startup
 
+After first-time setup, run `scripts/stop-mobile.sh` to clear any old local sessions, then run the launcher from Git Bash on Windows or Bash on Linux. Use the same sequence whenever you want to restart the local environment.
+
+```bash
+# cwd: .
+bash scripts/stop-mobile.sh
+bash scripts/start-mobile.sh
+```
+
+The launcher starts the local stack, opens the Android development build, and keeps Expo interactive for reloads. It builds the app if it is missing. Pass `--rebuild` to force a native build. After native configuration changes that require regeneration, follow [After a change](#after-a-change).
+
+Ctrl+C stops Expo and the launcher cleans up its API and emulator, while PostgreSQL stays running. After finishing local tests, run `bash scripts/stop-mobile.sh` again as part of cleanup (or before restarting the environment) to stop the entire stack, including PostgreSQL. For manual startup, follow the steps below.
+
 1. Complete [first-time setup](#first-time-setup).
-2. Stop old API, PostgreSQL, Metro, and emulator sessions.
+2. Stop old API, PostgreSQL, Metro, and emulator sessions (for example with `bash scripts/stop-mobile.sh`).
 3. For Android, run the preflight script below in Git Bash on Windows or Bash on Linux.
 
 The preflight script checks Docker, Android Debug Bridge (ADB), local settings, and the API port before startup.
@@ -146,6 +158,15 @@ Home requires the Google test account to be signed in on the device.
 See [Expo environment variables](https://docs.expo.dev/guides/environment-variables/) and [native generation](https://docs.expo.dev/workflow/continuous-native-generation/).
 
 ## Shutdown and reset
+
+After finishing local tests, run `scripts/stop-mobile.sh` as part of cleanup to stop the launcher, Expo/Metro, API, Android emulator, and PostgreSQL together. Run it again before `scripts/start-mobile.sh` whenever you want to restart the environment.
+
+```bash
+# cwd: .
+bash scripts/stop-mobile.sh
+```
+
+For manual shutdown:
 
 1. Stop Expo with Ctrl+C.
 2. Stop Nest with Ctrl+C.

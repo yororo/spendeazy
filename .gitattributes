@@ -1,1 +1,3 @@
 scripts/android-preflight.sh text eol=lf
+scripts/start-mobile.sh text eol=lf
+scripts/stop-mobile.sh text eol=lf

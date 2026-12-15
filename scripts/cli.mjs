@@ -1,9 +1,6 @@
 #!/usr/bin/env node
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { runDoctorCommand } from './cli/commands/doctor.mjs';
-import { runStackCommand } from './cli/commands/stack.mjs';
-import { runVerifyCommand } from './cli/commands/verify.mjs';
 import { CliError, EXIT } from './cli/lib/output.mjs';
 
 export function rootUsage() {
@@ -17,6 +14,8 @@ export function rootUsage() {
     '  doctor   Validate local tools, .env.local settings, and port availability',
     '  stack    Manage local PostgreSQL, API, Android emulator, and Metro/Expo',
     '  verify   Run deterministic CI-parity verification checks with isolated Postgres',
+    '  cloud    Validate a Linux cloud checkout or install Android tools',
+    '  ci       Run GitHub Actions release and deployment tasks',
     '',
     'Run `node scripts/cli.mjs <command> --help` for subcommand options.',
     '',
@@ -37,11 +36,15 @@ export async function runCli(argv) {
 
   switch (command) {
     case 'doctor':
-      return runDoctorCommand(rest);
+      return (await import('./cli/commands/doctor.mjs')).runDoctorCommand(rest);
     case 'stack':
-      return runStackCommand(rest);
+      return (await import('./cli/commands/stack.mjs')).runStackCommand(rest);
     case 'verify':
-      return runVerifyCommand(rest);
+      return (await import('./cli/commands/verify.mjs')).runVerifyCommand(rest);
+    case 'ci':
+      return (await import('./cli/commands/ci.mjs')).runCiCommand(rest);
+    case 'cloud':
+      return (await import('./cli/commands/cloud.mjs')).runCloudCommand(rest);
     default:
       throw new CliError(`Unknown command "${command}".\n\n${rootUsage()}`, { code: EXIT.CONFIG });
   }
@@ -53,7 +56,8 @@ async function main() {
     const code = await runCli(process.argv.slice(2));
     process.exitCode = code;
   } catch (error) {
-    const code = error instanceof CliError ? error.code : EXIT.FAIL;
+    const code = error instanceof CliError ? error.code
+      : error.code?.startsWith('ERR_PARSE_ARGS') ? EXIT.CONFIG : EXIT.FAIL;
     if (wantsJson) {
       process.stdout.write(`${JSON.stringify({
         ok: false,

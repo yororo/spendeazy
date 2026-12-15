@@ -1,14 +1,14 @@
 import { execFileSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
-import { resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 
 const apiDeploymentStep = "Deploy migration-tested container image";
 const apiJobName = "Build and deploy API";
 const sharedReleasePaths = [
-  "scripts/release-plan.mjs",
-  "scripts/verify-release-gates.mjs",
-  "scripts/run-api-migration-job.mjs",
+  "scripts/cli.mjs",
+  "scripts/cli/commands/ci.mjs",
+  "scripts/cli/ci/release-plan.mjs",
+  "scripts/cli/ci/verify-release-gates.mjs",
+  "scripts/cli/ci/run-api-migration-job.mjs",
 ];
 const runFields = "{workflow_runs: [.workflow_runs[] | {id, status, event, head_sha}]}";
 const jobFields = "{jobs: [.jobs[] | {name, steps: [(.steps // [])[] | {name, conclusion}]}]}";
@@ -54,7 +54,7 @@ export function apiNeedsPublication(baseline, changedFiles) {
   );
 }
 
-function main() {
+export function planRelease() {
   const repository = process.env.GITHUB_REPOSITORY;
   const revision = process.env.GITHUB_SHA;
   if (!repository || !revision || !process.env.GITHUB_OUTPUT) throw new Error("Release planning requires GitHub Actions context.");
@@ -67,5 +67,3 @@ function main() {
   appendFileSync(process.env.GITHUB_OUTPUT, `api=${changed}\n`);
   console.log(`api: ${changed ? "publish" : "unchanged"}; last successful upload ${baseline ?? "unknown"}; source ${revision}`);
 }
-
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();

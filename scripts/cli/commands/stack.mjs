@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import {
@@ -26,12 +26,14 @@ import {
 } from '../lib/output.mjs';
 import {
   commandExists,
-  findCheckoutOrphanProcesses,
+  isManaged,
+  processIdentity,
   httpGetText,
   isPidAlive,
   isWindows,
   killProcessTree,
   probePortBind,
+  queryAdbDevices,
   resolveCommand,
   runSync,
   sleep,
@@ -49,8 +51,9 @@ export function stackUsage() {
     'Subcommands:',
     '  status [--json]                                         Inspect running stack services',
     '  up [--target mobile|api] [--rebuild] [--attach] [--json] Start stack and wait until ready',
-    '  down [--keep-db] [--keep-emulator] [--json]             Stop managed stack services',
-    '  restart <api|metro> [--migrate] [--prepare] [--json]    Restart a single service cleanly',
+    '  down [--keep-db] [--json]                               Stop managed stack services',
+    '  restart api [--migrate] [--json]                        Restart the API',
+    '  restart metro [--prepare] [--rebuild] [--json]          Restart Metro',
     '  relaunch [--json]                                       Restore adb reverse and reopen app',
     '  logs <api|metro|emulator|postgres> [--tail N]           Print recent service logs',
     '  db-reset --yes [--json]                                 Destroy and recreate manual Postgres volume',
@@ -60,9 +63,11 @@ export function stackUsage() {
 export function readStackState(statePath = STACK_STATE_PATH) {
   if (!existsSync(statePath)) return null;
   try {
-    return JSON.parse(readFileSync(statePath, 'utf8'));
-  } catch {
-    return null;
+    const state = JSON.parse(readFileSync(statePath, 'utf8'));
+    if (state?.repoRoot !== REPO_ROOT || !state.services) throw new Error('Invalid checkout or services');
+    return state;
+  } catch (error) {
+    throw new CliError('Cannot use stack state at ' + statePath + ': ' + error.message, { code: EXIT.CONFIG });
   }
 }
 
@@ -74,7 +79,9 @@ export function writeStackState(state, statePath = STACK_STATE_PATH) {
     ...state,
     updatedAt: new Date().toISOString(),
   };
-  writeFileSync(statePath, `${JSON.stringify(next, null, 2)}\n`);
+  const temp = `${statePath}.${process.pid}.tmp`;
+  writeFileSync(temp, `${JSON.stringify(next, null, 2)}\n`);
+  renameSync(temp, statePath);
   return next;
 }
 
@@ -98,7 +105,7 @@ export function parseAdbDevices(output) {
 
 function listEmulators() {
   if (!commandExists('adb')) return { adbAvailable: false, emulators: [] };
-  const res = runSync('adb', ['devices'], { timeoutMs: 15_000 });
+  const res = queryAdbDevices();
   if (!res.ok) return { adbAvailable: false, emulators: [] };
   const emulators = parseAdbDevices(res.stdout).filter((d) => d.serial.startsWith('emulator-'));
   return { adbAvailable: true, emulators };
@@ -157,7 +164,13 @@ function buildMetroEnv(serial) {
 
 async function isApiHealthy(apiPort) {
   const res = await httpGetText(`http://127.0.0.1:${apiPort}/health`, 2000);
-  return res.ok;
+  if (!res.ok) return false;
+  try {
+    const body = JSON.parse(res.text);
+    return body.status === 'ok' && body.database === 'ready';
+  } catch {
+    return false;
+  }
 }
 
 async function isMetroRunning(metroPort) {
@@ -178,7 +191,7 @@ function launchAndroidDevClient(serial, metroPort) {
     ['-s', serial, 'shell', 'am', 'start', '-a', 'android.intent.action.VIEW', '-d', devClientUrl, ANDROID_PACKAGE],
     { timeoutMs: 15_000 },
   );
-  if (openUrl.ok && !openUrl.stdout.includes('Error:')) {
+  if (openUrl.ok && !openUrl.stderr.includes('Error:') && !openUrl.stdout.includes('Error:')) {
     return { ok: true, method: 'dev-client-uri' };
   }
   const monkey = runSync(
@@ -189,7 +202,14 @@ function launchAndroidDevClient(serial, metroPort) {
   return { ok: monkey.ok, method: 'launcher-activity' };
 }
 
-async function collectStackStatus({ repoRoot = REPO_ROOT, statePath = STACK_STATE_PATH } = {}) {
+export function stackReady(status, target) {
+  return status.postgres.healthy && status.api.managedAlive && status.api.healthy &&
+    (target === 'api' || (target === 'mobile' && status.emulator.managedAlive &&
+      status.emulator.booted && status.emulator.metroReverse &&
+      status.metro.managedAlive && status.metro.running));
+}
+
+async function collectStackStatus({ inspectAndroid = true, repoRoot = REPO_ROOT, statePath = STACK_STATE_PATH } = {}) {
   const config = loadLocalConfig({ repoRoot });
   const state = readStackState(statePath);
   const apiPort = config.apiPort ?? state?.apiPort ?? 3000;
@@ -197,20 +217,23 @@ async function collectStackStatus({ repoRoot = REPO_ROOT, statePath = STACK_STAT
 
   const postgres = getComposePostgresStatus({ cwd: repoRoot });
   const apiPid = state?.services?.api?.pid ?? null;
-  const apiPidAlive = isPidAlive(apiPid);
-  const apiHealthy = await isApiHealthy(apiPort);
+  const apiPidAlive = isManaged(state?.services?.api);
 
   const metroPid = state?.services?.metro?.pid ?? null;
-  const metroPidAlive = isPidAlive(metroPid);
-  const metroRunning = await isMetroRunning(metroPort);
+  const metroPidAlive = isManaged(state?.services?.metro);
+  const [apiHealthy, metroRunning] = await Promise.all([
+    isApiHealthy(apiPort), isMetroRunning(metroPort),
+  ]);
 
   const emuPid = state?.services?.emulator?.pid ?? null;
-  const emuPidAlive = isPidAlive(emuPid);
-  const { adbAvailable, emulators } = listEmulators();
-  const activeEmulator = emulators.find((e) => e.state === 'device') ?? emulators[0] ?? null;
+  const emuPidAlive = isManaged(state?.services?.emulator);
+  const { adbAvailable, emulators } = inspectAndroid ? listEmulators() : { adbAvailable: null, emulators: [] };
+  const activeEmulator = state?.emulatorSerial
+    ? emulators.find((e) => e.serial === state.emulatorSerial)
+    : emulators.find((e) => e.state === 'device') ?? emulators[0];
   const emulatorBooted = activeEmulator?.state === 'device' ? isEmulatorBooted(activeEmulator.serial) : false;
   const reverseRules = activeEmulator?.state === 'device' ? getAdbReverseList(activeEmulator.serial) : [];
-  const hasMetroReverse = reverseRules.some((r) => r.includes(`tcp:${metroPort}`));
+  const hasMetroReverse = reverseRules.some((r) => r.split(/\s+/).slice(-2).join(' ') === `tcp:${metroPort} tcp:${metroPort}`);
 
   return {
     stateFile: existsSync(statePath) ? statePath : null,
@@ -226,7 +249,7 @@ async function collectStackStatus({ repoRoot = REPO_ROOT, statePath = STACK_STAT
     emulator: {
       adbAvailable,
       serial: activeEmulator?.serial ?? null,
-      state: activeEmulator?.state ?? 'stopped',
+      state: !inspectAndroid ? 'unchecked' : !adbAvailable ? 'adb_unavailable' : activeEmulator?.state ?? 'stopped',
       booted: emulatorBooted,
       pid: emuPid,
       managedAlive: emuPidAlive,
@@ -244,13 +267,26 @@ async function collectStackStatus({ repoRoot = REPO_ROOT, statePath = STACK_STAT
   };
 }
 
-function renderStatusHuman(status) {
+function renderStatusHuman({ postgres, api, emulator, metro }) {
+  function serviceLine(name, service, healthy) {
+    const pid = service.pid ? ' (PID ' + service.pid + (service.managedAlive ? ')' : ', exited or unverified)') : '';
+    const tag = healthy ? 'OK' : service.pid ? 'WARN' : 'INFO';
+    const description = healthy ? 'ready' : service.managedAlive ? 'not ready' : 'unreachable';
+    return statusTag(tag) + ' ' + name + ' (:' + service.port + '): ' + description + pid;
+  }
   const lines = [
-    `${statusTag(status.postgres.healthy ? 'OK' : status.postgres.running ? 'WARN' : 'INFO')} PostgreSQL: ${status.postgres.state}`,
-    `${statusTag(status.api.healthy ? 'OK' : 'INFO')} API (:${status.api.port}): ${status.api.healthy ? 'healthy' : 'stopped'}${status.api.pid ? ` (pid ${status.api.pid}${status.api.managedAlive ? '' : ', exited'})` : ''}`,
-    `${statusTag(status.emulator.booted ? 'OK' : status.emulator.serial ? 'WARN' : 'INFO')} Emulator: ${status.emulator.serial ? `${status.emulator.serial} (${status.emulator.state}, booted=${status.emulator.booted}, reverse=${status.emulator.metroReverse})` : 'stopped'}`,
-    `${statusTag(status.metro.running ? 'OK' : 'INFO')} Metro (:${status.metro.port}): ${status.metro.running ? 'running' : 'stopped'}${status.metro.pid ? ` (pid ${status.metro.pid}${status.metro.managedAlive ? '' : ', exited'})` : ''}`,
+    statusTag(postgres.healthy ? 'OK' : postgres.running || !postgres.available ? 'WARN' : 'INFO') +
+      ' PostgreSQL: ' + postgres.state,
+    serviceLine('API', api, api.healthy),
   ];
+  if (emulator.state !== 'unchecked') {
+    const tag = emulator.booted && emulator.metroReverse ? 'OK'
+      : emulator.serial || !emulator.adbAvailable || emulator.pid ? 'WARN' : 'INFO';
+    const detail = emulator.serial
+      ? `${emulator.serial} (${emulator.state}, booted=${emulator.booted}, reverse=${emulator.metroReverse})`
+      : emulator.adbAvailable ? emulator.managedAlive ? 'waiting for ADB' : 'stopped' : 'ADB unavailable';
+    lines.push(statusTag(tag) + ' Emulator: ' + detail, serviceLine('Metro', metro, metro.running));
+  }
   return lines.join('\n');
 }
 
@@ -268,6 +304,7 @@ async function handleStatus(argv) {
     return EXIT.OK;
   }
   const status = await collectStackStatus();
+  status.ready = stackReady(status, status.target);
   emitResult({ json: parsed.values.json, payload: status, renderHuman: renderStatusHuman });
   return EXIT.OK;
 }
@@ -284,7 +321,15 @@ async function runMigrations(repoRoot) {
   }
 }
 
-async function startApiService({ repoRoot, apiPort, migrate = true }) {
+function trackService(spawned, onStart) {
+  const identity = processIdentity(spawned.pid);
+  if (!identity) throw new CliError('Could not verify process start time for PID ' + spawned.pid);
+  const service = { ...spawned, identity, startedAt: new Date().toISOString() };
+  onStart?.(service);
+  return service;
+}
+
+async function startApiService({ repoRoot, apiPort, migrate = true, onStart }) {
   if (migrate) {
     await runMigrations(repoRoot);
   }
@@ -294,12 +339,14 @@ async function startApiService({ repoRoot, apiPort, migrate = true }) {
     logFile,
   });
   try {
+    const service = trackService(spawned, onStart);
     await waitFor(() => isApiHealthy(apiPort), {
       timeoutMs: 120_000,
       intervalMs: 1500,
       isAlive: () => isPidAlive(spawned.pid),
       label: `API on port ${apiPort}`,
     });
+    return service;
   } catch (error) {
     await killProcessTree(spawned.pid);
     const tail = readLogTail(logFile, 30);
@@ -307,7 +354,6 @@ async function startApiService({ repoRoot, apiPort, migrate = true }) {
       code: EXIT.FAIL,
     });
   }
-  return { pid: spawned.pid, logFile, startedAt: new Date().toISOString() };
 }
 
 async function runStatementImportPrepare(repoRoot) {
@@ -322,7 +368,7 @@ async function runStatementImportPrepare(repoRoot) {
   }
 }
 
-async function startMetroService({ repoRoot, serial, metroPort, rebuild = false, prepare = true }) {
+async function startMetroService({ repoRoot, serial, metroPort, rebuild = false, prepare = true, onStart }) {
   if (prepare) {
     await runStatementImportPrepare(repoRoot);
   }
@@ -331,7 +377,7 @@ async function startMetroService({ repoRoot, serial, metroPort, rebuild = false,
   const needsBuild = rebuild || (serial && !isAndroidAppInstalled(serial));
   const args = needsBuild
     ? ['expo', 'run:android', '--device', serial, '--port', String(metroPort)]
-    : ['expo', 'start', '--dev-client', '--localhost', '--android', '--port', String(metroPort)];
+    : ['expo', 'start', '--dev-client', '--localhost', '--port', String(metroPort)];
 
   const spawned = spawnDetached('npx', args, {
     cwd: resolve(repoRoot, 'mobile-app'),
@@ -339,7 +385,9 @@ async function startMetroService({ repoRoot, serial, metroPort, rebuild = false,
     logFile,
   });
 
+  let service;
   try {
+    service = trackService(spawned, onStart);
     await waitFor(() => isMetroRunning(metroPort), {
       timeoutMs: needsBuild ? 900_000 : 120_000,
       intervalMs: 2000,
@@ -354,19 +402,27 @@ async function startMetroService({ repoRoot, serial, metroPort, rebuild = false,
     });
   }
 
-  if (serial) {
-    ensureAdbReverse(serial, metroPort);
-    if (!needsBuild) {
-      launchAndroidDevClient(serial, metroPort);
-    }
+  if (serial && (!ensureAdbReverse(serial, metroPort) || (!needsBuild && !launchAndroidDevClient(serial, metroPort).ok))) {
+    await killProcessTree(spawned.pid);
+    throw new CliError('Android reverse or app launch failed. Check adb devices and stack logs metro.');
   }
 
-  return {
-    pid: spawned.pid,
-    logFile,
-    builtNative: needsBuild,
-    startedAt: new Date().toISOString(),
-  };
+  return { ...service, builtNative: needsBuild };
+}
+
+export function canReuseEmulator({ adbAvailable, emulators }, managed, serial) {
+  if (!adbAvailable) throw new CliError('ADB unavailable. Check adb devices -l and host permissions.');
+  if (managed) {
+    if (!serial || !selectDevice(emulators, serial)) {
+      throw new CliError('Managed emulator is missing or offline in ADB. Check stack status and stack logs emulator.');
+    }
+    return true;
+  }
+  if (emulators.length) {
+    throw new CliError('Close external emulators before startup: ' + emulators.map((e) => e.serial).join(', '),
+      { code: EXIT.CONFIG });
+  }
+  return false;
 }
 
 async function handleUp(argv) {
@@ -396,6 +452,9 @@ async function handleUp(argv) {
   if (target !== 'mobile' && target !== 'api') {
     throw new CliError(`Invalid --target "${target}". Use mobile or api.`, { code: EXIT.CONFIG });
   }
+  if (parsed.values.rebuild && target === 'api') {
+    throw new CliError('--rebuild requires the mobile target.', { code: EXIT.CONFIG });
+  }
   if (parsed.values.attach && parsed.values.json) {
     throw new CliError('--attach cannot be combined with --json.', { code: EXIT.CONFIG });
   }
@@ -419,8 +478,19 @@ async function handleUp(argv) {
   const { apiPort, metroPort, selectedAvd } = doctorReport.config;
   const existingState = readStackState() ?? { services: {} };
   const services = { ...(existingState.services ?? {}) };
+  const reuseEmulator = target === 'mobile' && canReuseEmulator(
+    listEmulators(), isManaged(services.emulator), existingState.emulatorSerial,
+  );
   const spawnedThisRun = [];
   let emulatorSerial = existingState.emulatorSerial ?? null;
+  const saveState = () => writeStackState({
+    target, apiPort, metroPort, avd: selectedAvd, emulatorSerial, services,
+  });
+  // Record detached children before long readiness waits so down can recover after interruption.
+  const record = (key) => (service) => {
+    services[key] = service;
+    saveState();
+  };
   const warnings = [];
 
   try {
@@ -431,27 +501,19 @@ async function handleUp(argv) {
     }
 
     // 2. API (reuse if already managed and healthy)
-    if (isPidAlive(services.api?.pid) && (await isApiHealthy(apiPort))) {
-      // Already running and healthy
+    if (isManaged(services.api)) {
+      if (existingState.apiPort !== apiPort || !(await isApiHealthy(apiPort))) {
+        throw new CliError('Managed API changed port or is unhealthy. Run stack restart api.', { code: EXIT.FAIL });
+      }
     } else {
-      const apiService = await startApiService({ repoRoot: REPO_ROOT, apiPort, migrate: true });
+      const apiService = await startApiService({ repoRoot: REPO_ROOT, apiPort, migrate: true, onStart: record('api') });
       services.api = apiService;
       spawnedThisRun.push({ label: 'api', pid: apiService.pid });
     }
 
     if (target === 'mobile') {
       // 3. Android emulator
-      const { emulators } = listEmulators();
-      const managedEmuAlive = isPidAlive(services.emulator?.pid);
-
-      if (emulators.length > 0 && managedEmuAlive) {
-        emulatorSerial = emulators[0].serial;
-      } else if (emulators.length > 0) {
-        throw new CliError(
-          `An existing Android emulator (${emulators.map((e) => e.serial).join(', ')}) is already running outside this stack. Stop it or run \`node scripts/cli.mjs stack down\` first.`,
-          { code: EXIT.CONFIG },
-        );
-      } else {
+      if (!reuseEmulator) {
         const avd = selectedAvd || selectAvd(
           runSync('emulator', ['-list-avds'], { timeoutMs: 15_000 }).stdout.replace(/\r/g, '').split('\n'),
         );
@@ -459,16 +521,23 @@ async function handleUp(argv) {
           throw new CliError('No Android AVD found. Create an AVD with a Google Play image.', { code: EXIT.CONFIG });
         }
         const emuLog = resolve(STACK_LOGS_DIR, 'emulator.log');
-        const spawnedEmu = spawnDetached('emulator', ['-avd', avd], {
+        const spawnedEmu = spawnDetached('emulator', ['-avd', avd, '-no-snapshot'], {
           cwd: REPO_ROOT,
           logFile: emuLog,
         });
-        services.emulator = { pid: spawnedEmu.pid, logFile: emuLog, avd, startedAt: new Date().toISOString() };
         spawnedThisRun.push({ label: 'emulator', pid: spawnedEmu.pid });
+        emulatorSerial = null;
+        try {
+          services.emulator = { ...trackService(spawnedEmu), avd };
+        } catch (error) {
+          await killProcessTree(spawnedEmu.pid);
+          throw error;
+        }
+        saveState();
 
         emulatorSerial = await waitFor(() => {
           const { emulators: current } = listEmulators();
-          const ready = current.find((e) => e.state === 'device');
+          const ready = selectDevice(current);
           if (!ready) return false;
           return isEmulatorBooted(ready.serial) ? ready.serial : false;
         }, {
@@ -479,17 +548,20 @@ async function handleUp(argv) {
         });
       }
 
-      ensureAdbReverse(emulatorSerial, metroPort);
+      if (!ensureAdbReverse(emulatorSerial, metroPort)) {
+        throw new CliError('Could not configure adb reverse on ' + emulatorSerial);
+      }
 
       // 4. Metro / Expo
       if (parsed.values.attach) {
+        if (isManaged(services.metro)) throw new CliError('Stop detached Metro with stack down before --attach.');
         await runStatementImportPrepare(REPO_ROOT);
         const needsBuild = parsed.values.rebuild || !isAndroidAppInstalled(emulatorSerial);
         const expoArgs = needsBuild
           ? ['expo', 'run:android', '--device', emulatorSerial, '--port', String(metroPort)]
           : ['expo', 'start', '--dev-client', '--localhost', '--android', '--port', String(metroPort)];
 
-        writeStackState({ target, apiPort, metroPort, avd: selectedAvd, emulatorSerial, services });
+        saveState();
 
         const resolved = resolveCommand('npx', expoArgs);
         process.stdout.write(`Starting interactive Expo session (${needsBuild ? 'native build' : 'dev client'})...\n`);
@@ -499,6 +571,10 @@ async function handleUp(argv) {
           stdio: 'inherit',
         });
 
+        if (child.pid) {
+          spawnedThisRun.push({ label: 'metro', pid: child.pid });
+          record('metro')(trackService({ pid: child.pid }));
+        }
         const exitCode = await new Promise((resolvePromise) => {
           const cleanupOnSignal = async (signal) => {
             await killProcessTree(child.pid);
@@ -510,23 +586,21 @@ async function handleUp(argv) {
           child.once('error', () => resolvePromise(EXIT.FAIL));
         });
 
-        // Clean up API and emulator like start-mobile.sh did while keeping PostgreSQL running.
-        await stopManagedServices({ keepDb: true, keepEmulator: false });
+        // Interactive sessions leave PostgreSQL running.
+        const cleanup = await stopManagedServices({ keepDb: true });
+        if (!cleanup.ok) throw new CliError(cleanup.errors.join('\n'));
         return exitCode;
       }
 
-      if (!parsed.values.rebuild && isPidAlive(services.metro?.pid) && (await isMetroRunning(metroPort))) {
-        ensureAdbReverse(emulatorSerial, metroPort);
-      } else {
-        if (isPidAlive(services.metro?.pid)) {
-          await killProcessTree(services.metro.pid);
-        }
+      if (parsed.values.rebuild || !isManaged(services.metro) || !(await isMetroRunning(metroPort))) {
+        await stopService(services.metro, 'metro');
         const metroService = await startMetroService({
           repoRoot: REPO_ROOT,
           serial: emulatorSerial,
           metroPort,
           rebuild: parsed.values.rebuild,
           prepare: true,
+          onStart: record('metro'),
         });
         services.metro = metroService;
         spawnedThisRun.push({ label: 'metro', pid: metroService.pid });
@@ -536,16 +610,13 @@ async function handleUp(argv) {
       if (!pkgCheck.clean) warnings.push(...pkgCheck.warnings);
     }
 
-    writeStackState({
-      target,
-      apiPort,
-      metroPort,
-      avd: selectedAvd,
-      emulatorSerial,
-      services,
-    });
+    saveState();
 
-    const status = await collectStackStatus();
+    const status = await collectStackStatus({ inspectAndroid: target === 'mobile' });
+    if (!stackReady(status, target)) {
+      throw new CliError('Stack failed final readiness checks.', { code: EXIT.FAIL, details: status });
+    }
+    status.ready = true;
     const payload = { ok: true, target, warnings, status };
     emitResult({
       json: parsed.values.json,
@@ -563,83 +634,91 @@ async function handleUp(argv) {
     return EXIT.OK;
   } catch (error) {
     for (const item of spawnedThisRun.reverse()) {
-      await killProcessTree(item.pid);
+      if (services[item.label]?.pid === item.pid && isManaged(services[item.label])) {
+        await killProcessTree(item.pid);
+      }
     }
-    if (emulatorSerial && spawnedThisRun.some((s) => s.label === 'emulator')) {
-      runSync('adb', ['-s', emulatorSerial, 'emu', 'kill'], { timeoutMs: 10_000 });
+    for (const key of Object.keys(services)) {
+      if (!isPidAlive(services[key].pid)) delete services[key];
     }
+    if (Object.keys(services).length) saveState();
+    else clearStackState();
+
     throw error;
   }
 }
 
-async function stopManagedServices({ keepDb = false, keepEmulator = false } = {}) {
+async function stopService(service, key, serial) {
+  if (!isPidAlive(service?.pid)) return;
+  if (!isManaged(service)) {
+    throw new CliError('Cannot verify ownership of ' + key + ' PID ' + service.pid + '. Left it running. Inspect .local/stack/state.json.');
+  }
+  if (key === 'emulator' && serial) {
+    const result = runSync('adb', ['-s', serial, 'emu', 'kill'], { timeoutMs: 10_000 });
+    if (result.ok) {
+      const deadline = Date.now() + 15000;
+      while (isPidAlive(service.pid) && Date.now() < deadline) await sleep(500);
+      if (!isPidAlive(service.pid)) return;
+      if (!isManaged(service)) throw new CliError('Emulator PID changed during shutdown.');
+    }
+  }
+  await killProcessTree(service.pid);
+  if (isPidAlive(service.pid)) throw new CliError('Failed to stop ' + key + ' PID ' + service.pid);
+}
+
+export async function stopManagedServices({ keepDb = false,
+  statePath = STACK_STATE_PATH, stopDatabase = composeStop } = {}) {
   const config = loadLocalConfig({ repoRoot: REPO_ROOT });
-  const state = readStackState();
+  const state = readStackState(statePath);
   const actions = [];
   const warnings = [];
-  const stoppedPids = new Set();
 
-  // 1. Stop tracked PIDs (Metro -> API -> Emulator)
-  for (const key of ['metro', 'api']) {
-    const pid = state?.services?.[key]?.pid;
-    if (pid && isPidAlive(pid)) {
-      await killProcessTree(pid);
-      stoppedPids.add(pid);
-      actions.push(`Stopped managed ${key} (PID ${pid}).`);
+  const errors = [];
+  const remaining = { ...state?.services };
+  for (const key of ['metro', 'api', 'emulator']) {
+    const service = remaining[key];
+    if (!service) continue;
+    try {
+      await stopService(service, key, state.emulatorSerial);
+      delete remaining[key];
+      actions.push(key + ' stopped (PID ' + service.pid + ').');
+    } catch (error) {
+      errors.push(error.message);
     }
   }
 
-  // 2. Checkout-scoped orphan cleanup fallback
-  const orphans = findCheckoutOrphanProcesses(REPO_ROOT);
-  for (const orphan of orphans) {
-    if (stoppedPids.has(orphan.pid)) continue;
-    if (isPidAlive(orphan.pid)) {
-      await killProcessTree(orphan.pid);
-      stoppedPids.add(orphan.pid);
-      actions.push(`Stopped ${orphan.label} orphan (PID ${orphan.pid}).`);
-    }
-  }
-
-  // 3. Emulators
-  if (!keepEmulator) {
-    const { adbAvailable, emulators } = listEmulators();
-    if (!adbAvailable) {
-      actions.push('Skipped emulator shutdown (adb unavailable).');
-    } else if (emulators.length === 0) {
-      actions.push('No Android emulator running.');
-    } else {
-      for (const emu of emulators) {
-        runSync('adb', ['-s', emu.serial, 'emu', 'kill'], { timeoutMs: 10_000 });
-        actions.push(`Stopped Android emulator ${emu.serial}.`);
-      }
-      const deadline = Date.now() + 15_000;
-      while (Date.now() < deadline) {
-        if (listEmulators().emulators.length === 0) break;
-        await sleep(1000);
-      }
-      const remaining = listEmulators().emulators;
-      if (remaining.length > 0) {
-        warnings.push(`Android emulator did not exit within 15s: ${remaining.map((e) => e.serial).join(', ')}`);
-      }
-    }
-
-    const emuPid = state?.services?.emulator?.pid;
-    if (emuPid && isPidAlive(emuPid)) {
-      await killProcessTree(emuPid);
-    }
-  }
-
-  // 4. PostgreSQL
   if (!keepDb) {
-    const pg = composeStop({ cwd: REPO_ROOT });
-    actions.push(pg.detail);
+    const pg = stopDatabase({ cwd: REPO_ROOT });
+    (pg.ok ? actions : errors).push(pg.detail);
   }
 
-  clearStackState();
+  if (Object.keys(remaining).length) {
+    writeStackState({ ...state, services: remaining, emulatorSerial: remaining.emulator ? state.emulatorSerial : null }, statePath);
+  } else {
+    clearStackState(statePath);
+  }
 
-  // 5. Verify ports
-  const apiPort = config.apiPort ?? state?.apiPort ?? 3000;
-  const metroPort = config.metroPort ?? state?.metroPort ?? 8081;
+  // ADB can keep the old device offline briefly after the emulator exits.
+  if (state?.services?.emulator && state.emulatorSerial && !remaining.emulator) {
+    const deadline = Date.now() + 15_000;
+    while (true) {
+      const { adbAvailable, emulators } = listEmulators();
+      if (!adbAvailable) {
+        warnings.push('ADB unavailable. Could not confirm device removal.');
+        break;
+      }
+      if (!emulators.some((device) => device.serial === state.emulatorSerial)) break;
+      if (Date.now() >= deadline) {
+        errors.push('ADB still lists ' + state.emulatorSerial + '. Check stack status before restarting.');
+        break;
+      }
+      await sleep(1000);
+    }
+  }
+
+  // Verify ports
+  const apiPort = state?.apiPort ?? config.apiPort ?? 3000;
+  const metroPort = state?.metroPort ?? config.metroPort ?? 8081;
   const apiBindErr = await probePortBind(apiPort);
   if (apiBindErr === 'EADDRINUSE') {
     warnings.push(`API port ${apiPort} is still in use by another process; left running.`);
@@ -649,7 +728,7 @@ async function stopManagedServices({ keepDb = false, keepEmulator = false } = {}
     warnings.push(`Metro port ${metroPort} is still in use by another process; left running.`);
   }
 
-  return { ok: true, actions, warnings };
+  return { ok: !errors.length, actions, warnings, errors };
 }
 
 async function handleDown(argv) {
@@ -659,7 +738,6 @@ async function handleDown(argv) {
       args: argv,
       options: {
         'keep-db': { type: 'boolean', default: false },
-        'keep-emulator': { type: 'boolean', default: false },
         json: { type: 'boolean', default: false },
         help: { type: 'boolean', short: 'h', default: false },
       },
@@ -676,7 +754,6 @@ async function handleDown(argv) {
 
   const result = await stopManagedServices({
     keepDb: parsed.values['keep-db'],
-    keepEmulator: parsed.values['keep-emulator'],
   });
   emitResult({
     json: parsed.values.json,
@@ -684,11 +761,19 @@ async function handleDown(argv) {
     renderHuman: (data) => {
       const lines = data.actions.map((a) => `${statusTag('OK')} ${a}`);
       for (const w of data.warnings) lines.push(`${statusTag('WARN')} ${w}`);
-      lines.push('Stack shutdown complete.');
+      for (const error of data.errors) lines.push(statusTag('FAIL') + ' ' + error);
+      lines.push(data.ok ? 'Stack shutdown complete.' : 'Stack shutdown incomplete.');
       return lines.join('\n');
     },
   });
-  return EXIT.OK;
+  return result.ok ? EXIT.OK : EXIT.FAIL;
+}
+
+async function requireFreePort(port) {
+  const error = await probePortBind(port);
+  if (error) throw new CliError('Port ' + port + ' unavailable (' + error + '). Run doctor.', {
+    code: error === 'EADDRINUSE' ? EXIT.STOP : EXIT.CONFIG,
+  });
 }
 
 async function handleRestart(argv) {
@@ -715,8 +800,9 @@ async function handleRestart(argv) {
   }
 
   const service = parsed.positionals[0];
-  if (service !== 'api' && service !== 'metro') {
-    throw new CliError('Usage: node scripts/cli.mjs stack restart <api|metro> [--migrate] [--prepare]', {
+  if (parsed.positionals.length !== 1 || !['api', 'metro'].includes(service) ||
+      (service === 'api' ? parsed.values.prepare || parsed.values.rebuild : parsed.values.migrate)) {
+    throw new CliError('Usage: node scripts/cli.mjs stack restart api [--migrate] or stack restart metro [--prepare] [--rebuild]', {
       code: EXIT.CONFIG,
     });
   }
@@ -727,16 +813,13 @@ async function handleRestart(argv) {
 
   if (service === 'api') {
     const apiPort = config.apiPort ?? state.apiPort ?? 3000;
-    if (isPidAlive(services.api?.pid)) {
-      await killProcessTree(services.api.pid);
-    }
-    for (const orphan of findCheckoutOrphanProcesses(REPO_ROOT).filter((o) => o.label === 'API')) {
-      await killProcessTree(orphan.pid);
-    }
+    await stopService(services.api, 'api');
+    await requireFreePort(apiPort);
     services.api = await startApiService({
       repoRoot: REPO_ROOT,
       apiPort,
       migrate: parsed.values.migrate,
+      onStart: (api) => writeStackState({ ...state, apiPort, services: { ...services, api } }),
     });
     writeStackState({ ...state, apiPort, services });
     const payload = { ok: true, service: 'api', port: apiPort, pid: services.api.pid, logFile: services.api.logFile };
@@ -750,24 +833,19 @@ async function handleRestart(argv) {
 
   // service === 'metro'
   const metroPort = config.metroPort ?? state.metroPort ?? 8081;
-  if (isPidAlive(services.metro?.pid)) {
-    await killProcessTree(services.metro.pid);
-  }
-  for (const orphan of findCheckoutOrphanProcesses(REPO_ROOT).filter((o) => o.label === 'Expo/Metro')) {
-    await killProcessTree(orphan.pid);
-  }
   const { emulators } = listEmulators();
-  const serial = emulators.find((e) => e.state === 'device')?.serial ?? state.emulatorSerial ?? null;
-  if (parsed.values.rebuild && !serial) {
-    throw new CliError('No running Android emulator found for --rebuild.', { code: EXIT.CONFIG });
-  }
+  const serial = selectDevice(emulators, state.emulatorSerial)?.serial;
+  if (!serial) throw new CliError('Start the managed emulator with stack up first.');
 
+  await stopService(services.metro, 'metro');
+  await requireFreePort(metroPort);
   services.metro = await startMetroService({
     repoRoot: REPO_ROOT,
     serial,
     metroPort,
     rebuild: parsed.values.rebuild,
     prepare: parsed.values.prepare || parsed.values.rebuild,
+    onStart: (metro) => writeStackState({ ...state, metroPort, emulatorSerial: serial, services: { ...services, metro } }),
   });
   writeStackState({ ...state, metroPort, emulatorSerial: serial, services });
   const pkgCheck = checkMobilePackageScripts(REPO_ROOT);
@@ -790,6 +868,12 @@ async function handleRestart(argv) {
     },
   });
   return EXIT.OK;
+}
+
+export function selectDevice(emulators, serial) {
+  const devices = emulators.filter((e) => e.state === 'device');
+  if (serial) return devices.find((e) => e.serial === serial);
+  return devices.length === 1 ? devices[0] : undefined;
 }
 
 async function handleRelaunch(argv) {
@@ -817,7 +901,7 @@ async function handleRelaunch(argv) {
   if (!adbAvailable) {
     throw new CliError('ADB is unavailable.', { code: EXIT.FAIL });
   }
-  const active = emulators.find((e) => e.state === 'device');
+  const active = selectDevice(emulators, readStackState()?.emulatorSerial);
   if (!active) {
     throw new CliError('No booted Android emulator found. Run `node scripts/cli.mjs stack up` first.', { code: EXIT.FAIL });
   }
@@ -875,6 +959,9 @@ async function handleLogs(argv) {
     throw new CliError('--tail must be a positive integer.', { code: EXIT.CONFIG });
   }
 
+  if (parsed.positionals.length !== 1) {
+    throw new CliError('Specify exactly one service for logs.', { code: EXIT.CONFIG });
+  }
   if (service === 'postgres') {
     const res = runDocker(['compose', 'logs', '--tail', String(tailLines), 'postgres'], { cwd: REPO_ROOT });
     if (!res.ok) {
@@ -929,13 +1016,7 @@ async function handleDbReset(argv) {
 
   // Stop API before dropping volume so connections don't block reset.
   const state = readStackState();
-  if (isPidAlive(state?.services?.api?.pid)) {
-    await killProcessTree(state.services.api.pid);
-  }
-  for (const orphan of findCheckoutOrphanProcesses(REPO_ROOT).filter((o) => o.label === 'API')) {
-    await killProcessTree(orphan.pid);
-  }
-
+  await stopService(state?.services?.api, 'api');
   const downRes = composeDownVolumes({ cwd: REPO_ROOT });
   if (!downRes.ok) {
     throw new CliError(`docker compose down --volumes failed:\n${(downRes.stderr || downRes.stdout).trim()}`, {

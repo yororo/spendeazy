@@ -7,7 +7,9 @@ import { evaluateConfigChecks } from './commands/doctor.mjs';
 import { selectCheckIdsForChangedFiles, resolveSelectedChecks, CHECK_DEFINITIONS } from './commands/verify.mjs';
 import { loadLocalConfig, selectAvd, validateDatabaseUrl } from './lib/config.mjs';
 import { EXIT, extractFailureExcerpt, statusTag, worstExitCode } from './lib/output.mjs';
-import { parseAdbDevices, readStackState, writeStackState, clearStackState } from './commands/stack.mjs';
+import { isManaged, processIdentity, queryAdbDevices } from './lib/proc.mjs';
+import { spawnSync } from 'node:child_process';
+import { canReuseEmulator, selectDevice, stackReady, stopManagedServices, parseAdbDevices, readStackState, writeStackState, clearStackState } from './commands/stack.mjs';
 
 function makeTempDir() {
   return mkdtempSync(join(tmpdir(), 'sz-cli-test-'));
@@ -202,4 +204,131 @@ test('CLI rejects unknown commands with CONFIG exit code', async () => {
 test('sample env fixture from disk parses expected keys', () => {
   const fixture = readFileSync(new URL('./cli.test.mjs', import.meta.url), 'utf8');
   assert.match(fixture, /CLERK_SECRET_KEY/);
+});
+
+test('shutdown reports unverified emulator ownership and Compose failures', async () => {
+  const dir = makeTempDir();
+  const statePath = join(dir, 'state.json');
+  try {
+    const services = { emulator: { pid: process.pid } };
+    writeStackState({ services, emulatorSerial: 'emulator-5554' }, statePath);
+    const result = await stopManagedServices({
+      statePath,
+      stopDatabase: () => ({ ok: false, detail: 'Docker denied' }),
+    });
+    assert.equal(result.ok, false);
+    assert.match(result.errors[0], /Cannot verify ownership of emulator/);
+    assert.equal(result.errors[1], 'Docker denied');
+    assert.deepEqual(readStackState(statePath).services, services);
+    assert.equal(readStackState(statePath).emulatorSerial, 'emulator-5554');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('process ownership requires the original start time', () => {
+  const pid = process.pid;
+  const identity = processIdentity(pid);
+  assert.ok(identity);
+  assert.ok(isManaged({ pid, identity }));
+  assert.equal(isManaged({ pid, identity: 'stale' }), false);
+  assert.equal(isManaged({ pid }), false);
+});
+
+test('corrupt stack state is reported instead of silently discarded', () => {
+  const dir = makeTempDir();
+  const path = join(dir, 'state.json');
+  try {
+    writeFileSync(path, '{');
+    assert.throws(() => readStackState(path), { code: EXIT.CONFIG });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('ADB failures, external devices and managed emulator reuse are distinct', () => {
+  const emulators = parseAdbDevices('emulator-5556 device\nemulator-5554 device');
+  const devices = { adbAvailable: true, emulators };
+  assert.equal(selectDevice(emulators), undefined);
+  assert.equal(selectDevice(emulators, 'emulator-5554').serial, 'emulator-5554');
+  assert.equal(canReuseEmulator(devices, true, 'emulator-5554'), true);
+  assert.throws(() => canReuseEmulator(devices, false), { code: EXIT.CONFIG });
+  assert.throws(() => canReuseEmulator(devices, true, 'missing'), /offline/);
+  assert.throws(() => canReuseEmulator({ adbAvailable: false }, true), /ADB unavailable/);
+});
+
+test('readiness checks the requested services and exact mobile prerequisites', () => {
+  const status = {
+    postgres: { healthy: true }, api: { healthy: true, managedAlive: true },
+    emulator: { managedAlive: true, booted: true, metroReverse: true },
+    metro: { managedAlive: true, running: true },
+  };
+  assert.equal(stackReady(status, 'mobile'), true);
+  status.emulator.metroReverse = false;
+  assert.equal(stackReady(status, 'mobile'), false);
+  assert.equal(stackReady(status, 'api'), true);
+  status.api.managedAlive = false;
+  assert.equal(stackReady(status, 'api'), false);
+});
+
+test('invalid lifecycle options exit 2 with a single JSON error', () => {
+  for (const args of [['down', '--keep-emulator', '--help'], ['status', '--bogus'], ['restart', 'api', '--prepare'],
+    ['restart', 'metro', 'api'], ['up', '--target', 'api', '--rebuild'], ['db-reset']]) {
+    const result = spawnSync(process.execPath, ['scripts/cli.mjs', 'stack', ...args, '--json'],
+      { cwd: new URL('../../', import.meta.url), encoding: 'utf8' });
+    assert.equal(result.status, EXIT.CONFIG, result.stderr);
+    assert.equal(JSON.parse(result.stdout).exitCode, EXIT.CONFIG);
+  }
+});
+
+test('doctor catches invalid overrides and mobile port conflicts before startup', () => {
+  const config = loadLocalConfig({ env: { SPENDEAZY_MANUAL_DB_PORT: 'abc', SPENDEAZY_METRO_PORT: '70000' } });
+  const ids = (input, scope) => evaluateConfigChecks(input, { scope }).map((check) => check.id);
+  assert.ok(ids(config, 'all').includes('env:db-port'));
+  assert.ok(ids(config, 'all').includes('env:metro-port'));
+  assert.ok(!ids(config, 'api').includes('env:metro-port'));
+  assert.ok(ids({ ...config, metroPortValid: true, metroPort: config.dbPort }, 'mobile').includes('env:metro-port'));
+});
+
+test('down is repeatable with no state and an already stopped database', async () => {
+  const dir = makeTempDir();
+  const statePath = join(dir, 'state.json');
+  try {
+    const stopDatabase = () => ({ ok: true, detail: 'already stopped' });
+    for (let i = 0; i < 2; i++) {
+      const result = await stopManagedServices({ statePath, stopDatabase });
+      assert.equal(result.ok, true);
+      assert.equal(readStackState(statePath), null);
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('ADB inventory retries one timeout and fails fast on non-timeout errors', () => {
+  let calls = 0;
+  const recovered = queryAdbDevices(() => ++calls === 1 ? { timedOut: true } : { ok: true });
+  assert.equal(recovered.ok, true);
+  assert.equal(calls, 2);
+  calls = 0;
+  queryAdbDevices(() => { calls++; return { timedOut: true }; });
+  assert.equal(calls, 2);
+  calls = 0;
+  queryAdbDevices(() => { calls++; return { ok: false }; });
+  assert.equal(calls, 1);
+});
+
+test('CLI workflow commands reject unsupported tasks before running any job', async () => {
+  const { runCli } = await import('../cli.mjs');
+  for (const args of [['ci', 'unknown'], ['ci', 'migrate-api', '--dry-run'], ['cloud', 'unknown']]) {
+    await assert.rejects(runCli(args), { code: EXIT.CONFIG });
+  }
+});
+
+test('release planning tracks workflow entry points and ignores local stack changes', async () => {
+  const { apiNeedsPublication } = await import('./ci/release-plan.mjs');
+  for (const path of ['scripts/cli.mjs', 'scripts/cli/commands/ci.mjs', 'scripts/cli/ci/run-api-migration-job.mjs']) {
+    assert.equal(apiNeedsPublication('base', [path]), true);
+  }
+  assert.equal(apiNeedsPublication('base', ['scripts/cli/commands/stack.mjs']), false);
 });

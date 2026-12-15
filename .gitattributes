@@ -1,4 +1,1 @@
-scripts/cloud/bootstrap.sh text eol=lf
-scripts/cloud/bootstrap-android.sh text eol=lf
-scripts/cloud/env.sh text eol=lf
-scripts/cloud/validate.sh text eol=lf
+scripts/cli/cloud/*.sh text eol=lf

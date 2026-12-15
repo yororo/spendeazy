@@ -9,7 +9,7 @@ chat's workspace. The manual device workflow remains in [LOCAL_TESTING.md](LOCAL
 Set the saved cloud environment's setup command to:
 
 ```bash
-bash scripts/cloud/bootstrap.sh
+bash scripts/cli/cloud/bootstrap.sh
 ```
 
 Run it from the checked-out repository root. If the setup UI starts elsewhere,
@@ -33,10 +33,11 @@ Setup does not copy credentials into files or replace application settings.
 
 ```bash
 # cwd: repository root
-bash scripts/cloud/bootstrap.sh
-bash scripts/cloud/validate.sh
+bash scripts/cli/cloud/bootstrap.sh
+source scripts/cli/cloud/env.sh
+node scripts/cli.mjs cloud validate
 # Optional production Android bundle and container migration verification:
-bash scripts/cloud/validate.sh --bundle --migration-image
+node scripts/cli.mjs cloud validate --bundle --migration-image
 ```
 
 Setup downloads Node 24.11.1, verifies its archive against the official checksum,
@@ -59,7 +60,7 @@ and remove only the abandoned containers belonging to your run. Do not point
 tests at deployment or manual databases. Abrupt process termination can prevent
 cleanup. Docker failures are reported as failed checks, never skipped passes.
 
-Use `source scripts/cloud/env.sh` in each interactive shell for pinned Node,
+Use `source scripts/cli/cloud/env.sh` in each interactive shell for pinned Node,
 Android paths, writable npm/Gradle/Buildx caches, and disabled Expo telemetry.
 It does not edit shell profiles. Tools and caches are ignored under `.local/cloud`;
 set `SPENDEAZY_CLOUD_STATE` to an absolute writable directory to relocate them.
@@ -76,9 +77,9 @@ The default setup deliberately avoids large Android downloads and emulator boot.
 For native compilation, provide Java 21 and unzip, then run:
 
 ```bash
-bash scripts/cloud/bootstrap-android.sh --accept-licenses
+source scripts/cli/cloud/env.sh
+node scripts/cli.mjs cloud android --accept-licenses
 # Add --avd to also install the Android 15 Google Play image and create spendeazy.
-source scripts/cloud/env.sh
 cd mobile-app
 npx expo prebuild --platform android --no-install
 # Restore package.json android/ios script rewrites from Expo if present.

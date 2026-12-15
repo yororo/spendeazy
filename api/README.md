@@ -25,7 +25,7 @@ Production uses `npm run build`, the compiled migration command and `npm run sta
 
 ## Test
 
-`npm test -- --runInBand` runs unit tests. `npm run test:postgres` runs all required HTTP/PostgreSQL integration suites and fails when any required `TEST_*_DATABASE_URL` is unset or two suites share a database. Use the root [isolated API/PostgreSQL launcher](../docs/local-checks.md#api-and-isolated-postgresql) to provision one disposable database per suite. The historical ownership migration suite also receives its own empty pre-Space database. Automated suites use Clerk test doubles; [real Clerk testing](docs/LOCAL_TESTING.md) is separate.
+`npm test -- --runInBand` runs unit tests. `npm run test:postgres` runs all required HTTP/PostgreSQL integration suites and fails when any required `TEST_*_DATABASE_URL` is unset or two suites share a database. Use the root [CLI](../scripts/cli/README.md#project-checks) command `node scripts/cli.mjs verify --only api:postgres` to provision one disposable database per suite. The historical ownership migration suite also receives its own empty pre-Space database. Automated suites use Clerk test doubles; [real Clerk testing](docs/LOCAL_TESTING.md) is separate.
 
 The required integration database variables are:
 

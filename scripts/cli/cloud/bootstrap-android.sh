@@ -3,14 +3,14 @@
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/env.sh"
 if [[ ${1:-} != --accept-licenses || $# -gt 2 || (${2:-} != '' && ${2:-} != --avd) ]]; then
-  echo 'Usage: bash scripts/cloud/bootstrap-android.sh --accept-licenses [--avd]' >&2
+  echo 'Usage: node scripts/cli.mjs cloud android --accept-licenses [--avd]' >&2
   exit 1
 fi
 [[ $(uname -s) == Linux && $(uname -m) == x86_64 ]] || exit 1
 for tool in java unzip curl sha256sum flock; do
   command -v "$tool" >/dev/null || { echo "Missing prerequisite: $tool" >&2; exit 1; }
 done
-[[ $(node -v) == v24.11.1 ]] || { echo 'Run cloud/bootstrap.sh first.' >&2; exit 1; }
+[[ $(node -v) == v24.11.1 ]] || { echo 'Run bash scripts/cli/cloud/bootstrap.sh first.' >&2; exit 1; }
 mkdir -p "$ANDROID_HOME" "$ANDROID_USER_HOME" "$GRADLE_USER_HOME"
 exec 9>"$SPENDEAZY_CLOUD_STATE/operation.lock"
 flock -n 9 || { echo 'Another cloud setup/validation is running in this state directory.' >&2; exit 1; }

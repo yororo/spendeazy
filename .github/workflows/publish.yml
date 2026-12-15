@@ -46,7 +46,7 @@ jobs:
         id: release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node scripts/release-plan.mjs
+        run: node scripts/cli.mjs ci release-plan
       - name: Select API validation for manual workflow checks
         if: github.event_name == 'workflow_dispatch'
         id: manual
@@ -102,7 +102,7 @@ jobs:
           DATABASE_URL: ${{ secrets.SPENDEAZYAPI2_DATABASE_URL }}
           REGISTRY_USERNAME: ${{ secrets.SPENDEAZYAPI2_REGISTRY_USERNAME }}
           REGISTRY_PASSWORD: ${{ secrets.SPENDEAZYAPI2_REGISTRY_PASSWORD }}
-        run: node scripts/run-api-migration-job.mjs
+        run: node scripts/cli.mjs ci migrate-api
       - name: Remove migration job if the runner was interrupted
         if: always() && steps.azure_login.outcome == 'success'
         env:

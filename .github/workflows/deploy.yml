@@ -38,7 +38,7 @@ jobs:
           node-version: 24.11.1
       - name: Classify the complete change set
         id: classify
-        run: node scripts/documentation-changes.mjs
+        run: node scripts/cli.mjs ci documentation-changes
 
   validate:
     needs: [detect_changes]

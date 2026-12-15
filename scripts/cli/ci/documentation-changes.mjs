@@ -1,7 +1,5 @@
 import { execFileSync } from "node:child_process";
 import { appendFileSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 
 const documentationDirectories = [
   "docs/",
@@ -194,7 +192,7 @@ function changedPathsForComparison(comparison) {
   return parseNameStatusZ(output.toString("utf8"));
 }
 
-function main() {
+export function classifyChanges() {
   const eventPath = process.env.GITHUB_EVENT_PATH;
   const eventName = process.env.GITHUB_EVENT_NAME;
   const outputPath = process.env.GITHUB_OUTPUT;
@@ -209,13 +207,4 @@ function main() {
 
   appendFileSync(outputPath, `documentation_only=${documentationOnly}\n`);
   console.log(`documentation_only=${documentationOnly}; classified ${changedPaths.length} changed path(s)`);
-}
-
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  try {
-    main();
-  } catch (error) {
-    console.error(`Unable to classify changes safely: ${error.message}`);
-    process.exitCode = 1;
-  }
 }

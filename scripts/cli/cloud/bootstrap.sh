@@ -28,4 +28,4 @@ fi
 npm ci --include=dev --prefix "$SPENDEAZY_REPO_ROOT/api"
 npm ci --include=dev --prefix "$SPENDEAZY_REPO_ROOT/mobile-app"
 npm --prefix "$SPENDEAZY_REPO_ROOT/mobile-app" run statement-import:prepare
-echo 'Cloud setup complete. Run: bash scripts/cloud/validate.sh'
+echo 'Cloud setup complete. Run: source scripts/cli/cloud/env.sh && node scripts/cli.mjs cloud validate'

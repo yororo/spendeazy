@@ -2,12 +2,12 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
-const require = createRequire(new URL('../api/package.json', import.meta.url));
+const require = createRequire(new URL('../../../api/package.json', import.meta.url));
 const { load } = require('js-yaml');
-const deploy = load(readFileSync(new URL('../.github/workflows/deploy.yml', import.meta.url), 'utf8'));
-const publish = load(readFileSync(new URL('../.github/workflows/publish.yml', import.meta.url), 'utf8'));
-const ci = load(readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8'));
-const mobilePackage = JSON.parse(readFileSync(new URL('../mobile-app/package.json', import.meta.url), 'utf8'));
+const deploy = load(readFileSync(new URL('../../../.github/workflows/deploy.yml', import.meta.url), 'utf8'));
+const publish = load(readFileSync(new URL('../../../.github/workflows/publish.yml', import.meta.url), 'utf8'));
+const ci = load(readFileSync(new URL('../../../.github/workflows/ci.yml', import.meta.url), 'utf8'));
+const mobilePackage = JSON.parse(readFileSync(new URL('../../../mobile-app/package.json', import.meta.url), 'utf8'));
 
 function permitted(jobName, { event = 'push', validation = 'success', changed = 'true', migrate = 'success', verifyOnly = false, cancelled = false } = {}) {
   const job = publish.jobs[jobName];
@@ -65,18 +65,21 @@ export function requireMobileChecks(job) {
   }
 }
 requireMobileChecks(ci.jobs.mobile);
+const missingTests = load(readFileSync(new URL('./fixtures/ci-mobile-omits-application-tests.yml', import.meta.url), 'utf8'));
+assert.throws(() => requireMobileChecks(missingTests.jobs.mobile), /missing npm test/);
 assert.equal(mobilePackage.scripts.web, undefined);
 assert.ok(mobilePackage.scripts.typecheck);
 
 assert.deepEqual(Object.keys(publish.jobs).sort(), ['api', 'changes', 'migrate']);
 assert.equal(publish.jobs.changes.steps.some(step => step.run?.includes('test "$GITHUB_REF" = refs/heads/main')), true);
-assert.equal(publish.jobs.changes.steps.some(step => step.run === 'node scripts/release-plan.mjs'), true);
+assert.equal(publish.jobs.changes.steps.some(step => step.run === 'node scripts/cli.mjs ci release-plan'), true);
 assert.deepEqual(publish.jobs.migrate.needs, ['changes']);
 assert.deepEqual(publish.jobs.api.needs, ['changes', 'migrate']);
 assert.equal(publish.jobs.migrate.outputs.digest, '${{ steps.image.outputs.digest }}');
 const apiImage = publish.jobs.migrate.steps.find(step => step.name === 'Build and publish API image');
 assert.equal(apiImage.with.tags, 'syoro/spendeazy-api:${{ github.sha }}');
 const migration = publish.jobs.migrate.steps.find(step => step.name === 'Run migrations with the published image');
+assert.equal(migration.run, 'node scripts/cli.mjs ci migrate-api');
 assert.equal(migration.env.MIGRATION_IMAGE, 'syoro/spendeazy-api@${{ steps.image.outputs.digest }}');
 const apiDeploy = publish.jobs.api.steps.find(step => step.name === 'Deploy migration-tested container image');
 assert.equal(apiDeploy.with.imageToDeploy, 'syoro/spendeazy-api@${{ needs.migrate.outputs.digest }}');
@@ -100,7 +103,7 @@ for (const workflow of [deploy, publish, ci]) {
     }
   }
 }
-const workflowSource = ['../.github/workflows/ci.yml', '../.github/workflows/deploy.yml', '../.github/workflows/publish.yml']
+const workflowSource = ['../../../.github/workflows/ci.yml', '../../../.github/workflows/deploy.yml', '../../../.github/workflows/publish.yml']
   .map(path => readFileSync(new URL(path, import.meta.url), 'utf8')).join('\n');
 assert.doesNotMatch(workflowSource, /web_artifact|staticwebapps-deploy|Playwright|Vite|browser suite|web\/dist/iu);
 console.log('Release gates verified: isolated API/PostgreSQL checks, mobile application/parser/lint/type checks, current-source API deployment, and blocking migration safeguards. These checks do not certify a native emulator or release.');

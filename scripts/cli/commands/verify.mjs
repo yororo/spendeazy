@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { isDocumentationPath } from '../../documentation-changes.mjs';
+import { isDocumentationPath } from '../ci/documentation-changes.mjs';
 import { REPO_ROOT, VERIFY_DIR } from '../lib/config.mjs';
 import { buildDockerEnv, withDisposablePostgres } from '../lib/docker.mjs';
 import {
@@ -29,7 +29,7 @@ export const CHECK_DEFINITIONS = [
     dependsOn: [],
     cwd: '.',
     command: 'node',
-    args: ['scripts/verify-release-gates.mjs'],
+    args: ['scripts/cli.mjs', 'ci', 'release-gates'],
   },
   {
     id: 'cli:unit',
@@ -263,15 +263,10 @@ export function selectCheckIdsForChangedFiles(changedFiles) {
       addScope('api');
     } else if (filePath.startsWith('mobile-app/')) {
       addScope('mobile');
-    } else if (filePath === 'scripts/cli.mjs' || filePath.startsWith('scripts/cli/') || filePath.startsWith('scripts/cloud/')) {
+    } else if (filePath === 'scripts/cli.mjs' || filePath.startsWith('scripts/cli/')) {
       selected.add('cli:unit');
       selected.add('release-gates');
-    } else if (
-      filePath.startsWith('.github/workflows/')
-      || filePath === 'scripts/verify-release-gates.mjs'
-      || filePath === 'scripts/release-plan.mjs'
-      || filePath === 'scripts/run-api-migration-job.mjs'
-    ) {
+    } else if (filePath.startsWith('.github/workflows/')) {
       selected.add('release-gates');
     } else if (filePath === 'package.json' || filePath === 'compose.yaml') {
       addScope('root');

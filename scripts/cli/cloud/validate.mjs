@@ -1,8 +1,8 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { runVerify } from '../cli/commands/verify.mjs';
-import { REPO_ROOT } from '../cli/lib/config.mjs';
+import { runVerify } from '../commands/verify.mjs';
+import { REPO_ROOT } from '../lib/config.mjs';
 
 const args = parseArgs({
   args: process.argv.slice(2),
@@ -15,7 +15,7 @@ const args = parseArgs({
 
 const state = process.env.SPENDEAZY_CLOUD_STATE;
 if (!state) {
-  throw new Error('Run through scripts/cloud/validate.sh.');
+  throw new Error('Run node scripts/cli.mjs cloud validate.');
 }
 
 const logDir = resolve(state, 'logs', `${Date.now()}-${Math.random().toString(16).slice(2, 8)}`);

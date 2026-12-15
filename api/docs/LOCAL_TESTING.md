@@ -25,7 +25,7 @@ The Clerk profile must have a usable primary verified email. The API verifies th
 | `406` during provisioning | Primary verified email is usable |
 | `503` during provisioning | API secret key and Clerk connectivity |
 
-Existing automated API suites use Clerk test doubles and isolated databases; see [local checks](../../docs/local-checks.md). A manually minted token checks API authentication and does not establish native Google sign-in behavior.
+Existing automated API suites use Clerk test doubles and isolated databases; see [local checks](../../scripts/cli/README.md#project-checks). A manually minted token checks API authentication and does not establish native Google sign-in behavior.
 
 ## Account deletion recovery
 

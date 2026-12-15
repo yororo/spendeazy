@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Source from any directory; generated tools and logs stay out of Git.
-SPENDEAZY_REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+SPENDEAZY_REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 export SPENDEAZY_REPO_ROOT
 export SPENDEAZY_CLOUD_STATE="${SPENDEAZY_CLOUD_STATE:-$SPENDEAZY_REPO_ROOT/.local/cloud}"
 if [[ $SPENDEAZY_CLOUD_STATE != /* ]]; then

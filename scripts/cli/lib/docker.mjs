@@ -86,15 +86,14 @@ export function getComposePostgresStatus({ cwd = REPO_ROOT, unixSocket = false }
   try {
     // Docker Compose prints either a JSON array or newline-delimited JSON objects depending on version.
     const firstLine = raw.startsWith('[') ? JSON.parse(raw)[0] : JSON.parse(raw.split('\n')[0]);
+    if (!firstLine) return { available: true, running: false, healthy: false, state: 'stopped' };
     const state = String(firstLine?.State || 'unknown').toLowerCase();
     const health = String(firstLine?.Health || '').toLowerCase();
     const running = state === 'running';
     const healthy = running && (health === 'healthy' || health === '');
     return { available: true, running, healthy, state: health ? `${state} (${health})` : state };
   } catch {
-    const running = raw.toLowerCase().includes('running');
-    const healthy = raw.toLowerCase().includes('healthy');
-    return { available: true, running, healthy, state: running ? 'running' : 'stopped' };
+    return { available: false, running: false, healthy: false, state: 'invalid_compose_output' };
   }
 }
 

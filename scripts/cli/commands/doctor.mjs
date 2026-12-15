@@ -10,7 +10,7 @@ import {
 } from '../lib/config.mjs';
 import { checkDockerCompose } from '../lib/docker.mjs';
 import { CliError, EXIT, emitResult, statusTag, worstExitCode } from '../lib/output.mjs';
-import { commandExists, isPidAlive, probePortBind, runSync } from '../lib/proc.mjs';
+import { commandExists, isManaged, probePortBind, queryAdbDevices, runSync } from '../lib/proc.mjs';
 
 const VALID_SCOPES = new Set(['all', 'api', 'mobile']);
 
@@ -33,13 +33,13 @@ export function doctorUsage() {
   ].join('\n');
 }
 
-function readManagedPids(statePath = STACK_STATE_PATH) {
+function readManagedPids(statePath, config, repoRoot) {
   if (!existsSync(statePath)) return { api: false, metro: false };
   try {
     const state = JSON.parse(readFileSync(statePath, 'utf8'));
     return {
-      api: isPidAlive(state?.services?.api?.pid),
-      metro: isPidAlive(state?.services?.metro?.pid),
+      api: state?.repoRoot === repoRoot && state.apiPort === config.apiPort && isManaged(state.services?.api),
+      metro: state?.repoRoot === repoRoot && state.metroPort === config.metroPort && isManaged(state.services?.metro),
     };
   } catch {
     return { api: false, metro: false };
@@ -49,6 +49,16 @@ function readManagedPids(statePath = STACK_STATE_PATH) {
 export function evaluateConfigChecks(config, { scope = 'all' } = {}) {
   const checks = [];
   const needsMobile = scope === 'all' || scope === 'mobile';
+
+  if (config.dbPortValid === false) {
+    checks.push({ id: 'env:db-port', status: 'FAIL', exitCode: EXIT.CONFIG,
+      message: 'SPENDEAZY_MANUAL_DB_PORT must be an integer between 1 and 65535.' });
+  }
+  if (needsMobile && (config.metroPortValid === false ||
+      config.metroPort === config.apiPort || config.metroPort === config.dbPort)) {
+    checks.push({ id: 'env:metro-port', status: 'FAIL', exitCode: EXIT.CONFIG,
+      message: 'Set SPENDEAZY_METRO_PORT to a valid port distinct from the API and PostgreSQL.' });
+  }
 
   if (!config.apiEnvExists) {
     checks.push({
@@ -279,7 +289,7 @@ export async function runDoctor({
         message: 'adb is missing from PATH. Add Android SDK platform-tools to PATH.',
       });
     } else {
-      const adbRes = runSync('adb', ['devices', '-l'], { timeoutMs: 15_000 });
+      const adbRes = queryAdbDevices();
       if (adbRes.ok) {
         checks.push({
           id: 'tool:adb',
@@ -296,7 +306,8 @@ export async function runDoctor({
           exitCode: EXIT.FAIL,
           message: denied
             ? 'ADB access denied. Check host or sandbox permissions.'
-            : 'ADB failed. Check Android SDK and run `adb devices -l`.',
+            : adbRes.timedOut ? 'ADB timed out twice (15s each). Check adb devices -l and host permissions.'
+              : 'ADB failed. Check Android SDK and run `adb devices -l`.',
         });
       }
     }
@@ -335,7 +346,7 @@ export async function runDoctor({
   checks.push(...evaluateConfigChecks(config, { scope }));
 
   // 5. Port bindability checks
-  const managed = allowManagedPorts ? readManagedPids(statePath) : { api: false, metro: false };
+  const managed = allowManagedPorts ? readManagedPids(statePath, config, repoRoot) : { api: false, metro: false };
 
   if (config.apiPortValid && config.apiPort !== config.dbPort) {
     const apiErr = await probePortBind(config.apiPort);

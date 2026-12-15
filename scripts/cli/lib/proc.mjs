@@ -1,5 +1,5 @@
 import { spawn, spawnSync } from 'node:child_process';
-import { accessSync, closeSync, constants as fsConstants, existsSync, mkdirSync, openSync, readdirSync, readFileSync, readlinkSync } from 'node:fs';
+import { accessSync, closeSync, constants as fsConstants, existsSync, mkdirSync, openSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { delimiter, dirname, join, resolve } from 'node:path';
 
@@ -72,6 +72,14 @@ export function runSync(command, args = [], options = {}) {
     timedOut,
     ok: !result.error && result.status === 0,
   };
+}
+
+// During Android startup or teardown the host ADB server can temporarily stall.
+// Retry only the read-only inventory query, never a device action.
+export function queryAdbDevices(run = runSync) {
+  const query = () => run('adb', ['devices', '-l'], { timeoutMs: 15_000 });
+  const result = query();
+  return result.timedOut ? query() : result;
 }
 
 export function runAsync(command, args = [], options = {}) {
@@ -152,6 +160,11 @@ export function spawnDetached(command, args = [], { cwd, env = process.env, logF
       windowsHide: true,
       stdio: ['ignore', fd, fd],
     });
+    if (!child.pid) {
+      // spawn reports missing binaries via an asynchronous error event.
+      child.once('error', () => {});
+      throw new Error('Could not start ' + command + '. Check PATH and working directory: ' + cwd);
+    }
     child.unref();
     return { pid: child.pid, logFile };
   } finally {
@@ -253,103 +266,25 @@ export async function httpGetText(url, timeoutMs = 2000) {
   }
 }
 
-export function findCheckoutOrphanProcesses(repoRoot) {
-  if (isWindows) {
-    return findWindowsOrphans(repoRoot);
-  }
+// PIDs are recycled. Only signal a process whose OS start time still matches.
+export function processIdentity(pid) {
+  if (!isPidAlive(pid)) return null;
   if (process.platform === 'linux') {
-    return findLinuxOrphans(repoRoot);
+    try {
+      const stat = readFileSync('/proc/' + pid + '/stat', 'utf8');
+      const boot = readFileSync('/proc/sys/kernel/random/boot_id', 'utf8').trim();
+      return boot + ':' + stat.slice(stat.lastIndexOf(')') + 2).split(' ')[19];
+    } catch {
+      return null;
+    }
   }
-  return [];
+  const result = isWindows
+    ? runSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command',
+      '(Get-Process -Id ' + pid + ' -ErrorAction Stop).StartTime.ToUniversalTime().Ticks'], { timeoutMs: 5000 })
+    : runSync('ps', ['-p', String(pid), '-o', 'lstart='], { timeoutMs: 5000 });
+  return result.ok && result.stdout.trim() || null;
 }
 
-function findWindowsOrphans(repoRoot) {
-  const script = `
-    $root = [regex]::Escape($env:SZ_REPO_ROOT)
-    $rootFwd = [regex]::Escape($env:SZ_REPO_ROOT.Replace("\\", "/"))
-    $apiPattern = "(?i)($root|$rootFwd)[\\\\/]api([\\\\/]|$|\\s|\\"|')"
-    $mobilePattern = "(?i)($root|$rootFwd)[\\\\/]mobile-app([\\\\/]|$|\\s|\\"|')"
-
-    $procs = Get-CimInstance Win32_Process | Select-Object ProcessId, ParentProcessId, CommandLine
-    $byId = @{}
-    foreach ($p in $procs) { $byId[[int]$p.ProcessId] = $p }
-
-    $ancestors = New-Object "System.Collections.Generic.HashSet[int]"
-    $cur = $PID
-    while ($cur -and $ancestors.Add($cur)) {
-      if ($byId.ContainsKey($cur)) { $cur = [int]$byId[$cur].ParentProcessId } else { break }
-    }
-
-    $targets = @()
-    foreach ($p in $procs) {
-      $procId = [int]$p.ProcessId
-      if ($ancestors.Contains($procId)) { continue }
-      $cmd = $p.CommandLine
-      if ([string]::IsNullOrWhiteSpace($cmd)) { continue }
-      if ($cmd -match $mobilePattern -and $cmd -match "(?i)(expo|metro)") {
-        $targets += [pscustomobject]@{ order = 1; label = "Expo/Metro"; pid = $procId }
-      } elseif ($cmd -match $apiPattern -and $cmd -match "(?i)(nest|dist[\\\\/]main|start:dev)") {
-        $targets += [pscustomobject]@{ order = 2; label = "API"; pid = $procId }
-      }
-    }
-    $targets | Sort-Object order, pid | ConvertTo-Json -Compress
-  `;
-  const res = runSync('powershell.exe', ['-NoProfile', '-Command', script], {
-    env: { ...process.env, SZ_REPO_ROOT: repoRoot },
-    timeoutMs: 20_000,
-  });
-  if (!res.ok || !res.stdout.trim()) return [];
-  try {
-    const parsed = JSON.parse(res.stdout.trim());
-    return Array.isArray(parsed) ? parsed : [parsed];
-  } catch {
-    return [];
-  }
-}
-
-function findLinuxOrphans(repoRoot) {
-  const ancestors = new Set();
-  let cur = process.pid;
-  while (cur && cur > 0 && !ancestors.has(cur)) {
-    ancestors.add(cur);
-    try {
-      const statusText = readFileSync(`/proc/${cur}/status`, 'utf8');
-      const match = statusText.match(/^PPid:\s+(\d+)/m);
-      cur = match ? Number(match[1]) : 0;
-    } catch {
-      break;
-    }
-  }
-
-  const targets = [];
-  let entries = [];
-  try {
-    entries = readdirSync('/proc');
-  } catch {
-    return [];
-  }
-
-  for (const entry of entries) {
-    if (!/^\d+$/.test(entry)) continue;
-    const pid = Number(entry);
-    if (ancestors.has(pid)) continue;
-    let cmdline = '';
-    let cwd = '';
-    try {
-      cmdline = readFileSync(`/proc/${pid}/cmdline`, 'utf8').replace(/\0/g, ' ').trim();
-      if (!cmdline) continue;
-      cwd = readlinkSync(`/proc/${pid}/cwd`);
-    } catch {
-      continue;
-    }
-
-    const inMobile = cwd.startsWith(`${repoRoot}/mobile-app`) || cmdline.includes(`${repoRoot}/mobile-app`);
-    const inApi = cwd.startsWith(`${repoRoot}/api`) || cmdline.includes(`${repoRoot}/api`);
-    if (inMobile && /(expo|metro)/i.test(cmdline)) {
-      targets.push({ order: 1, label: 'Expo/Metro', pid });
-    } else if (inApi && /(nest|dist\/main|start:dev)/i.test(cmdline)) {
-      targets.push({ order: 2, label: 'API', pid });
-    }
-  }
-  return targets.sort((a, b) => a.order - b.order || a.pid - b.pid);
+export function isManaged(service) {
+  return Boolean(service?.identity && service.identity === processIdentity(service.pid));
 }

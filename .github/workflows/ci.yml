@@ -83,7 +83,7 @@ jobs:
           PGPASSWORD: spendeazy_test_password
       - name: Verify release gates and planner
         run: |
-          node scripts/verify-release-gates.mjs
+          node scripts/cli.mjs ci release-gates
         env:
           CI: true
       - name: Lint API

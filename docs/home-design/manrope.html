@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spendeazy | Manrope review</title>
+<link rel="stylesheet" href="specimen.css">
+<link rel="stylesheet" href="home.css">
+<header><b>Spendeazy / Manrope</b><p>Choose a Home state to compare light and dark mode.</p><div id="options"></div></header>
+<main></main>
+<script src="icons.js"></script>
+<script>
+const states={baseline:'Monthly review',first:'First visit',partial:'Incomplete month',habits:'Multiple habits',healthy:'Healthy month',reviewed:'Reviewed month'}
+const icon=(name,w=18)=>`<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name]}</svg>`
+const next=icon('chevron-right',16)
+const nav=`<footer><nav>${['Home','Expenses','Budget','Reports'].map((x,i)=>'<div>'+icon(['house','arrow-left-right','chart-pie','chart-column'][i],21)+x+'</div>').join('')}</nav><div class="action plus">${icon('plus',29)}</div></footer>`
+const habits=[
+ ['shopping-bag','Reduce Shopping spending','800','October','0,24 94,5'],
+ ['utensils','Reduce Food spending','2,500','September','0,5 47,24 94,14'],
+ ['target','Reduce Leisure spending','600','August','0,5 22,14 45,12 70,19 94,24']]
+function habit(i,resolved=false){
+ const [symbol,label,amount,month,points]=habits[i]
+ return `<div class="habit ${i?'split':''}"><div class="ico">${icon(symbol,21)}</div>${i<2&&!resolved?'<a class="link" href="findings.html?habit='+(i?'Food':'Shopping')+'#habits">'+label+'</a>':'<b>'+label+'</b>'}
+ <svg class="spark" width="98" height="30" viewBox="-2 0 100 30" style="color:var(--${i?'accent':'bad'})"><polyline fill="none" stroke="currentColor" stroke-width="2.2" points="${points}"/><circle cx="94" cy="${i===1?14:i?24:5}" r="3.5" fill="currentColor"/></svg>
+ <div class="tag">${resolved?'Resolved':'Ongoing'}</div><div class="delta ${i?'':'up'}">${icon(i?'arrow-down':'arrow-up',14)}₱${amount} since ${month}</div></div>`
+}
+function categories(){
+ return [['Food','utensils',4500,'#e45454'],['Shopping','shopping-bag',1200,'#d18b10'],['Transport','bus',800,'#309ade'],['Clothing','shirt',500,'#9971ee']].map(([name,symbol,value,color])=>
+ `<div class="category"><div class="ico" style="color:${color};background:color-mix(in srgb,${color} 15%,var(--surface))">${icon(symbol,17)}</div>${name}<div class="bar"><div style="width:${100*value/4500}%"></div></div><b class="bad">+₱${value.toLocaleString('en-US')}</b></div>`).join('')
+}
+function content(state){
+ if(state==='first')return `<section class="center"><div class="ico">${icon('file-text',34)}</div><strong>Your first monthly review</strong><small>Import statements to see how November went.</small>
+ ${['Identify your cards and wallets','Import statements','Check coverage'].map((s,i)=>'<div class="steps"><div class="ico">'+(i+1)+'</div>'+s+'</div>').join('')}
+ <div class="action">Import statement</div></section>`
+ if(state==='partial')return `<section class="warn"><h2>${icon('circle-alert')} November is missing a statement</h2><div class="action" style="margin-top:16px">Import statement</div></section>
+ <section><h2>Partial spending</h2><strong>₱32,000 recorded</strong><small>Monthly budget ₱60,000</small></section>
+ <section><h2>Confirmed overrun</h2><p class="row">Food <b class="bad">+₱1,200</b></p><div class="split link">View recorded expenses ${next}</div></section>`
+ const done=state==='reviewed',good=done||state==='healthy',multi=state==='habits',pct=good?80:93
+ return `${done?'<section class="warn row"><b>December incomplete</b><b>Import ›</b></section>':''}
+ <section>${done?'<div class="tag" style="width:fit-content;margin-bottom:13px">'+icon('check')+' November reviewed</div>':''}
+ <div class="row"><div>${good?'<h3>All categories within budget</h3><strong>₱48,000 spent</strong>of ₱60,000':'<h3>4 categories over budget</h3><strong>Food <span class="bad">₱4,500 over</span></strong>₱56,000 of ₱60,000'}<br><small>₱${good?'12':'4'},000 under budget</small></div>
+ <div class="ring" style="--value:${pct}%"><div><strong>${pct}%</strong><small>Spent</small></div></div></div>
+ ${good?'<div class="split link">3 months within budget</div>':'<a class="split link" href="findings.html#'+state+'">15 findings · 4 critical '+next+'</a>'}</section>
+ <section><h2><a class="link" href="findings.html?manage${good?'&history':''}#${state}">${done?'Habit history':good?'Habit resolved':'Your habits'} ${next}</a></h2>
+ ${multi?habits.map((_,i)=>habit(i)).join('')+'<a class="link split" href="findings.html?manage#habits">View all 5 habits '+next+'</a>':habit(1,good)}</section>
+ ${good?'':'<section><h2>Over budget '+next+'</h2>'+categories()+'</section><section><h2>Opportunities '+next+'</h2><div class="link" style="margin-top:13px"><div class="ico">'+icon('target',22)+'</div>3 underused budgets</div></section>'}
+ <a href="budget.html?reports&november" class="link" style="justify-content:center">View monthly report ${next}</a>
+ ${done?'':'<div class="action">Mark November as reviewed</div>'}`
+}
+function render(){
+ const state=Object.hasOwn(states,location.hash.slice(1))?location.hash.slice(1):'baseline'
+ document.querySelector('#options').innerHTML=Object.entries(states).map(([key,label])=>`<button aria-pressed="${key===state}" onclick="location.hash='${key}'">${label}</button>`).join('')
+ const status=state==='first'?'<div class="tag neutral">Unconfirmed</div>':state==='partial'?'<div class="tag warn">'+icon('circle-alert')+'Incomplete</div>':'<div class="tag">'+icon('check')+'Complete</div>'
+ document.querySelector('main').innerHTML=['light','dark'].map(theme=>`<article class="${theme}"><div class="row"><div class="pill">Shared Space ${icon('chevron-down')}</div><div class="ico profile">${icon('user-round',22)}</div></div><div class="row"><div class="pill">November 2026 ${icon('chevron-down')}</div>${status}</div>${content(state)}${nav}</article>`).join('')
+}
+function previewHome(){
+ render()
+ const sample=location.hash==='#partial'?'gap':location.hash==='#first'?'first':'complete'
+ document.querySelectorAll('article').forEach(panel=>{
+  panel.querySelector('nav div:nth-child(3)').innerHTML='<a href="budget.html" style="display:grid;justify-items:center;gap:3px;color:inherit;text-decoration:none">'+icon('chart-pie',21)+'Budget</a>'
+  const controls=panel.children[1]
+  panel.querySelector('nav div:nth-child(4)').innerHTML='<a href="budget.html?reports" style="display:grid;justify-items:center;gap:3px;color:inherit;text-decoration:none">'+icon('chart-column',21)+'Reports</a>'
+  for(const [i,view] of ['picker','coverage'].entries()){
+   const node=controls.children[i]
+   node.outerHTML=`<a style="text-decoration:none;${i?'':'color:inherit'}" class="${node.className}" href="coverage.html?sample=${sample}&home=${location.hash.slice(1)}#${view}">${node.innerHTML}</a>`
+  }
+ })
+}
+onhashchange=previewHome
+previewHome()
+</script></html>

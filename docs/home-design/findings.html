@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>November findings | Spendeazy</title>
+<link rel="stylesheet" href="specimen.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#e8edee;font:500 15px/1.5 Manrope,sans-serif}
+main{max-width:900px;margin:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;padding:18px;align-items:start}
+article{--bg:white;--card:white;--text:#101822;--sub:#52616a;--line:#dce2e6;--teal:#006e64;--red:#b52532;--amber:#895300;--blue:#325dba;--tint:#daf6f1;
+color:var(--text);background:var(--bg);border-radius:26px;padding:22px 16px;min-height:820px}
+.dark{--bg:#020303;--card:#121516;--text:#f8fafa;--sub:#bdc9cc;--line:#363e40;--teal:#41e9d8;--red:#ff9294;--amber:#ffca6d;--blue:#9bbaff;--tint:#103b39}
+header,summary,h2,nav,a,.row{display:flex;align-items:center;gap:7px}
+header,.row{justify-content:space-between}
+a,button{color:var(--teal);text-decoration:none;font:600 14px Manrope,sans-serif;cursor:pointer}
+a svg{transform:rotate(180deg)}
+h1{font-size:25px;letter-spacing:-.8px;margin:21px 0 2px;font-weight:600}
+h2{font-size:17px;margin:24px 0 9px;letter-spacing:-.3px;font-weight:600}
+h2 span{color:var(--tone);font-size:14px}
+h2:before{content:'';width:8px;height:8px;border-radius:50%;background:var(--tone)}
+small,p{color:var(--sub);font-size:13px}
+nav{margin-top:18px;flex-wrap:wrap;gap:5px}
+button{background:none;color:var(--sub);border:1px solid var(--line);padding:9px 10px;border-radius:22px;font-size:13px}
+button[aria-pressed=true]{background:var(--tint);border-color:var(--tint);color:var(--teal)}
+section{border:1px solid var(--line);border-radius:17px;background:var(--card);padding:0 14px}
+details+details{border-top:1px solid var(--line)}
+summary{cursor:pointer;list-style:none;padding:15px 0;gap:10px}
+summary::-webkit-details-marker{display:none}
+summary>div{flex:1;min-width:0}
+summary>svg{flex:none;color:var(--sub)}
+details[open] summary>svg{transform:rotate(90deg)}
+strong,b{font-weight:600}
+b{color:var(--tone);white-space:nowrap;font-size:14px}
+summary small{display:block;margin-top:3px}
+i{display:grid;place-items:center;width:32px;height:32px;border-radius:10px;color:var(--color);background:color-mix(in srgb,var(--color) 12%,var(--card));flex:none}
+p{font-size:14px;line-height:1.65;margin:0 0 17px;padding:12px;border-radius:10px;background:color-mix(in srgb,var(--teal) 7%,var(--card))}
+@media(max-width:825px){main{grid-template-columns:1fr;max-width:460px;padding:8px}}
+@media(max-width:390px){article{padding:16px 11px}section{padding:0 10px}summary{gap:6px}.row{flex-wrap:wrap}button{padding:8px 6px;font-size:12px}i{width:26px;height:26px}}
+.primary{display:block;background:var(--teal);color:var(--bg);border:0;border-radius:12px;padding:12px;width:100%;margin:12px 0 0;text-align:center}
+.investigation{--tone:var(--teal)}
+.investigation section{padding:15px}
+.investigation h1{margin-top:18px}
+.investigation .hero{margin-top:16px}
+.investigation .hero strong{color:var(--red);font-size:25px;letter-spacing:-.7px}
+.investigation p{margin:12px 0 0}
+.purchase{display:flex;justify-content:space-between;gap:8px;padding:10px 0}
+.purchase+.purchase{border-top:1px solid var(--line)}
+.purchase small{display:block}
+.investigation summary{color:var(--teal);font-weight:600;padding-bottom:0}
+.investigation details[open] summary{padding-bottom:10px}
+.investigation table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:right;padding:6px 0;font-weight:500}
+th:first-child{text-align:left}
+thead{color:var(--sub)}
+td:last-child{font-weight:600}
+.month{display:grid;grid-template-columns:31px 1fr 66px;align-items:center;gap:9px;font-size:13px;margin:14px 0}
+.month span:last-child{text-align:right}
+.track{height:10px;background:var(--line);position:relative;border-radius:5px}
+.track div{height:100%;background:var(--teal);border-radius:5px}
+.track:after{content:"";position:absolute;left:var(--limit);top:-4px;height:18px;width:2px;background:var(--text)}
+.investigation .secondary{width:100%;margin-top:12px;color:var(--teal);padding:11px}
+dialog{color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:16px;width:min(350px,90vw)}
+dialog::backdrop{background:#0008}
+</style>
+<main></main>
+<script src="icons.js"></script>
+<script>
+const groups=[
+ ['Critical','red',[
+ ['Food','+₱4,500','Third consecutive overrun','₱14,500 spent against ₱10,000. Food spending is down ₱2,500 since September. Your commitment is ongoing.','utensils'],
+ ['Shopping','+₱1,200','Second consecutive overrun','₱5,200 spent against ₱4,000. Shopping expenses rose ₱800 since October.','shopping-bag','#ce8819'],
+ ['Transport','+₱800','Higher fares per trip','₱3,800 spent against ₱3,000. The same 20 trips averaged ₱190 each, up from ₱150 in October.','bus','#2997d9'],
+ ['Clothing','+₱500','One large purchase','₱2,500 spent against ₱2,000. A single purchase accounted for ₱1,900.','shirt','#926ce5']]],
+ ['Attention','amber',[
+ ['Near their limits','3 categories','Electricity, internet and water','Electricity reached 96%, internet 95% and water 91% of their allocations. All three stayed within budget.'],
+ ['Car insurance','₱2,400','Paid outside its schedule','This payment was planned for December. It counts toward November spending. You can move this occurrence in Budget.'],
+ ['Medical','₱1,500','Paid outside its schedule','The annual checkup was planned for October. Check the payment date before moving the allocation.'],
+ ['School fees','₱1,000','Paid outside their schedule','The next allocation is in January. Check whether this was an early payment.'],
+ ['Pet care','+₱450','Four months of rising spending','August to November spending rose from ₱500 to ₱650, ₱800 and ₱950.'],
+ ['Personal care','+₱300','Four months of rising spending','August to November spending rose from ₱600 to ₱700, ₱800 and ₱900.'],
+ ['Home supplies','+₱600','Four months of rising spending','August to November spending rose from ₱800 to ₱950, ₱1,200 and ₱1,400.'],
+ ['Mobile data','+₱150','Four months of rising spending','August to November spending rose from ₱300 to ₱350, ₱400 and ₱450.']]],
+ ['Opportunities','blue',[
+ ['Entertainment','32% used','Under half for 4 months','August through November utilization was 40%, 36%, 38% and 32%. Review whether the allocation still fits.'],
+ ['Subscriptions','40% used','Under half for 3 months','September through November utilization was 45%, 40% and 40%.'],
+ ['Fitness','25% used','Under half for 2 months','October utilization was 30%. November utilization was 25%.']]]
+]
+const svg=name=>'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[name]+'</svg>'
+const back=location.hash==='#habits'?'habits':'baseline'
+const total=groups.reduce((n,g)=>n+g[2].length,0)
+const critical=groups[0][2].map(item=>item[0])
+function action(title,reason){
+ if(critical.includes(title))return `<a class="primary" href="?category=${title}#${back}">Investigate ${title}</a>`
+ const label=reason.includes('schedule')?'Review allocation':reason.includes('Under half')?'Review Budget':title==='Near their limits'?'Check limits':'Compare months'
+ return `<button class="primary" data-review="${title}">${label}</button>`
+}
+function group([name,color,items]){
+ return `<div class="group" style="--tone:var(--${color})"><h2>${name} <span>${items.length}</span></h2><section>${items.map(([title,value,reason,detail,icon,tone])=>
+ `<details><summary><i style="--color:${tone||'var(--tone)'}">${svg(icon||(color==='amber'?'circle-alert':'target'))}</i><div><div class="row"><strong>${title}</strong><b>${value}</b></div><small>${reason}</small></div>${svg('chevron-right')}</summary><p>${detail}${action(title,reason)}</p></details>`).join('')}</section></div>`
+}
+document.querySelector('main').innerHTML=['light','dark'].map(theme=>`<article class="${theme}">
+<header><a href="manrope.html#${back}">${svg('chevron-right')} Home</a><small>Shared Space</small></header>
+<h1>November findings</h1><small>November 2026 · ${total} findings · ${groups[0][2].length} critical</small>
+<nav>${['All',...groups.map(g=>g[0])].map((label,i)=>`<button aria-pressed="${i===0}">${label}</button>`).join('')}</nav>
+${groups.map(group).join('')}</article>`).join('')
+for(const panel of document.querySelectorAll('article')){
+ const buttons=panel.querySelectorAll('nav button')
+ buttons.forEach((button,index)=>button.onclick=()=>{
+   buttons.forEach(b=>b.setAttribute('aria-pressed',b===button))
+   panel.querySelectorAll('.group').forEach((g,i)=>g.hidden=index!==0&&index!==i+1)
+ })
+}
+</script><script src="investigate.js"></script><script src="habits.js"></script></html>

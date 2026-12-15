@@ -1,0 +1,32 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spendeazy · Home typography</title>
+<link rel="stylesheet" href="specimen.css">
+<style>
+*{box-sizing:border-box}body{background:#edf3f3;color:#151c24;font:15px system-ui;margin:4vw auto;padding:0 15px;max-width:1180px}
+header,section,footer{display:flex;align-items:center;justify-content:space-between;gap:8px}
+button{border:1px solid #819395;background:none;color:inherit;padding:10px 16px;border-radius:24px;cursor:pointer}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,335px),1fr));gap:15px}
+article{background:white;border-radius:23px;padding:20px 15px;font-size:16px;line-height:1.45;font-variant-numeric:tabular-nums}
+h1{font:500 20px system-ui}h2{font:500 16px system-ui;margin:24px 6px 10px}
+b,strong{font-weight:600}small{font-size:13px;color:#52626d}aside,footer{color:#006c64;font-size:14px;font-weight:500}
+div{border:1px solid #d6dfe1;border-radius:14px;padding:16px;margin-top:17px}
+strong{font-size:23px;letter-spacing:-.025em;display:block;margin:6px 0}em{color:#ae3339;font-style:normal;font-weight:600}
+figure{float:right;margin:8px 0 0 4px;font-weight:600;border:6px solid #0c958b;border-top-color:#c5e8e4;border-radius:50%;padding:13px 9px}
+footer{border-top:1px solid #d6dfe1;padding-top:12px;margin-top:14px}section+section{margin-top:10px}
+.dark{background:#101414;color:#fafafa}.dark article{background:black}.dark div{background:#141718;border-color:#454949}.dark small{color:#c6ced0}.dark aside,.dark footer{color:#41e8dc}.dark em{color:#ff8585}
+</style>
+<header><h1>Spendeazy · Home typography</h1><button onclick="document.body.classList.toggle('dark')">Switch theme</button></header>
+<main></main>
+<script>
+for(const name of ['Inter','IBM Plex Sans','Manrope']){
+document.querySelector('main').insertAdjacentHTML('beforeend',`<summary style="display:block"><h2>${name}</h2><article style="font-family:'${name}',sans-serif">
+<section><b>Shared Space</b><aside>Complete</aside></section>
+<small>November 2026</small>
+<div><figure>93%</figure><b>4 categories over budget</b>
+<strong>Food <em>₱4,500 over</em></strong>₱56,000 of ₱60,000<br><small>₱4,000 under budget</small>
+<footer>15 findings · 4 critical</footer></div>
+<div><b>Your habits</b><section style="margin-top:12px">Reduce dining out<aside>Ongoing</aside></section><small>₱2,500 less since September</small></div>
+<div><b>Over budget</b><section style="margin-top:12px">Food<em>+₱4,500</em></section><section>Shopping<em>+₱1,200</em></section><section>Transport<em>+₱800</em></section><section>Clothing<em>+₱500</em></section></div>
+</article></summary>`)
+}
+</script></html>

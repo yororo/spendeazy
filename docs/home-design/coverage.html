@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spendeazy | Month and coverage review</title>
+<link rel="stylesheet" href="specimen.css"><link rel="stylesheet" href="home.css">
+<style>
+main{grid-template-columns:repeat(2,minmax(0,1fr))}
+article{min-height:800px;gap:16px}
+article button{margin:0;border:0;padding:0;border-radius:12px}
+article button:not(:disabled):hover{outline:2px solid var(--accent)}
+button:disabled{opacity:.4;cursor:default}
+.action,.wide{width:100%}
+.wide{padding:12px;color:var(--accent);font-weight:600;border:1px solid var(--line)}
+.sheet{margin-top:auto;padding:19px 15px;border-radius:24px 24px 15px 15px}
+.sheet:before{content:'';display:block;background:var(--line);height:4px;width:40px;border-radius:5px;margin:0 auto 15px}
+.grid,.legend{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:15px 0}
+.legend{grid-template-columns:1fr 1fr;font-size:13px;color:var(--sub)}
+.grid button{padding:13px 3px;border:1px solid var(--line)}
+.grid button[aria-pressed=true]{background:var(--tint);border-color:var(--accent);color:var(--accent)}
+.status{display:inline-flex;vertical-align:middle;margin-inline:4px;color:var(--accent)}
+.s1{color:var(--gold)}.s2{color:var(--sub)}
+.sheet .row button{padding:5px 10px}
+.line{padding:14px 0;display:flex;gap:8px;align-items:start}
+.line+.line{border-top:1px solid var(--line)}
+.line small,section small{display:block;margin-top:4px}
+label{display:flex;gap:9px;align-items:center;padding:14px 0}
+label+label{border-top:1px solid var(--line)}
+input{accent-color:var(--accent);flex:none;width:18px;height:18px}
+select,input[type=month]{display:block;width:100%;height:auto;padding:10px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:10px;font:inherit;margin:8px 0 17px}
+.link{font-size:14px}
+.muted{opacity:.65}
+.gap{margin-top:12px}
+@media(max-width:820px){main{grid-template-columns:1fr}}
+</style>
+<header><b>Spendeazy / Statement coverage</b><p>Choose a scenario. Both themes share the same sample data. Reload to reset.</p><div id="options"></div></header>
+<main></main>
+<script src="icons.js"></script>
+<script>
+const options={picker:'Month picker',coverage:'Coverage',confirm:'Confirm a gap',account:'Match account',summary:'After import',updated:'Updated review'}
+const query=new URLSearchParams(location.search)
+const home=['baseline','first','partial','habits','healthy','reviewed'].includes(query.get('home'))?query.get('home'):'baseline'
+const names=['January','February','March','April','May','June','July','August','September','October','November','December']
+const accounts=['BPI Visa ••1234','GCash','Maya','BPI Visa ••5678']
+const reasons=['No activity during these dates','All expenses for these dates are already recorded','I checked the records and confirmed coverage myself']
+const labels=['Complete','Incomplete','Unconfirmed','In progress']
+const svg=(name)=>`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${icons[name]}</svg>`
+const mark=s=>`<span class="status s${s}">${s===2?'○':s===3?'◐':svg(s?'circle-alert':'check')}</span>`
+const btn=(label,go,cls='wide',disabled=false)=>`<button class="${cls}" data-go="${go}" ${disabled?'disabled':''}>${label}</button>`
+const controls=(name)=>btn(name,'picker','pill')
+const initial=Object.hasOwn(options,location.hash.slice(1))?location.hash.slice(1):'picker'
+let screen,month,year,verified,manual,selected,reason,first,changed,match,start,imported
+function reset(view,sample){
+ screen=view;month=10;year=2026;manual={};selected=3;reason=-1;changed=true
+ first=sample==='first';verified=sample==='complete'||['summary','updated'].includes(view)
+ match=3;start='2026-11';imported=new Set()
+}
+reset(initial,query.get('sample'))
+if(query.get('month')==='4'||query.get('month')==='11')month=Number(query.get('month'))
+function state(m){
+ if(m===11)return 3
+ if(m<0||first)return 2
+ if(imported.has(m)||m===10&&verified)return 0
+ return [4,10].includes(m)&&!manual[m] ? 1:0
+}
+function dates(m){return m===10?'Nov 16–30':'May 16–31'}
+function picker(){
+ const cells=names.map((n,i)=>{
+  const m=i+(year-2026)*12,s=state(m)
+  return `<button data-go="m${m}" aria-label="${n} ${labels[s]}" aria-pressed="${month===m}">${n.slice(0,3)} ${mark(s)}</button>`
+ }).join('')
+ return `
+ <div class="row muted"><b>${title()}</b><span class="tag ${state(month)===1?'warn':''}">${labels[state(month)]}</span></div>
+ <section class="sheet"><h2>Select month</h2><div class="row gap">${btn('‹','prev','pill',year===2025)}<b>${year}</b>${btn('›','next','pill',year===2026)}</div>
+ <div class="grid">${cells}</div><div class="legend">${labels.map((l,i)=>'<div>'+mark(i)+l+'</div>').join('')}</div>
+ ${btn('Latest complete month','latest','action',first)}${btn('This month','m11','wide gap')}</section>`
+}
+function title(){return names[(month+12)%12]+' '+(month<0?2025:2026)}
+function monthReview(){
+ const s=state(month)
+ if(s===2)return coverage()
+ const overview=month===10?(s===1||manual[month]?'₱32,000 recorded':'₱56,000 spent'):month===9?'₱61,200 spent':s===3?'Month in progress':s===1?'Partial spending':'Records complete'
+ const detail=month===10?(s===1||manual[month]?'Food is already ₱1,200 over budget.':'Food exceeded its budget by ₱4,500.'):month===9?'₱1,200 over budget overall':s===3?'Results are provisional.':s===1?'A statement is missing.':'All expected accounts are covered.'
+ return `<div class="row">${controls(title())}${btn(labels[s],'coverage','tag '+(s===1?'warn':''))}</div>
+ <section><strong>${overview}</strong>${detail}</section>
+ ${btn('View statement coverage','coverage',s===1?'action':'wide')}
+ ${month===10&&s===0&&screen!=='month'?btn('View November review','review','action'):''}`
+}
+function coverage(){
+ const s=state(month),count=month<4?3:4
+ const end=month===11?14:new Date(2026,month+1,0).getDate()
+ const short=names[(month+12)%12].slice(0,3)
+ if(s===2)return `${controls(title())}<section><h2>Coverage unconfirmed</h2><p>Import a statement to identify the accounts used this month.</p>${btn('Start first import','firstImport','action')}</section>`
+ return `<div class="row">${controls(title())}<span class="tag ${s?'warn':''}">${labels[s]}</span></div>
+ <section><h2>Statement coverage</h2><strong>${s===3?'Through December 14':(count-s)+' of '+count+' accounts complete'}</strong>
+ ${accounts.slice(0,count).map((name,i)=>{
+ const gap=i===3&&s===1,confirmation=i===3&&manual[month]
+ return `<div class="line">${mark(gap?1:s===3?3:0)}<div><b>${name}</b><small>${gap?'Missing '+dates(month):confirmation?'Manually confirmed · '+dates(month):short+' 1–'+end+' · Statement records'}</small>${confirmation?'<small>'+confirmation+'</small>':''}</div></div>`
+ }).join('')}</section>
+ <small>Cash expenses count toward spending. They do not require a statement.</small>
+ ${manual[month]?btn('Revoke confirmation for '+dates(month),'revoke'):''}
+ ${s===1?btn('Import statement','account','action')+btn('Confirm this gap manually','confirm'):btn('Choose another month','picker')}
+ ${month===10&&s===0&&screen!=='month'?btn('View November review','review','action'):''}`
+}
+function confirmGap(){
+ return `${controls(title())}<section class="warn"><b>${accounts[selected]}</b><small>Missing ${dates(month)}</small></section>
+ <section class="sheet"><h2>Confirm coverage</h2><p>Confirm only if no expenses are missing from this period.</p>
+ ${reasons.map((r,i)=>`<label><input type="radio" name="reason-THEME" value="${i}" ${reason===i?'checked':''}>${r}</label>`).join('')}
+ <small>This gap will be marked as manually confirmed for both members.</small>
+ ${btn('Confirm '+dates(month),'save','action gap',reason<0)}${btn('Cancel','coverage','wide gap')}</section>`
+}
+function account(){
+ return `<strong>Match a statement</strong><section><small>Sample statement</small><h2>BPI Visa</h2><p>${dates(month)}</p>
+ <small>Two cards use this statement format. Check the card before continuing.</small></section>
+ <section><h2>Financial Account</h2><select aria-label="Financial Account"><option value="3">BPI Visa ••5678</option><option value="0">BPI Visa ••1234</option><option value="4">Add a new card</option></select>
+ <div class="new" hidden><b>Coverage starts</b><input aria-label="Coverage start" type="month" value="${start}"><small>Earlier months are unaffected. Set an end month when you retire the card.</small></div>
+ <small class="match">This statement fills the gap for BPI Visa ••5678.</small></section>
+ ${btn('Preview completed import','import','action')}${btn('Cancel','coverage')}`
+}
+function summary(){
+ return `<strong>Import complete</strong><small>Shared Space · Sample catch-up import</small>
+ <section><h2>${svg('check')} November 2026</h2><p>4 categories over budget</p><strong class="bad">Food ₱4,500 over</strong>₱56,000 of ₱60,000 spent
+ <small>₱4,000 under budget overall</small><div class="split">Food spending rose ₱2,500 since October.</div></section>
+ <section><h2>${svg('check')} October 2026</h2><p>2 categories over budget</p><b>Food ₱2,000 over · Shopping ₱400 over</b><small>₱61,200 spent · ₱1,200 over budget overall</small></section>
+ ${btn('Review November','review','action')}${btn('Catch up on October','october')}`
+}
+function updated(){
+ return `<div class="row">${controls('November 2026')}<span class="tag">Complete</span></div>
+ <section class="warn"><h2>${changed?'Updated since review':'November reviewed'}</h2><p>Food spending increased by ₱4,000 after the last import.</p><small>Previous review · December 3</small></section>
+ <section><h2>Food</h2><strong class="bad">₱4,500 over budget</strong><p>₱10,500 → ₱14,500</p><div class="split">Overall spending</div><strong>₱56,000 of ₱60,000</strong><small>Previously ₱52,000</small></section>
+ <a class="link" href="findings.html?category=Food">Investigate Food ›</a>${changed?btn('Mark November as reviewed','ack','action'):''}`
+}
+function renderCoverage(){
+ document.querySelector('#options').innerHTML=Object.entries(options).map(([k,v])=>`<button data-scenario="${k}" aria-pressed="${screen===k}">${v}</button>`).join('')
+ const views={month:monthReview,picker,coverage,confirm:confirmGap,account,summary,updated,october:()=>`<strong>October 2026</strong><section><h2>2 categories over budget</h2><strong class="bad">₱1,200 over overall</strong>₱61,200 of ₱60,000 spent<p>Food +₱2,000 · Shopping +₱400</p></section>${btn('Back to import summary','summary')}`}
+ document.querySelector('main').innerHTML=['light','dark'].map(theme=>`<article class="${theme}"><div class="row"><a class="link" href="manrope.html#${home}">‹ Home</a><small>Shared Space</small></div>${views[screen]().replaceAll('THEME',theme)}</article>`).join('')
+}
+document.onclick=e=>{
+ const b=e.target.closest('button')
+ if(!b)return
+ const go=b.dataset.go
+ if(b.dataset.scenario)reset(b.dataset.scenario)
+ else if(go==='prev'||go==='next')year+=go==='prev'?-1:1
+ else if(/^m-?\d+$/.test(go)||go==='latest'){
+ month=go==='latest'?(state(10)===0?10:9):Number(go.slice(1));screen='month';reason=-1
+ }else if(go==='save'&&reason>=0){manual[month]=reasons[reason];screen='coverage';reason=-1}
+ else if(go==='revoke'){delete manual[month];reason=-1;screen='coverage'}
+ else if(go==='ack')changed=false
+ else if(go==='import'){
+  if(month===10&&!first&&state(month)===1&&match===3){verified=true;screen='summary'}
+  else {if(month===4&&!first&&match===3)imported.add(month);screen='coverage'}
+ }else if(go==='firstImport'){reset('account')} else if(go==='review'&&manual[10])screen='month';else if(go==='review'){location.href='manrope.html#baseline';return}
+ else {screen=go;if(go==='account'){match=3;start=month===4?'2026-05':'2026-11'};if(go==='picker')year=month<0?2025:2026}
+ renderCoverage()
+}
+document.onchange=e=>{
+ if(e.target.type==='radio'){
+ reason=+e.target.value
+ document.querySelectorAll('input[type=radio]').forEach(el=>el.checked=+el.value===reason)
+ document.querySelectorAll('[data-go=save]').forEach(el=>el.disabled=false)
+ }else if(e.target.tagName==='SELECT'){
+ match=+e.target.value
+ document.querySelectorAll('select').forEach(el=>el.value=match)
+ document.querySelectorAll('.new').forEach(el=>el.hidden=match!==4)
+ document.querySelectorAll('.match').forEach(el=>el.textContent=match===3?'This statement fills the gap for BPI Visa ••5678.':'The gap for BPI Visa ••5678 stays open.')
+ }else {start=e.target.value;document.querySelectorAll('input[type=month]').forEach(el=>el.value=start)}
+}
+renderCoverage()
+</script></html>

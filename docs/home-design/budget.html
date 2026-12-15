@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Budget planning · Spendeazy</title>
+<link rel="stylesheet" href="specimen.css"><link rel="stylesheet" href="home.css">
+<style>
+main{align-items:start}
+article{min-width:0;gap:16px}
+.dark{color-scheme:dark}
+article button{margin:0;border:0;color:var(--accent);font-weight:600;border-radius:12px;padding:10px}
+button:hover{outline:1px solid var(--accent)}
+.wide,.item,.action{width:100%}
+.item{color:var(--ink);padding:12px 0;text-align:left;border-radius:0}
+.item+.item{border-top:1px solid var(--line)}
+.item span{margin-right:auto;overflow-wrap:anywhere}
+.item small{display:block;font-weight:400;font-size:12px}
+.item b{white-space:nowrap}
+.item .ico{color:var(--accent)}
+.balance{background:var(--tint);border:0}
+.balance strong{font-size:31px}
+.balance button{padding:0}
+.balance .split{border-color:var(--accent)}
+summary{cursor:pointer;font-weight:600}
+input,select{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:10px;width:100%;min-width:0;padding:10px;accent-color:var(--accent)}
+input[type=checkbox]{width:18px;height:18px;flex:none}
+label{display:block;margin:13px 0 6px;font-weight:600}
+label input,label select{margin-top:6px}
+label.row{justify-content:flex-start;font-size:14px;font-weight:500}
+.choices{display:grid;grid-template-columns:repeat(3,1fr)}
+.choices label{margin:4px 0}
+.bar{width:47%;height:12px}
+.bar div{background:var(--accent)}
+.forecast{margin-top:16px;font-size:14px}
+.forecast b{width:86px;text-align:right}
+.forecast span{width:36px}
+.annual{display:grid;align-items:center;grid-template-columns:34px 1fr 92px;gap:9px;margin:13px 0;font-size:14px}
+.annual span{text-align:right}
+.annual small{display:block;font-size:12px}
+button.annual{width:100%;padding:0;color:var(--ink);font-weight:500;text-align:left}
+.reportTabs button{padding:10px 6px;font-size:14px;flex:1}
+.breakdown{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 8px;width:100%;text-align:left;color:var(--ink);padding:12px 0;border-bottom:1px solid var(--line);font-size:14px;border-radius:0}
+.breakdown>*:nth-child(2),.breakdown>*:nth-child(3){width:76px;text-align:right}
+.breakdown span{overflow-wrap:anywhere}
+.breakdown small:last-child:nth-child(4){grid-column:1/-1;font-weight:500}
+@media(max-width:390px){.breakdown,.breakdown small{font-size:12px}.breakdown>*:nth-child(2),.breakdown>*:nth-child(3){width:61px}}
+.annual .bar{width:100%;position:relative}
+.annual .bar:after{content:'';position:absolute;left:var(--limit);top:-4px;width:2px;height:20px;background:var(--ink)}
+a.item{text-decoration:none;border-bottom:1px solid var(--line);font-weight:600}
+form section{margin-bottom:14px}
+.bar div{border-radius:8px}
+article .outline{border:1px solid var(--line)}
+article .bad{color:var(--bad)}
+.tag{width:fit-content}
+.notice{font-size:14px}
+.controls input{max-width:70%}
+</style>
+<header><b>Spendeazy / Budget planning</b><p>Sample household · December 2026 · Changes apply to both previews until reload.</p><div id="options"></div></header>
+<main></main>
+<script src="icons.js"></script>
+<script src="budget.js"></script></html>

@@ -50,9 +50,9 @@ _Avoid_: Expense, Statement Entry, saved Transaction
 The User who originally recorded an Expense manually or confirmed it through Statement Import. Attribution is unchanged by later edits and does not identify who paid.
 _Avoid_: Owner, payer
 
-**Account**:
-The source through which an Expense was made: Cash for manual Expenses, or the provider and account format of its Statement Import. Individual card or wallet identifiers do not define a separate Account.
-_Avoid_: Space, payment owner
+**Financial Account**:
+An individual card or wallet associated with a Space and its Statement Imports. Two cards from the same provider are separate Financial Accounts even when their statement formats match.
+_Avoid_: Space, payment owner, provider
 
 **Expense Activity**:
 The retained record of an Expense's creation, changes and deletion, including who acted and when. Edits retain the values before and after the change; display names follow the current person and Category names.
@@ -63,8 +63,24 @@ An Expense removed from active lists and spending totals but retained with its A
 _Avoid_: Excluded Transaction, erased Expense
 
 **Home**:
-The starting view for a Space's current Budget Alerts and recommended next step based on recorded Expenses. It also surfaces recent Statement Imports that add Expenses to earlier months, while each Budget remains tied to its applicable calendar month or year.
+The starting view for a Space's monthly spending review. It defaults to the latest complete calendar month and allows review of other months, including the current month.
 _Avoid_: Spending Overview, Overview page
+
+**Spending Habit**:
+A suggested or accepted change in spending for one Category in a Space. Each Category can have one ongoing commitment, shared by both members in a Shared Space.
+_Avoid_: Budget Alert, daily task
+
+**Habit Baseline**:
+The Category's spending in the latest Complete Month available when a Spending Habit was accepted.
+_Avoid_: Previous month
+
+**Habit History**:
+The record of commitments that ended because the objective was achieved (Resolved), a revised allocation held (Budget Adjusted), or the household stopped the commitment (Discontinued). A suggestion declined before acceptance is recorded separately as Dismissed.
+_Avoid_: Completed habits
+
+**Budget Recalibration**:
+A return to within Budget explained by an increased allocation. Spending may still have risen.
+_Avoid_: Spending reduction
 
 **Appearance**:
 The light or dark presentation selected through Light, Dark or System, with System following the device's appearance.
@@ -73,7 +89,7 @@ _Avoid_: Theme, selectable style
 ## Categories and planning
 
 **Category**:
-A Space-owned spending classification assigned to Expenses and used across analysis, budgeting and statement review. A Category can exist without a Budget.
+A Space-owned spending classification assigned to Expenses and used across analysis, budgeting and statement review. Every Category requires a Budget greater than ₱0.
 _Avoid_: Tag, label, Budget Category
 
 **Category Color**:
@@ -85,44 +101,94 @@ A Category retired from new Expense assignments, rule matching, planning and Bud
 _Avoid_: Deleted Category, archived Category
 
 **Default Category**:
-A Category copied from the maintained default catalog when a Space is created. Default describes its origin only; later catalog changes do not alter existing Spaces' Categories.
+A Category a User selects from the suggested catalog and activates with a positive Budget. Default describes its origin only; later catalog changes do not alter existing Spaces' Categories.
 _Avoid_: System category, built-in category
 
 **Budget**:
-The single current recurring spending limit optionally assigned to a Category, with a positive amount and Monthly or Yearly recurrence. Current settings apply to retrospective comparisons; there are no historical Budget versions, effective dates or rollover.
+A positive amount assigned to a Category for each occurrence of its schedule, which can cover every month, one month each year or selected months each year. Each version has an effective date so historical reviews use the limit applicable at the time.
 _Avoid_: Allowance, savings pot, Budget Category
 
 **Reporting Period**:
-The inclusive date range selected for Expense reporting, such as a six-month window, a calendar year or year to date. Individual Budget checks use the relevant calendar month or full calendar-year limit rather than treating every Reporting Period as a monthly cap.
+The inclusive date range selected for Expense reporting, such as a six-month window, a calendar year or year to date. Budget checks apply to individual calendar months.
 _Avoid_: Active month, Budget recurrence
 
-**Monthly-equivalent Plan**:
-The combined current Monthly Budgets and one twelfth of current Yearly Budgets among active Categories. It is a planning comparison, not a monthly limit for a Yearly Budget.
-_Avoid_: Combined monthly cap, monthly Yearly Budget
+**Scheduled Allocation**:
+A single occurrence of a Budget in a calendar month. Occurrences falling in the same month count together for that Category but remain individually adjustable, movable, skippable and restorable without changing the recurring schedule.
+_Avoid_: Annual limit, rollover
+
+**Skipped Allocation**:
+A scheduled occurrence intentionally omitted from the monthly plan. Any spending for that Category in the absence of another allocation is Unscheduled Spending.
+_Avoid_: Zero Budget, Inactive Category
 
 **Planned**:
-The Monthly-equivalent Plan multiplied by the number of calendar months counted in a reporting view, including a started current month in full.
+The sum of Scheduled Allocations for the months included in a comparison.
 _Avoid_: Prorated cap, historical Budget
 
 **Over Budget**:
-A Category whose actual Expenses exceed its current Budget's applicable calendar-month or calendar-year limit. Spending exactly equal to the limit is not Over Budget.
+A Category whose actual Expenses exceed a positive allocation for the month. Spending exactly equal to the limit is not Over Budget.
 _Avoid_: Above plan, projected breach
 
 **Nearing Budget**:
-A Category whose actual Expenses reach at least 80% of its applicable Budget limit and remain below 100%.
+A Category whose actual Expenses reach its warning threshold and remain below 100% of its allocated amount for the month. The threshold defaults to 90% and can vary by Category.
 _Avoid_: Projected breach, Over Budget
 
 **At Budget Limit**:
-A Category whose actual Expenses equal its applicable Budget limit exactly.
+A Category whose actual Expenses equal its positive monthly allocation exactly.
 _Avoid_: Over Budget, rounded-to-limit
 
 **Budget Alert**:
-A notice that recorded Expenses in a Space meet a condition that warrants attention for a Category's Budget in the applicable calendar month or year. It remains applicable while the condition holds, even after a User reviews it.
+A notice that recorded Expenses in a Space meet a condition that warrants attention for a Category's Budget in the applicable calendar month. It remains applicable while the condition holds, even after a User reviews it.
 _Avoid_: Task, to-do, reminder
 
-**Unbudgeted Expenses**:
-Expenses assigned to Categories without a current active Budget. They remain part of actual Expense totals without an invented spending limit.
-_Avoid_: Uncategorized Expenses, untracked spending
+**Persistently Underused**:
+A Category with spending below 50% of its allocation in each of at least two consecutive complete calendar months with positive allocations. Irregular Categories can be exempted.
+_Avoid_: Savings, surplus cash
+
+## Monthly review
+
+**Financial Finding**:
+A spending observation in a Space's monthly review, classified as Critical, Attention or Opportunity. Related evidence and any suggested Spending Habit belong to the same finding.
+_Avoid_: Notification, Budget Alert
+
+**Exceptional Expense**:
+An Expense a User identifies as unusual. It counts toward actual spending and Budget comparisons but is excluded from behavioral pattern detection.
+_Avoid_: Excluded Transaction
+
+**Unscheduled Spending**:
+Spending in a Category during a month with no Scheduled Allocation for that Category. It counts toward the month's actual spending and warrants review without a utilization percentage.
+_Avoid_: Unbudgeted Expenses, Category overrun
+
+**Expected Source**:
+An individual Financial Account expected to contribute records to a Space from its coverage start month through its optional end month. Manual cash Expenses count toward spending without requiring statement coverage.
+_Avoid_: Provider, Account
+
+**Manual Coverage Confirmation**:
+A User's acknowledgement that a specific gap in one Financial Account's statement coverage is accounted for. It remains distinct from coverage established by statement evidence.
+_Avoid_: Verified statement
+
+**Complete Month**:
+A finished calendar month in a Space with full coverage across all Expected Sources, established through statements or explicit User confirmation.
+_Avoid_: Fully categorized month
+
+**Reviewed Month**:
+A Complete Month whose results the household has explicitly acknowledged. Findings can remain open and recommendations are optional.
+_Avoid_: Resolved month
+
+**Updated Month**:
+A previously Reviewed Month with material changes to its results since the last acknowledgement. The prior review remains part of its history.
+_Avoid_: Incomplete Month
+
+**Incomplete Month**:
+A finished calendar month with a known gap in expected coverage.
+_Avoid_: Unconfirmed Month
+
+**Unconfirmed Month**:
+A finished calendar month whose coverage cannot be established and has no known gap.
+_Avoid_: Incomplete Month
+
+**Month in Progress**:
+The current calendar month, whose recorded spending is provisional.
+_Avoid_: Complete Month
 
 ## Statement Import
 

@@ -1,5 +1,7 @@
 {
   "scripts": {
+    "cli": "node scripts/cli.mjs",
+    "test:cli": "node --test scripts/cli/cli.test.mjs",
     "install:spendeazy": "npm ci --prefix api && npm ci --prefix mobile-app"
   },
   "devDependencies": {

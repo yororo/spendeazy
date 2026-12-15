@@ -39,27 +39,27 @@ Stop and ask the user when any of these conditions applies:
 
 ## Daily startup
 
-After first-time setup, run `scripts/stop-mobile.sh` to clear any old local sessions, then run the launcher from Git Bash on Windows or Bash on Linux. Use the same sequence whenever you want to restart the local environment.
+After first-time setup, use the Spendeazy CLI (`scripts/cli.mjs`, also available as `npm run cli -- ...`) from any shell. It is deterministic and works the same for humans and AI agents. Use the same sequence whenever you want to restart the local environment.
 
 ```bash
 # cwd: .
-bash scripts/stop-mobile.sh
-bash scripts/start-mobile.sh
+node scripts/cli.mjs stack down
+node scripts/cli.mjs stack up --attach
 ```
 
-The launcher starts the local stack, opens the Android development build, and keeps Expo interactive for reloads. It builds the app if it is missing. Pass `--rebuild` to force a native build. After native configuration changes that require regeneration, follow [After a change](#after-a-change).
+`stack up` starts PostgreSQL, runs migrations, starts the API, boots the Android emulator, prepares parser assets, and starts Metro. It builds the app if it is missing. Pass `--rebuild` to force a native build. `--attach` keeps Expo interactive for reloads; omit it and the command exits `0` once every service is healthy, leaving them running in the background. After native configuration changes that require regeneration, follow [After a change](#after-a-change).
 
-Ctrl+C stops Expo and the launcher cleans up its API and emulator, while PostgreSQL stays running. After finishing local tests, run `bash scripts/stop-mobile.sh` again as part of cleanup (or before restarting the environment) to stop the entire stack, including PostgreSQL. For manual startup, follow the steps below.
+With `--attach`, Ctrl+C stops Expo and the CLI cleans up its API and emulator, while PostgreSQL stays running. After finishing local tests, run `node scripts/cli.mjs stack down` again as part of cleanup (or before restarting the environment) to stop the entire stack, including PostgreSQL. For manual startup, follow the steps below.
 
 1. Complete [first-time setup](#first-time-setup).
-2. Stop old API, PostgreSQL, Metro, and emulator sessions (for example with `bash scripts/stop-mobile.sh`).
-3. For Android, run the preflight script below in Git Bash on Windows or Bash on Linux.
+2. Stop old API, PostgreSQL, Metro, and emulator sessions (for example with `node scripts/cli.mjs stack down`).
+3. For Android, run the preflight command below from any shell.
 
-The preflight script checks Docker, Android Debug Bridge (ADB), local settings, and the API port before startup.
+The preflight command checks Docker, Android Debug Bridge (ADB), local settings, and the API port before startup.
 
 ```bash
 # cwd: .
-bash scripts/android-preflight.sh
+node scripts/cli.mjs doctor
 ```
 
 ### 1. PostgreSQL
@@ -145,25 +145,25 @@ Home requires the Google test account to be signed in on the device.
 
 | Change | Action | Check |
 | --- | --- | --- |
-| Mobile JS/TS | Use Fast Refresh. For a full reload, press `r` in Expo. | The screen updates. |
+| Mobile JS/TS | Use Fast Refresh. For a full reload, press `r` in Expo, or run `node scripts/cli.mjs stack relaunch`. | The screen updates. |
 | `mobile-app/.env.local` | Press `r` for a full reload. No rebuild is necessary. | The new value takes effect. |
 | API source | Nest restarts the API in watch mode. | `/health` returns 200. |
-| `api/.env.local` | Stop the API. Run `npm run start:dev` in `api/`. | `/health` returns 200. |
-| Migrations | Stop the API. Run `npm run migration:run` in `api/`. Restart the API. | The migration succeeds. |
+| `api/.env.local` | Run `node scripts/cli.mjs stack restart api`. | `/health` returns 200. |
+| Migrations | Run `node scripts/cli.mjs stack restart api --migrate`. | The migration succeeds. |
 | Dependencies | Run `npm ci` in the affected project. Rebuild the mobile app if native dependencies changed. | Installation succeeds. |
-| Native dependencies, plugins, app configuration | Stop Metro. In `mobile-app/`, run `npx expo prebuild --clean`. Then run `npx expo run:android --device`. | The app opens. |
-| Parser implementation or assets | Run `npm run statement-import:prepare` in `mobile-app/`. Reload the app. | The reload succeeds. |
+| Native dependencies, plugins, app configuration | Stop Metro. In `mobile-app/`, run `npx expo prebuild --clean`. Then run `node scripts/cli.mjs stack restart metro --rebuild`. | The app opens. |
+| Parser implementation or assets | Run `node scripts/cli.mjs stack restart metro --prepare`. | The reload succeeds. |
 
 `prebuild --clean` replaces the generated native projects that Git ignores. Keep native changes in the app configuration or plugins.
 See [Expo environment variables](https://docs.expo.dev/guides/environment-variables/) and [native generation](https://docs.expo.dev/workflow/continuous-native-generation/).
 
 ## Shutdown and reset
 
-After finishing local tests, run `scripts/stop-mobile.sh` as part of cleanup to stop the launcher, Expo/Metro, API, Android emulator, and PostgreSQL together. Run it again before `scripts/start-mobile.sh` whenever you want to restart the environment.
+After finishing local tests, run `node scripts/cli.mjs stack down` as part of cleanup to stop Expo/Metro, the API, the Android emulator, and PostgreSQL together. Run it again before `node scripts/cli.mjs stack up` whenever you want to restart the environment.
 
 ```bash
 # cwd: .
-bash scripts/stop-mobile.sh
+node scripts/cli.mjs stack down
 ```
 
 For manual shutdown:
@@ -181,19 +181,17 @@ Data and keys remain. `docker compose down` also deletes containers and the netw
 
 **Reset the manual database only when you intend to delete all its data.**
 
-Stop the API. Then run:
-
 ```bash
 # cwd: .
-docker compose down --volumes
-docker compose up -d --wait
+node scripts/cli.mjs stack db-reset --yes
 ```
 
-1. Run migrations as described in [Daily startup](#daily-startup).
-2. Restart the API.
-3. Keep your API keys.
-4. Sign out of Clerk on the device.
-5. Sign in again to provision a new User.
+This stops the API, recreates the Compose volume, and reruns migrations. Then:
+
+1. Restart the API with `node scripts/cli.mjs stack restart api`.
+2. Keep your API keys.
+3. Sign out of Clerk on the device.
+4. Sign in again to provision a new User.
 
 A PostgreSQL reset does not end the Clerk session on the device.
 For optional synthetic fixtures, see [API seed/reset](../../api/README.md#development-seedreset).

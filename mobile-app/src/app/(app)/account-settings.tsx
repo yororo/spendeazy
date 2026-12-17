@@ -5,5 +5,5 @@ import { accountDeletion, useDeletionSnapshot } from '@/features/account-deletio
 export default function AccountSettingsScreen() {
   const router = useRouter();
   const state = useDeletionSnapshot();
-  return <AccountSettingsView onBack={() => router.back()} onRequest={() => { void accountDeletion.submit(); }} error={state.error} />;
+  return <AccountSettingsView onBack={() => router.back()} onFinancialAccounts={() => router.push("/financial-accounts")} onRequest={() => { void accountDeletion.submit(); }} error={state.error} />;
 }

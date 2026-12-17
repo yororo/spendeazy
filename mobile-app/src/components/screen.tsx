@@ -14,6 +14,7 @@ export function Screen({
   refreshing = false,
   onRefresh,
   headerAccessory,
+  header,
   compactHeader = false,
   onBack,
   backDisabled,
@@ -24,6 +25,7 @@ export function Screen({
   refreshing?: boolean;
   onRefresh?: () => void;
   headerAccessory?: ReactNode;
+  header?: ReactNode;
   compactHeader?: boolean;
   onBack?: () => void;
   backDisabled?: boolean;
@@ -55,7 +57,7 @@ export function Screen({
         paddingHorizontal: space.screenHorizontal,
         gap: space.cardGap,
       }}>
-      <ScreenHeader title={title} accessory={headerAccessory} compact={compactHeader} onBack={onBack} backDisabled={backDisabled} />
+      {header ?? <ScreenHeader title={title} accessory={headerAccessory} compact={compactHeader} onBack={onBack} backDisabled={backDisabled} />}
       {children}
     </ScrollView>
     </KeyboardAvoidingView>

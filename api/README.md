@@ -23,6 +23,34 @@ Production uses `npm run build`, the compiled migration command and `npm run sta
 
 `npm run db:seed -- --disposable-database spendeazy_disposable_<suffix>` loads deterministic fictional data. To drop and recreate that database before loading it, run `npm run db:recreate-seed -- --disposable-database spendeazy_disposable_<suffix>`. These synthetic fixtures do not populate the real Google identity's Personal Space. For an empty manual database use the runbook's [explicit reset](../docs/testing/LOCAL_TESTING.md#shutdown-and-reset). Both commands require `NODE_ENV` other than production, a loopback PostgreSQL host, and an exact database-name match between `DATABASE_URL` and `--disposable-database`. Recreate is destructive by design; it cannot target a shared, production, or non-disposable database.
 
+## Financial Accounts and Statement Import coverage
+
+Send a `coverage` object when previewing and confirming a new reviewed import.
+To link an existing Financial Account, send its `accountId` and set `nickname`,
+`lastFour`, and `startMonth` to null. The account must belong to the selected
+Space and match the statement provider, type, and format. To create an account,
+send a null `accountId`, a confirmed `startMonth` in YYYY-MM format, and a
+nickname or the final four digits. Keep full identifiers and statement files on
+the device.
+
+Supply both `fromDate` and `toDate` for a known inclusive statement period.
+Use two null dates for unavailable periods or partial extraction. For GCash,
+use the statement history dates when both coverage dates are known. Confirm
+the account choice before previewing so the warning acknowledgement and the
+frozen operation UUID bind to the same coverage details. The account and
+statement link commit with Expenses and replay with the original result.
+Operations already admitted with a payload that omits coverage can still be
+retried using that original payload.
+
+Under `/api/v1/users/me/spaces/:spaceId`, `GET /financial-accounts` lists
+accounts, linked import IDs, and active manual confirmations. Use PATCH on
+`/financial-accounts/:accountId` to update the nickname and inclusive coverage
+months. Set the end month to retire an account. `GET /coverage/:month` returns
+statement evidence, manual evidence and gaps for a calendar month. Post the
+exact gap dates and a reason to `/financial-accounts/:accountId/coverage-confirmations`.
+The reasons are `no_activity`, `already_recorded`, and
+`independently_checked`. Delete the confirmation by its ID to revoke it.
+
 ## Test
 
 `npm test -- --runInBand` runs unit tests. `npm run test:postgres` runs all required HTTP/PostgreSQL integration suites and fails when any required `TEST_*_DATABASE_URL` is unset or two suites share a database. Use the root [CLI](../scripts/cli/README.md#project-checks) command `node scripts/cli.mjs verify --only api:postgres` to provision one disposable database per suite. The historical ownership migration suite also receives its own empty pre-Space database. Automated suites use Clerk test doubles; [real Clerk testing](docs/LOCAL_TESTING.md) is separate.

@@ -67,6 +67,11 @@ export class ManualExpenseResponseDto {
   amount!: string;
 
   @ApiProperty({
+    description: 'Whether a member marked this Expense as exceptional.',
+  })
+  exceptional!: boolean;
+
+  @ApiProperty({
     description: 'The Expense was recorded manually.',
     enum: ['manual'],
     example: 'manual',
@@ -169,6 +174,11 @@ export class ImportedExpenseResponseDto {
   amount!: string;
 
   @ApiProperty({
+    description: 'Whether a member marked this Expense as exceptional.',
+  })
+  exceptional!: boolean;
+
+  @ApiProperty({
     description: 'The Expense was committed from a reviewed Statement import.',
     enum: ['imported'],
     example: 'imported',
@@ -251,6 +261,11 @@ export class ManualExpenseHistoryResponseDto {
     example: '4.50',
   })
   amount!: string;
+
+  @ApiProperty({
+    description: 'Whether a member marked this Expense as exceptional.',
+  })
+  exceptional!: boolean;
 
   @ApiProperty({
     description: 'The Expense was recorded manually.',
@@ -355,6 +370,11 @@ export class ImportedExpenseHistoryResponseDto {
   amount!: string;
 
   @ApiProperty({
+    description: 'Whether a member marked this Expense as exceptional.',
+  })
+  exceptional!: boolean;
+
+  @ApiProperty({
     description: 'The Expense was committed from a reviewed Statement import.',
     enum: ['imported'],
     example: 'imported',
@@ -455,6 +475,12 @@ export class ExpenseActivitySnapshotDto {
     example: '4.50',
   })
   amount!: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Whether the Expense was marked exceptional at the time of the activity.',
+  })
+  exceptional?: boolean;
 }
 
 @ApiSchema({

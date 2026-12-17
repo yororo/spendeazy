@@ -11,7 +11,7 @@ This file is generic. It holds rules, token roles and recipes only. Do not add p
 3. Existing shared components in `src/components/`: the implementation of the recipes below.
 4. This file: rules for anything the above do not answer.
 
-Light values come from the design source. Dark values are implementation adaptations; the source has no dark board.
+The approved [Manrope gallery](../../docs/home-design/manrope.html) and its [shared styles](../../docs/home-design/home.css) define the common light and dark visual system. Use the gallery when it differs from the earlier Pencil boards.
 
 ## Workflow
 
@@ -41,8 +41,8 @@ Values: `theme.ts`. Exports: `palette` (per theme, via `paletteFor`), `fontFamil
 | Text | `textPrimary`, `textSecondary` | Primary: content and foreground icons. Secondary: supporting text, inactive labels, metadata |
 | Brand | `brandPrimary` + `onBrand` | Primary actions, selection, emphasis. Always pair fill with its `on*` foreground |
 | State | `stateWarning`, `statePositive`, `stateNegative` | Status meaning only (warning, success, error/destructive) |
-| Surface | `canvas`, `surfaceModal`, glass/card/field fills | Canvas = screen background. Modal = dialogs and sheets. Cards use glass recipe |
-| Line | `divider`, `fieldBorder`, glass/navigation borders | 1-unit hairlines unless a recipe says otherwise |
+| Surface | `canvas`, `surfaceModal`, card/field fills | Canvas = screen background. Modal = dialogs and sheets. Cards use the bordered shared surface |
+| Line | `divider`, `fieldBorder`, card/navigation borders | 1-unit hairlines unless a recipe says otherwise |
 | Overlay | `scrim`, `shadow` | Behind modals; elevation |
 | Data | chart/meter colors | Data encoding only |
 
@@ -50,7 +50,7 @@ Alpha: 8-digit hex is `#RRGGBBAA`; keep the alpha. Evaluate translucent layers o
 
 ## Typography
 
-- One family: Outfit, loaded via the app theme. Use `fontFamily.regular|medium|semibold` (400/500/600); do not use other weights or raw family strings.
+- One family: Manrope, loaded via the app theme. Use `fontFamily.regular|medium|semibold` (Medium for regular and medium roles, Semibold for emphasis); do not use other weights or raw family strings.
 - Use `typeScale` roles. Do not add sizes; pick the nearest existing role. A new role needs a new `typeScale` entry.
 - Roles: page title (heading, tight tracking), section title, button label, body, metadata (dense secondary text), metric (large figures).
 - Sizes are logical units, not pixels. Always allow text scaling; never clip or fix height on text containers.
@@ -62,7 +62,7 @@ Alpha: 8-digit hex is `#RRGGBBAA`; keep the alpha. Evaluate translucent layers o
 
 - Screen: horizontal padding `space.screenHorizontal`; scrolling, safe areas, keyboard avoidance and text scaling are owned by the shared `Screen`. Do not reimplement them.
 - Use `space.*` for insets and gaps; use `radius.*` for corners. Nested radius must be smaller than its container.
-- Radius scale by role: control < dialog < summary card < navigation. Sheets round the top corners only.
+- Use the semantic radius for controls, cards, dialogs and navigation. Sheets round the top corners only.
 - Padding arrays: top/right/bottom/left; two values = vertical/horizontal. Radius arrays: TL/TR/BR/BL.
 - Sheet/dialog bottom inset = max(native safe-area inset, `space.sheetPaddingBottom`).
 - Prefer dividers and whitespace over nested boxes. No card inside a card.
@@ -74,7 +74,7 @@ Use `controlSize.*`. Do not hand-size controls.
 | Rule | Requirement |
 | --- | --- |
 | Minimum touch target | `controlSize.minimumTarget` (48) for every interactive element, including icon-only. Decorative icon size never defines hit area; extend the hit area (padding/hitSlop) |
-| Primary action | `controlSize.primaryAction` height, `radius.control`, `brandPrimary` fill, `onBrand` label, button type role, centered content. Use shared button components |
+| Primary action | `controlSize.primaryAction` minimum height, `radius.control`, `brandPrimary` fill, `onBrand` label, button type role, centered content. Use shared button components |
 | Field | Minimum `controlSize.field` height, `radius.control` if filled; labels sit above with `space.fieldLabelGap`. Use shared `TextField`/date field |
 | Field variants | Filled (boxed) or underlined (bottom `fieldBorder`). Pick one per form; do not mix within a form |
 | Segmented/toggle | Themed track, transparent unselected options, selected uses `segmentedSelected` |
@@ -83,14 +83,12 @@ Use `controlSize.*`. Do not hand-size controls.
 
 ## Surfaces and effects
 
-A surface is a recipe: fill + border + blur + shadow + highlight. Reuse `DesignSurface` variants rather than rebuilding.
+Reuse the shared `DesignSurface` variants.
 
-- **Canvas:** `designRecipes.*.canvas` radial-gradient wash over `palette.canvas`, painted behind the viewport by the shared canvas component. Do not add per-screen backgrounds.
-- **Glass card:** gradient fill (`designRecipes.*.glass`), 1-unit `glassBorder`, 1-unit top highlight, soft outer shadow. Native `GlassView` where supported; the SVG fill, border, highlight and shadow must remain as the fallback.
-- **Navigation / floating action:** use the existing `DesignSurface` variants. On native Liquid Glass, let the system material own fill and rim (omit painted fill, highlight, border). Elsewhere keep the painted recipe.
-- **Modal:** `surfaceModal` over `scrim`.
-- Pencil blur radii and gradient angles are design parameters, not native intensities or the same angle convention. Match visually; document a fallback when an effect cannot be reproduced and check foreground legibility on it.
-- Keep a visible foreground contrast on translucent surfaces in both themes.
+- **Canvas** uses `palette.canvas`. The sign-in illustration may add the washes in `designRecipes`.
+- **Card** uses `sharedCard` and its border.
+- **Navigation** uses a bordered surface and a selection tint. The detached Add control uses `add` and `onAdd`.
+- **Modal** uses `surfaceModal` over `scrim`.
 
 ## Icons
 

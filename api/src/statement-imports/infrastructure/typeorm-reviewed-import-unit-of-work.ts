@@ -1,3 +1,4 @@
+import { CoverageWriter } from './typeorm-coverage-store';
 import { UserEntity } from '../../database/entities/user.entity';
 import { AccountDeletionError } from '../../users/application/user-errors';
 import { UserNotFoundError } from '../../users/application/user-errors';
@@ -135,6 +136,11 @@ export function createReviewedImportContext(
       }));
     },
     appendRules: (spaceId, rules) => appendRules(manager, spaceId, rules),
+    linkCoverage: (spaceId, importId, payload) =>
+      new CoverageWriter(manager, spaceId).linkReviewedImport(
+        importId,
+        payload,
+      ),
     async savepoint(work) {
       await manager.query('SAVEPOINT reviewed_import_writes');
       try {

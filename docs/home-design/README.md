@@ -51,9 +51,9 @@ Show the largest purchases first. Compare counts and average amounts only agains
 
 ### Annual comparison
 
-[Reports preview](budget.html?reports) opens spending. Budget opens the allocation forecast in the same view. The sample includes ten complete months, missing May coverage and a December in progress. Only complete months contribute to both sides of the spending comparison. The forecast includes all twelve months.
+The **Reports** tab opens **Spending**. The **Budget** tab opens monthly planning. Its **Annual forecast** shortcut opens **Forecast** in the same annual report, with Spending and Categories also available. The sample includes ten complete months, missing May coverage and a December in progress. Only complete months contribute to both sides of the spending comparison. The forecast includes all twelve months.
 
-Default to the current calendar year. Preserve the year and Category across Spending and Forecast. Use horizontal bars with a marker for each month's effective allocation and a contrasting segment for excess. A missing month has no measured amount. Selecting a month opens its review. Returning restores the year, Category, filter and scroll position.
+Default to the current calendar year. Preserve the year and Category across Spending and Forecast. Use horizontal bars with a marker for each month's effective allocation and a contrasting segment for excess. A missing month has no measured amount. Select a complete month to open its historical results or a gap to open statement coverage. Spending shows up to five Categories ranked by actual spending in the latest complete month. Returning restores the year, Category, filter and scroll position.
 
 Categories shows actual, planned and peso variance for matched complete months. Default to highest spending. Offer largest overrun, largest unused allocation and alphabetical order. Selecting a Category opens its monthly comparison with access to the investigation. Avoid horizontal scrolling. January starts a fresh annual report while adjacent December comparisons and ongoing commitments remain available.
 
@@ -106,3 +106,12 @@ Defer year-over-year comparisons, arbitrary report ranges, automatic seasonality
 The browser prototypes use illustrative scenarios and reset on reload. They do not persist shared data or import files. Annual reports use 2026 sample data. Month links show concise review summaries, with a full November example. Detailed transaction investigations cover selected Categories. Separate screens illustrate different household situations and do not form one synchronized ledger.
 
 Test with both household members independently. Within ten seconds, each should distinguish Food's ₱4,500 overrun from the ₱4,000 overall remainder. Verify that each can identify the reliable month, import a missing statement, investigate a purchase, explain habit progress after a Budget change and return to the selected report. Measure review time separately from import time. These are acceptance targets, not observed usability results.
+
+### Spending Habits and acknowledgement on mobile
+
+Open **Spending habits** from a complete monthly review on Home. Home shows at most three priority rows and links to the full list. Use **Ongoing** for dated progress and monthly Budget markers, **Suggested** for evidence and the next assessment, and **History** for past commitments and dismissed suggestions.
+
+- To accept a suggestion, open it and choose **Start working on this**. To start from a finding, expand a Category finding and choose **Work on this habit**, then confirm. The latest Complete Month provides the baseline.
+- Choose **Dismiss suggestion** to hide that suggestion for one Complete Month. Its finding remains available. Open an ongoing commitment and choose **Stop working on this habit**, then **Confirm discontinuation**, to retain its progress in History as Discontinued.
+- A commitment in a Shared Space applies to both members. Complete Months provide the baseline and subsequent assessments. History shows Resolved, Budget adjusted and Discontinued commitments separately from dismissed suggestions.
+- Choose **Mark [month] as reviewed** on Home when coverage is complete, then confirm. This optional action records the current review revision for the Space. If the report changes materially, Home shows the previous review date and offers acknowledgement of the updated results.

@@ -242,6 +242,7 @@ test('a stale new Category save shows current Space Rules and retries with their
   await act(async () => {
     app.value.update({
       name: 'Concerts',
+      budget: { ...app.value.state.draft.budget, amount: '500' },
       rules: [{ pattern: 'My new matching rule', matchType: 'exact' }],
     });
   });

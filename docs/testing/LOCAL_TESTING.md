@@ -280,3 +280,12 @@ For the Web-type client ID and Android SHA-1, see [Google/Clerk setup](LOCAL_TES
 - Concurrent checkouts: assign a distinct `docker compose -p <name>` project and distinct ports to each checkout.
   Use those project names and ports consistently for startup, shutdown, and reset.
   One emulator can run only one checkout's app at a time.
+
+## Scheduled Budget setup and rollback
+
+1. Create a new empty PostgreSQL database for the named development or test environment. Keep the previous database and matching API and mobile revisions available for rollback. Existing experimental Budgets have no automatic conversion.
+2. In `api/`, point `DATABASE_URL` at the new database and verify the host and database name. Run `npm ci` and `npm run migration:run`. For local development, use a loopback database named `spendeazy_disposable_<suffix>` and run `npm run db:seed -- --disposable-database spendeazy_disposable_<suffix>` with the matching name. Use isolated test fixtures for integration tests.
+3. Start the matching API and mobile builds together. Compare the monthly Category summaries with the sum for the year. A skipped or unscheduled month has zero allocation. A missing schedule returns null.
+4. To roll back, stop both builds, restore the previous database connection and restart both previous revisions. If only disposable fixtures were used, recreate them in another empty database with the previous revision.
+
+Get explicit authorization naming the environment and database before any reset, including `db:recreate-seed`. Approval for one target does not cover other targets. Preserve existing data until authorized. A reset cannot restore discarded records. Production resets are outside this procedure.

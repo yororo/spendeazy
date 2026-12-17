@@ -12,7 +12,7 @@ import { BodyText, Screen, StackGap, SupportingText } from '@/components/screen'
 import { TextField } from '@/components/text-field';
 import type { useSharing } from './use-sharing';
 import { SharedSpaceCard } from './shared-space-card';
-import { controlSize, radius } from '@/constants/theme';
+import { controlSize, radius, space, typeScale } from '@/constants/theme';
 import { useAppTheme } from '@/navigation/app-theme';
 
 const confirmationCopy = {
@@ -113,9 +113,9 @@ export function SharingView({
           <SharingSection title="Invite someone">
             {outgoing?.status === 'pending' ? (
               <StackGap>
-                <View style={{ padding: 16, borderRadius: 16, backgroundColor: palette.editorField, borderWidth: 1, borderColor: palette.fieldBorder, gap: 10 }}>
+                <View style={{ padding: space.screenHorizontal, borderRadius: radius.control, backgroundColor: palette.editorField, borderWidth: 1, borderColor: palette.fieldBorder, gap: 10 }}>
                   <KeyRound accessible={false} size={20} color={palette.brandPrimary} />
-                  <Text selectable accessibilityLabel={`Invite Code: ${outgoing.code}`} style={{ color: palette.textPrimary, fontFamily: fonts.medium, fontSize: 23, letterSpacing: 1 }}>{outgoing.code}</Text>
+                  <Text selectable accessibilityLabel={`Invite Code: ${outgoing.code}`} style={{ color: palette.textPrimary, fontFamily: fonts.medium, fontSize: typeScale.sectionTitle, letterSpacing: 1 }}>{outgoing.code}</Text>
                 </View>
                 <SupportingText>{`Expires ${formatDate(outgoing.expiresAt)}`}</SupportingText>
                 <View style={{ flexDirection: 'row', alignItems: 'stretch', gap: 8 }}>
@@ -174,7 +174,7 @@ export function SharingView({
           </SharingSection>
         ) : null}
 
-        {state.error && !previewFailed ? <Text selectable accessibilityLiveRegion="polite" style={{ color: palette.stateNegative, fontFamily: fonts.regular, fontSize: 16 }}>{state.error}</Text> : null}
+        {state.error && !previewFailed ? <Text selectable accessibilityLiveRegion="polite" style={{ color: palette.stateNegative, fontFamily: fonts.regular, fontSize: typeScale.body }}>{state.error}</Text> : null}
       </StackGap>
 
       <CenteredDialog

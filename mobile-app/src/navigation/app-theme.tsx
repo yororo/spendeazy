@@ -1,9 +1,8 @@
 import {
-  Outfit_400Regular,
-  Outfit_500Medium,
-  Outfit_600SemiBold,
+  Manrope_500Medium,
+  Manrope_600SemiBold,
   useFonts,
-} from '@expo-google-fonts/outfit';
+} from '@expo-google-fonts/manrope';
 import * as SystemUI from 'expo-system-ui';
 import { createContext, use, useEffect, useState, type ReactNode } from 'react';
 import { useColorScheme } from 'react-native';
@@ -28,9 +27,8 @@ export function AppearanceGate({ children }: { children: ReactNode }) {
   const [preference, setPreferenceState] = useState<AppearancePreference>('system');
   const [preferenceReady, setPreferenceReady] = useState(false);
   const [fontsLoaded, fontError] = useFonts({
-    Outfit_400Regular,
-    Outfit_500Medium,
-    Outfit_600SemiBold,
+    Manrope_500Medium,
+    Manrope_600SemiBold,
   });
   const scheme = resolveColorScheme(preference, systemScheme);
   const palette = paletteFor(scheme);

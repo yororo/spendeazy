@@ -1,3 +1,7 @@
+import { planCategory } from './budget-plan';
+import { warningSettings } from '../application/budget-warnings';
+import { revise, type Revision } from './schedule-revision';
+import { assertBudget, invalidBudget } from './schedule-revision';
 import { Inject, Injectable } from '@nestjs/common';
 import {
   ApplicationError,
@@ -38,6 +42,24 @@ export class CategoryConfigurationsService {
     private readonly configurationStore: CategoryConfigurationStore,
   ) {}
 
+  async readBudgetPlan(spaceId: string, month: string) {
+    const rows = await this.configurationStore.readPlan(spaceId);
+    return rows.map(({ category, schedule }) => ({
+      category,
+      ...planCategory(schedule, month),
+    }));
+  }
+
+  reviseBudget(
+    spaceId: string,
+    categoryId: string,
+    input: Revision,
+    confirmation?: { token: string; confirmCombined: boolean },
+  ) {
+    return this.configurationStore.inWritableSpace(spaceId, (tx) =>
+      revise(tx, spaceId, categoryId, input, confirmation),
+    );
+  }
   async getInSpace(
     spaceId: string,
     categoryId: string,
@@ -68,10 +90,10 @@ export class CategoryConfigurationsService {
           assertRulesRevision(transaction, input.expectedRulesRevision);
         validateReplacementConflicts('', draft.rules, allRules);
 
+        const budget = draft.budget;
+        assertBudget(budget);
         const category = await transaction.createCategory(spaceId, draft);
-        if (draft.budget !== null) {
-          await transaction.replaceBudget(category.id, draft.budget);
-        }
+        await transaction.appendVersion(category.id, budget);
         let rulesRevision = transaction.rulesRevision;
         if (changedRules) {
           await transaction.replaceRules(category.id, draft.rules);
@@ -121,7 +143,9 @@ export class CategoryConfigurationsService {
 
         const categoryChanged = !sameCategoryFields(currentCategory, draft);
         const budgetChanged = !sameBudget(currentBudget, draft.budget);
-        if (!categoryChanged && !budgetChanged && !rulesChanged) {
+        if (budgetChanged)
+          throw invalidBudget('Preview and confirm Budget changes separately.');
+        if (!categoryChanged && !rulesChanged) {
           return {
             category: currentCategory,
             budget: currentBudget,
@@ -132,9 +156,7 @@ export class CategoryConfigurationsService {
 
         const category = await transaction.updateCategory(categoryId, draft);
         if (!category) throw new CategoryNotFoundError();
-        if (budgetChanged) {
-          await transaction.replaceBudget(categoryId, draft.budget);
-        }
+
         let rulesRevision = transaction.rulesRevision;
         if (rulesChanged) {
           await transaction.replaceRules(categoryId, draft.rules);
@@ -143,9 +165,7 @@ export class CategoryConfigurationsService {
 
         return {
           category,
-          budget: budgetChanged
-            ? await transaction.findBudget(categoryId)
-            : currentBudget,
+          budget: currentBudget,
           rules: rulesChanged
             ? (await transaction.findAllRules()).filter(
                 (rule) => rule.categoryId === categoryId,
@@ -252,7 +272,14 @@ function sameBudget(
   draft: NormalizedCategoryConfigurationInput['budget'],
 ): boolean {
   if (current === null || draft === null) return current === draft;
-  return current.amount === draft.amount && current.period === draft.recurrence;
+  return (
+    current.amount === draft.amount &&
+    JSON.stringify(warningSettings(current)) ===
+      JSON.stringify(warningSettings(draft)) &&
+    current.frequency === draft.frequency &&
+    current.effectiveMonth === draft.effectiveMonth &&
+    current.months.join() === draft.months.join()
+  );
 }
 
 function sameRuleSet(

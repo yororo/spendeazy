@@ -1,5 +1,6 @@
 import * as Crypto from 'expo-crypto';
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
+import { listFinancialAccounts } from '@/api/financial-accounts-api-client';
 import { createCategoriesApiClient } from '@/api/categories-api-client';
 import { useAuthorizedClient } from '@/application/authorized-client';
 import { session, statementImportStore as store } from '@/application/session-runtime';
@@ -15,7 +16,7 @@ export function useStatementImportReview() {
   const draftId = 'draftId' in state ? state.draftId : null;
   const canReview = state.phase === 'ready' || state.phase === 'review' || state.phase === 'review-ready';
   const refresh = useCallback(() => {
-    void loadReviewCatalog(store, createCategoriesApiClient(authorized), Crypto.randomUUID());
+    void loadReviewCatalog(store, { ...createCategoriesApiClient(authorized), listFinancialAccounts: spaceId => listFinancialAccounts(authorized, spaceId) }, Crypto.randomUUID());
   }, [authorized]);
   useEffect(() => {
     if (!canReview) return;

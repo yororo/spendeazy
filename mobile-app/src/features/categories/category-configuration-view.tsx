@@ -1,4 +1,4 @@
-import { useRef, useState, type ElementRef } from 'react';
+import { useRef, useState, type ElementRef, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Check, ChevronDown, Info, Plus, Trash2 } from 'lucide-react-native';
 import { CompactAction, PrimaryButton, SecondaryButton } from '@/components/buttons';
@@ -6,12 +6,18 @@ import { Popover } from '@/components/popover';
 import { ChoiceSheet } from '@/components/choice-sheet';
 import { BodyText, Screen, StackGap, SupportingText } from '@/components/screen';
 import { TextField } from '@/components/text-field';
-import { CATEGORY_COLOR_KEYS, CATEGORY_ICON_KEYS, type CategoryColorKey, type CategoryConfiguration, type CategoryIconKey, type CategoryRule, type CategoryRuleCollection } from '@/api/categories-api-client';
-import { controlSize, radius, space, typeScale } from '@/constants/theme';
+import { CATEGORY_COLOR_KEYS, CATEGORY_ICON_KEYS, type CategoryConfiguration, type CategoryConfigurationDraft, type CategoryRule, type CategoryRuleCollection, type BudgetPlanCategory, type BudgetPreview } from '@/api/categories-api-client';
+import { DesignSurface } from '@/components/design-surface';
+import { BudgetReviewView, ScheduleFields, budgetMonthLabel, currentBudgetMonth, previewNewCategory } from './scheduled-budget-view';
+import { prepareCategoryConfiguration } from './category-configuration-draft';
+import { requestFailureMessage } from '@/api/request-failure';
+import { CategoryIconMark } from '@/components/category-mark';
+import { radius, space, typeScale } from '@/constants/theme';
 import { useAppTheme } from '@/navigation/app-theme';
 import { CATEGORY_COLOR_VALUES, CATEGORY_ICON_COMPONENTS } from './category-catalog';
 import {
   defaultCategoryBudget,
+  SUGGESTED_CATEGORIES,
   type CategoryConfigurationField,
 } from './category-configuration-draft';
 
@@ -21,14 +27,7 @@ export type CategoryConfigurationFormState = {
   availability: 'missing-space' | 'space-changed' | 'read-only' | 'archived' | 'editable';
   isNew: boolean;
   phase: 'loading' | 'ready' | 'error';
-  draft: {
-    name: string;
-    iconKey: CategoryIconKey;
-    colorKey: CategoryColorKey;
-    isActive: boolean;
-    budget: { amount: string; currency: 'PHP'; recurrence: 'monthly' | 'yearly' } | null;
-    rules: CategoryRule[];
-  } | null;
+  draft: CategoryConfigurationDraft | null;
   saving: boolean;
   canSave: boolean;
   conflict: 'category' | 'space-rules' | null;
@@ -41,6 +40,8 @@ export type CategoryConfigurationFormState = {
 
 export function CategoryConfigurationView({
   state,
+  spaceStatus,
+  loadPlan,
   onChange,
   onAddRule,
   onRemoveRule,
@@ -54,14 +55,22 @@ export function CategoryConfigurationView({
   onChange: (patch: Partial<NonNullable<CategoryConfigurationFormState['draft']>>) => void;
   onAddRule: (pattern: string, matchType: CategoryRule['matchType']) => void;
   onRemoveRule: (index: number) => void;
-  onSave: () => void;
+  onSave: () => Promise<boolean> | void;
+  loadPlan?: (month: string) => Promise<BudgetPlanCategory[]>;
+  spaceStatus?: ReactNode;
   onRetry: () => void;
   onContinueWithDraft: () => void;
   onUseLatestConfiguration: () => void;
   onBack: () => void;
 }) {
   const { palette, fonts } = useAppTheme();
-  const [identityVisible, setIdentityVisible] = useState(false);
+  const [identity, setIdentity] = useState<'icon' | 'color' | null>(null);
+  const [rulesExpanded, setRulesExpanded] = useState(false);
+  const [suggestionsVisible, setSuggestionsVisible] = useState(false);
+  const [preview, setPreview] = useState<Pick<BudgetPreview, 'affectedMonths' | 'requiresCombinedConfirmation'> | null>(null);
+  const [previewing, setPreviewing] = useState(false);
+  const [previewError, setPreviewError] = useState<string | null>(null);
+  const previewInFlight = useRef(false);
   const [matchTypeVisible, setMatchTypeVisible] = useState(false);
   const matchTypeRef = useRef<ElementRef<typeof View>>(null);
   const [rulePattern, setRulePattern] = useState('');
@@ -75,7 +84,7 @@ export function CategoryConfigurationView({
   const draft = state.draft;
   const budget = draft?.budget ?? ZERO_BUDGET;
   const latestConfigurationBudget = state.latestConfiguration?.budget ?? ZERO_BUDGET;
-  const editable = state.availability === 'editable' && !state.saving && state.phase === 'ready' && state.conflict === null;
+  const editable = state.availability === 'editable' && !state.saving && !previewing && state.phase === 'ready' && state.conflict === null;
 
   const sectionHeading = (label: string) => (
     <Text accessibilityRole="header" style={{ color: palette.textPrimary, fontFamily: fonts.semibold, fontSize: typeScale.sectionTitle }}>
@@ -99,7 +108,7 @@ export function CategoryConfigurationView({
   if (state.availability === 'space-changed') {
     return (
       <Screen title="Category" onBack={onBack}>
-        <BodyText>The active Space changed. Return to Budget and open this Category again to continue.</BodyText>
+        <BodyText>The active Space changed. Return and open the Category editor again to continue.</BodyText>
       </Screen>
     );
   }
@@ -130,10 +139,41 @@ export function CategoryConfigurationView({
     return <Screen title={state.isNew ? 'New Category' : 'Edit Category'}><BodyText>Loading Category configuration.</BodyText></Screen>;
   }
 
+  async function reviewCreation() {
+    if (!draft || !loadPlan || previewInFlight.current) return;
+    setPreviewError(null);
+    const prepared = prepareCategoryConfiguration(draft, true);
+    if (!prepared.ok) {
+      setPreviewError(prepared.issues[0]?.message ?? 'Check the Category details.');
+      return;
+    }
+    const funded = prepared.draft.budget;
+    if (!funded?.schedule) return;
+    previewInFlight.current = true;
+    setPreviewing(true);
+    try {
+      setPreview(await previewNewCategory({ ...funded.schedule, amount: funded.amount, currency: funded.currency }, loadPlan));
+    } catch (cause) {
+      setPreviewError(requestFailureMessage(cause));
+    } finally {
+      previewInFlight.current = false;
+      setPreviewing(false);
+    }
+  }
+
+  if (preview && state.availability === 'editable' && !state.conflict) {
+    return <BudgetReviewView name={draft.name.trim()} description={'New Category · Effective ' + budgetMonthLabel(budget.schedule!.effectiveMonth)}
+      preview={preview} historical={preview.affectedMonths.some(row => row.month < currentBudgetMonth())}
+      spaceStatus={spaceStatus} onBack={() => setPreview(null)} onCancel={onBack}
+      onConfirm={() => void Promise.resolve(onSave()).then(saved => { if (saved === false) setPreview(null); })}
+      confirmLabel="Create Category" busy={state.saving} error={state.error} />;
+  }
+
   const CategoryIcon = CATEGORY_ICON_COMPONENTS[draft.iconKey];
+  const schedule = state.isNew ? budget.schedule : null;
 
   return (
-    <Screen title={state.isNew ? 'New Category' : 'Edit Category'} onBack={onBack}>
+    <Screen title={state.isNew ? 'New Category' : 'Edit Category'} onBack={onBack} headerAccessory={spaceStatus}>
       <View style={{ flexGrow: 1, gap: space.sheetGap }}>
         {state.availability === 'archived' ? <BodyText>This Shared Space is archived. Configuration is read-only.</BodyText> : null}
         {state.availability === 'read-only' ? <BodyText>This Space is read-only. Configuration cannot be changed.</BodyText> : null}
@@ -179,33 +219,39 @@ export function CategoryConfigurationView({
             )}
           </View>
         ) : state.error ? <BodyText>{state.error}</BodyText> : null}
-        <View style={{ gap: space.fieldLabelGap }}>
-          {sectionHeading('Category')}
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Choose Category icon and color"
-              accessibilityState={{ disabled: !editable, expanded: identityVisible }}
-              disabled={!editable}
-              onPress={() => setIdentityVisible(true)}
-              style={{ width: controlSize.field, minHeight: controlSize.field, alignSelf: 'stretch', borderRadius: radius.control, backgroundColor: CATEGORY_COLOR_VALUES[draft.colorKey] + '20', alignItems: 'center', justifyContent: 'center', opacity: editable ? 1 : 0.55 }}>
-              <CategoryIcon size={22} color={CATEGORY_COLOR_VALUES[draft.colorKey]} strokeWidth={1.8} accessible={false} />
-            </Pressable>
-            <View style={{ flex: 1 }}>
-              <TextField label="Category name" showLabel={false} value={draft.name} onChangeText={(name) => onChange({ name })} error={state.issues.name} placeholder="e.g. Dining Out" autoCapitalize="words" editable={editable} />
+        <DesignSurface style={{ paddingHorizontal: space.screenHorizontal, paddingVertical: 12, gap: 10 }}>
+          <TextField label="Category name" value={draft.name} onChangeText={(name) => onChange({ name })}
+            error={state.issues.name} placeholder="Car maintenance" autoCapitalize="words" editable={editable} />
+          <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8, flexWrap: 'wrap' }}>
+            <View style={{ flex: 1, minWidth: 106, gap: 4 }}>
+              {sectionLabel('Icon')}
+              <CompactAction label={draft.iconKey === 'shapes' ? 'Shapes' : draft.iconKey.replaceAll('-', ' ')}
+                accessibilityLabel="Choose Category icon" disabled={!editable}
+                icon={<CategoryIcon size={18} color={palette.textPrimary} accessible={false} />}
+                onPress={() => setIdentity('icon')} wrapLabel />
+            </View>
+            <View style={{ flex: 1, minWidth: 106, gap: 4 }}>
+              {sectionLabel('Color')}
+              <CompactAction label={draft.colorKey[0]!.toUpperCase() + draft.colorKey.slice(1)}
+                accessibilityLabel="Choose Category color" disabled={!editable}
+                icon={<View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: CATEGORY_COLOR_VALUES[draft.colorKey] }} />}
+                onPress={() => setIdentity('color')} wrapLabel />
             </View>
           </View>
-        </View>
-        <View style={{ gap: space.fieldLabelGap }}>
-          {sectionHeading('Budget')}
-          <TextField label="Budget amount (₱)" showLabel={false} variant="budget" suffix="₱" value={budget.amount} onChangeText={(amount) => onChange({ budget: { ...budget, amount } })} error={state.issues.budget} placeholder="0.00" keyboardType="decimal-pad" editable={editable} />
-          <View style={{ flexDirection: 'row', gap: 4, padding: 5, borderRadius: radius.control, backgroundColor: palette.segmentedTrack }}>
-            {(['monthly', 'yearly'] as const).map((recurrence) => <View key={recurrence} style={{ flex: 1 }}>
-              <CompactAction variant="segmented" label={recurrence === 'monthly' ? 'Monthly' : 'Yearly'} selected={budget.recurrence === recurrence} disabled={!editable} onPress={() => onChange({ budget: { ...budget, recurrence } })} />
-            </View>)}
-          </View>
-        </View>
-        <View style={{ gap: space.fieldLabelGap }}>
+          {schedule ? <>
+            <TextField label="Amount per occurrence (₱)" value={budget.amount} keyboardType="decimal-pad"
+              onChangeText={(amount) => onChange({ budget: { ...budget, amount } })} error={state.issues.budget} editable={editable} />
+            <ScheduleFields schedule={schedule} disabled={!editable} onChange={(updated) => onChange({
+              budget: { ...budget, schedule: updated, recurrence: updated.frequency === 'monthly' ? 'monthly' : 'yearly' },
+            })} />
+          </> : null}
+        </DesignSurface>
+        {state.isNew ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          <CompactAction variant="quiet" label="Suggestions" disabled={!editable} onPress={() => setSuggestionsVisible(true)} />
+          <CompactAction variant="quiet" label="Matching rules" selected={rulesExpanded}
+            onPress={() => setRulesExpanded(!rulesExpanded)} />
+        </View> : null}
+        {(!state.isNew || rulesExpanded) ? <View style={{ gap: space.fieldLabelGap }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <View style={{ flex: 1 }}>{sectionHeading('Matching rules')}</View>
             {infoButton('rules')}
@@ -232,8 +278,8 @@ export function CategoryConfigurationView({
               </View>
             ) : null)}
           </View>
-        </View>
-        <View style={{ gap: space.fieldLabelGap }}>
+        </View> : null}
+        {!state.isNew ? <View style={{ gap: space.fieldLabelGap }}>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}><View style={{ flex: 1 }}>{sectionHeading('Status')}</View>{infoButton('status')}</View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.fieldLabelGap }}>
           <SupportingText>{draft.isActive ? 'Active' : 'Inactive'}</SupportingText>
@@ -249,10 +295,17 @@ export function CategoryConfigurationView({
             }}
           />
           </View>
-        </View>
+        </View> : null}
 
-        <ChoiceSheet title="Category icon and color" visible={identityVisible} onDismiss={() => setIdentityVisible(false)} showClose>
-          <View style={{ gap: space.fieldLabelGap }}>
+        <ChoiceSheet title="Suggested Categories" visible={suggestionsVisible} onDismiss={() => setSuggestionsVisible(false)} showClose>
+          {SUGGESTED_CATEGORIES.map((suggestion) => (
+            <CompactAction key={suggestion.name} label={suggestion.name}
+              icon={<CategoryIconMark iconKey={suggestion.iconKey} colorKey={suggestion.colorKey} size={20} />}
+              onPress={() => { onChange(suggestion); setSuggestionsVisible(false); }} />
+          ))}
+        </ChoiceSheet>
+        <ChoiceSheet title={identity === 'icon' ? 'Category icon' : 'Category color'} visible={identity !== null} onDismiss={() => setIdentity(null)} showClose>
+          {identity === 'icon' ? <View style={{ gap: space.fieldLabelGap }}>
             {sectionLabel('Icon')}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {CATEGORY_ICON_KEYS.map((iconKey) => {
@@ -265,7 +318,7 @@ export function CategoryConfigurationView({
                     accessibilityLabel={`Category icon ${iconKey}`}
                     accessibilityState={{ selected, disabled: !editable }}
                     disabled={!editable}
-                    onPress={() => onChange({ iconKey })}
+                    onPress={() => { onChange({ iconKey }); setIdentity(null); }}
                     style={{
                       width: 48,
                       height: 48,
@@ -282,9 +335,7 @@ export function CategoryConfigurationView({
                 );
               })}
             </View>
-          </View>
-
-          <View style={{ gap: space.fieldLabelGap }}>
+          </View> : <View style={{ gap: space.fieldLabelGap }}>
             {sectionLabel('Color')}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {CATEGORY_COLOR_KEYS.map((colorKey) => {
@@ -296,7 +347,7 @@ export function CategoryConfigurationView({
                     accessibilityLabel={`Category color ${colorKey}`}
                     accessibilityState={{ selected, disabled: !editable }}
                     disabled={!editable}
-                    onPress={() => onChange({ colorKey })}
+                    onPress={() => { onChange({ colorKey }); setIdentity(null); }}
                     style={{
                       width: 48,
                       height: 48,
@@ -310,15 +361,15 @@ export function CategoryConfigurationView({
                 );
               })}
             </View>
-          </View>
-
+          </View>}
         </ChoiceSheet>
-        <View style={{ marginTop: 'auto', gap: 4, paddingTop: space.sheetGap }}>
+        <View style={{ marginTop: 'auto', gap: 4, paddingTop: state.isNew ? 0 : space.sheetGap }}>
+          {previewError ? issueText(previewError) : null}
           <PrimaryButton
-            label={state.isNew ? 'Create Category' : 'Save Category'}
-            onPress={onSave}
+            label={state.isNew && loadPlan ? 'Review changes' : state.isNew ? 'Create Category' : 'Save Category'}
+            onPress={state.isNew && loadPlan ? () => void reviewCreation() : () => void onSave()}
             disabled={!state.canSave}
-            busy={state.saving}
+            busy={state.saving || previewing}
           />
         </View>
       </View>

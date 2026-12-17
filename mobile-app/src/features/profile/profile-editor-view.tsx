@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 import { PrimaryButton, SecondaryButton } from '@/components/buttons';
 import { Screen, StackGap, SupportingText } from '@/components/screen';
 import { TextField } from '@/components/text-field';
+import { space, typeScale } from '@/constants/theme';
 import { useAppTheme } from '@/navigation/app-theme';
 import type { ProfileEditorState, ProfileNames } from './profile-workflow';
 
@@ -29,7 +30,7 @@ export function ProfileEditorView({
   return (
     <Screen title="Edit profile">
       <StackGap>
-        <View style={{ alignItems: 'center', gap: 14 }}>
+        <View style={{ alignItems: 'center', gap: space.cardGap }}>
           {photoUrl ? (
             <Image
               source={{ uri: photoUrl }}
@@ -72,7 +73,7 @@ export function ProfileEditorView({
             style={{
               color: palette.stateNegative,
               fontFamily: fonts.regular,
-              fontSize: 15,
+              fontSize: typeScale.body,
             }}
           >
             {state.error}
@@ -84,7 +85,7 @@ export function ProfileEditorView({
             style={{
               color: palette.statePositive,
               fontFamily: fonts.regular,
-              fontSize: 15,
+              fontSize: typeScale.body,
             }}
           >
             Profile saved.

@@ -5,7 +5,7 @@ import { editorDirty, editorFor, matchUnmapped, prepareReviewEdit, unmappedRows,
 
 export function initializeReview(original: ImportResult): ReviewState {
   return {
-    original, revision: 0,
+    original, accountChoice: null, revision: 0,
     rows: Object.fromEntries(original.rows.map(row => [row.sourceRowId, {
       sourceRowId: row.sourceRowId,
       values: { amount: row.classification.eligible ? decimalAmount(row.classification.expenseMinor) : '',
@@ -26,6 +26,7 @@ export type ReviewEvent =
   | { type: 'excluded'; sourceRowId: string }
   | { type: 'restored'; sourceRowId: string }
   | { type: 'skippedReviewed' }
+  | { type: 'accountChosen'; choice: ReviewState['accountChoice'] }
   | { type: 'continued'; now: Date }
   | { type: 'editorChanged'; editor: ReviewEditor | null }
   | { type: 'filterChanged'; filter: ReviewState['ledgerFilter'] }
@@ -85,6 +86,7 @@ export function reviewReducer(state: ReviewState, event: ReviewEvent): ReviewSta
         revision: state.revision + 1, handoff: null, errors: [], validationIssues: [] }));
     }
     case 'skippedReviewed': return advance({ ...state, deferredSourceRowIds: [], inspectedSourceRowId: null });
+    case 'accountChosen': return { ...state, accountChoice: event.choice, revision: state.revision + 1, handoff: null, validationIssues: [] };
     case 'continued': {
       const result = validateReview(state, event.now);
       return { ...state, handoff: result.handoff, validationIssues: result.issues };

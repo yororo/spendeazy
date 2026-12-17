@@ -55,7 +55,7 @@ export function createImportStore(access: () => ImportAccess) {
     },
     updateReview(command: ReviewScope, event: ReviewEvent) {
       if (confirmationLocked) return false;
-      const mutation = ['editorChanged', 'editorAbandoned', 'skipped', 'saved', 'excluded', 'restored', 'continued'].includes(event.type);
+      const mutation = ['accountChosen', 'editorChanged', 'editorAbandoned', 'skipped', 'saved', 'excluded', 'restored', 'continued'].includes(event.type);
       if (!reviewAllowed(command, mutation)) return false;
       if ('request' in event && (event.request.generation !== command.generation ||
         event.request.draftId !== command.draftId || !sameOwner(event.request.owner, command.owner))) return false;

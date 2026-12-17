@@ -47,7 +47,9 @@ export function serializeConfirmation(handoff: ReviewHandoff, acknowledgment: Re
   if (!expenses.length) fail();
   const wallet = original.account.provider === 'gcash';
   return {
-    statement: { fileName: original.file.name, fileHash: original.file.sha256, provider: original.account.provider, accountFormat: wallet ? 'wallet' : original.account.format as 'amex' | 'visa', statementType: wallet ? 'e_wallet' : 'credit_card', statementDate: original.dates.statementDate, historyFromDate: original.dates.historyPeriod?.from ?? null, historyToDate: original.dates.historyPeriod?.to ?? null },
+    statement: { fileName: original.file.name, fileHash: original.file.sha256, provider: original.account.provider, accountFormat: wallet ? 'wallet' : original.account.format as 'amex' | 'visa', statementType: wallet ? 'e_wallet' : 'credit_card', statementDate: original.dates.statementDate, historyFromDate: wallet ? original.dates.historyPeriod?.from ?? null : null, historyToDate: wallet ? original.dates.historyPeriod?.to ?? null : null },
+    coverage: { accountId: handoff.coverage.accountId, nickname: handoff.coverage.nickname, lastFour: handoff.coverage.lastFour,
+      startMonth: handoff.coverage.startMonth, fromDate: handoff.coverage.fromDate, toDate: handoff.coverage.toDate },
     evidence: {
       parserVersion: original.parserVersion, extractionEngineVersion: original.extractionEngineVersion,
       transactions,

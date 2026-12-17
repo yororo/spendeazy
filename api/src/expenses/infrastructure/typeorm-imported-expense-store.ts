@@ -306,6 +306,7 @@ async function updateImportedExpenseIfCurrent(
     expenseDate?: string;
     description?: string;
     amount?: string;
+    exceptional?: boolean;
   } = {};
   if (input.categoryId !== undefined) changes.categoryId = input.categoryId;
   if (input.expenseDate !== undefined) {
@@ -315,6 +316,7 @@ async function updateImportedExpenseIfCurrent(
     changes.description = input.description;
   }
   if (input.amount !== undefined) changes.amount = input.amount;
+  if (input.exceptional !== undefined) changes.exceptional = input.exceptional;
 
   const query = repository
     .createQueryBuilder()
@@ -344,6 +346,7 @@ function toRecord(entity: ExpenseEntity): ImportedExpenseRecord {
     expenseDate: entity.expenseDate,
     description: entity.description,
     amount: entity.amount,
+    exceptional: entity.exceptional,
     importFingerprint: entity.importFingerprint as string,
     referenceHash: entity.referenceHash,
     source: 'imported',

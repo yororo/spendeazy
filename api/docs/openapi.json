@@ -230,7 +230,7 @@
     },
     "/api/v1/users/me/spaces/{spaceId}/categories": {
       "post": {
-        "description": "Creates the Category, optional Budget, and complete Rule set in one transaction.",
+        "description": "Creates the Category, required scheduled Budget, and complete Rule set in one transaction.",
         "operationId": "SpaceCategories_createCategory",
         "parameters": [
           {
@@ -567,7 +567,7 @@
         ]
       },
       "put": {
-        "description": "Replaces Category fields, its optional Budget, and its complete Rule set in one transaction. The Category revision is always checked; the Space Rule revision is checked when the Rule set changes. Inactive Categories remain configurable. Rule conflicts or stale revisions reject the entire command.",
+        "description": "Replaces Category fields and its complete Rule set in one transaction. Echo the latest Budget unchanged. Use Budget preview and confirmation to revise it. The Category revision is always checked; the Space Rule revision is checked when the Rule set changes. Inactive Categories remain configurable. Rule conflicts or stale revisions reject the entire command.",
         "operationId": "SpaceCategoryConfigurations_replaceCategoryConfiguration",
         "parameters": [
           {
@@ -648,9 +648,9 @@
         ]
       }
     },
-    "/api/v1/users/me/spaces/{spaceId}/categories/{categoryId}/budget": {
-      "put": {
-        "operationId": "SpaceBudgets_putBudget",
+    "/api/v1/users/me/spaces/{spaceId}/categories/{categoryId}/budget/preview": {
+      "post": {
+        "operationId": "SpaceBudgets_preview",
         "parameters": [
           {
             "name": "categoryId",
@@ -680,38 +680,18 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UpsertBudgetDto"
+                "$ref": "#/components/schemas/PreviewBudgetDto"
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Budget replaced.",
+            "description": "",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BudgetResponseDto"
-                }
-              }
-            }
-          },
-          "201": {
-            "description": "Budget created.",
-            "headers": {
-              "Location": {
-                "required": true,
-                "description": "Relative canonical URI of the created Budget.",
-                "schema": {
-                  "type": "string",
-                  "example": "/api/v1/users/me/spaces/7/categories/42/budget"
-                }
-              }
-            },
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BudgetResponseDto"
+                  "$ref": "#/components/schemas/BudgetPreviewDto"
                 }
               }
             }
@@ -744,13 +724,14 @@
             "$ref": "#/components/responses/InternalError"
           }
         },
-        "summary": "Create or replace a Budget in an authorized Space.",
         "tags": [
           "Budgets"
         ]
-      },
-      "get": {
-        "operationId": "SpaceBudgets_getBudget",
+      }
+    },
+    "/api/v1/users/me/spaces/{spaceId}/categories/{categoryId}/budget": {
+      "put": {
+        "operationId": "SpaceBudgets_confirm",
         "parameters": [
           {
             "name": "categoryId",
@@ -775,13 +756,23 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmBudgetDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
-            "description": "Budget.",
+            "description": "",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BudgetResponseDto"
+                  "$ref": "#/components/schemas/BudgetPreviewDto"
                 }
               }
             }
@@ -801,53 +792,60 @@
           "406": {
             "$ref": "#/components/responses/NotAcceptableError"
           },
+          "409": {
+            "$ref": "#/components/responses/ConflictError"
+          },
+          "413": {
+            "$ref": "#/components/responses/HttpError"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaTypeError"
+          },
           "500": {
             "$ref": "#/components/responses/InternalError"
           }
         },
-        "summary": "Get a Category Budget in an authorized Space.",
         "tags": [
           "Budgets"
         ]
-      },
-      "delete": {
-        "operationId": "SpaceBudgets_deleteBudget",
+      }
+    },
+    "/api/v1/users/me/spaces/{spaceId}/budget-plan": {
+      "get": {
+        "operationId": "SpaceBudgetPlan_read",
         "parameters": [
           {
-            "name": "if-match",
+            "name": "month",
             "required": true,
-            "in": "header",
-            "description": "Budget updatedAt timestamp from the last read. The delete is rejected when it is stale.",
+            "in": "query",
             "schema": {
+              "example": "2026-11",
               "type": "string"
-            }
-          },
-          {
-            "name": "categoryId",
-            "required": true,
-            "in": "path",
-            "description": "Positive bigint Category identifier encoded as a string.",
-            "schema": {
-              "type": "string",
-              "pattern": "^[1-9]\\d*$",
-              "example": "42"
             }
           },
           {
             "name": "spaceId",
             "required": true,
             "in": "path",
-            "description": "Positive bigint Space identifier encoded as a string.",
             "schema": {
               "type": "string",
-              "pattern": "^[1-9]\\d*$",
-              "example": "7"
+              "pattern": "^[1-9]\\d*$"
             }
           }
         ],
         "responses": {
-          "204": {
-            "description": "Budget deleted."
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BudgetPlanCategoryDto"
+                  }
+                }
+              }
+            }
           },
           "400": {
             "$ref": "#/components/responses/ValidationError"
@@ -861,17 +859,13 @@
           "404": {
             "$ref": "#/components/responses/NotFoundError"
           },
-          "406": {
-            "$ref": "#/components/responses/NotAcceptableError"
-          },
-          "409": {
-            "$ref": "#/components/responses/ConflictError"
+          "413": {
+            "$ref": "#/components/responses/HttpError"
           },
           "500": {
             "$ref": "#/components/responses/InternalError"
           }
         },
-        "summary": "Delete a Category Budget in an authorized Space.",
         "tags": [
           "Budgets"
         ]
@@ -2459,6 +2453,1000 @@
         ]
       }
     },
+    "/api/v1/users/me/spaces/{spaceId}/reporting/monthly-review/months": {
+      "get": {
+        "operationId": "SpaceMonthlyReview_getMonths",
+        "parameters": [
+          {
+            "name": "spaceId",
+            "required": true,
+            "in": "path",
+            "description": "Positive bigint Space identifier encoded as a decimal string.",
+            "schema": {
+              "pattern": "^[1-9]\\d*$",
+              "example": "42",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewMonthOptionsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthenticatedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/UserNotProvisionedError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "406": {
+            "$ref": "#/components/responses/NotAcceptableError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "summary": "Get review month options and the latest Complete Month.",
+        "tags": [
+          "Monthly Review"
+        ]
+      }
+    },
+    "/api/v1/users/me/spaces/{spaceId}/reporting/monthly-review/habits": {
+      "get": {
+        "operationId": "SpaceMonthlyReview_getHabits",
+        "parameters": [
+          {
+            "name": "spaceId",
+            "required": true,
+            "in": "path",
+            "description": "Positive bigint Space identifier encoded as a decimal string.",
+            "schema": {
+              "pattern": "^[1-9]\\d*$",
+              "example": "42",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpendingHabitsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthenticatedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/UserNotProvisionedError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "406": {
+            "$ref": "#/components/responses/NotAcceptableError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "summary": "Get ongoing commitments, suggestions and history.",
+        "tags": [
+          "Monthly Review"
+        ]
+      }
+    },
+    "/api/v1/users/me/spaces/{spaceId}/reporting/monthly-review/habits/accept": {
+      "post": {
+        "operationId": "SpaceMonthlyReview_accept",
+        "parameters": [
+          {
+            "name": "spaceId",
+            "required": true,
+            "in": "path",
+            "description": "Positive bigint Space identifier encoded as a decimal string.",
+            "schema": {
+              "pattern": "^[1-9]\\d*$",
+              "example": "42",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HabitSourceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpendingHabitDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidJsonError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthenticatedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/UserNotProvisionedError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "406": {
+            "$ref": "#/components/responses/NotAcceptableError"
+          },
+          "409": {
+            "$ref": "#/components/responses/ConflictError"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaTypeError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "summary": "Accept an available spending habit suggestion.",
+        "tags": [
+          "Monthly Review"
+        ]
+      }
+    },
+    "/api/v1/users/me/spaces/{spaceId}/reporting/monthly-review/habits/initiate": {
+      "post": {
+        "operationId": "SpaceMonthlyReview_initiate",
+        "parameters": [
+          {
+            "name": "spaceId",
+            "required": true,
+            "in": "path",
+            "description": "Positive bigint Space identifier encoded as a decimal string.",
+            "schema": {
+              "pattern": "^[1-9]\\d*$",
+              "example": "42",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HabitSourceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpendingHabitDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidJsonError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthenticatedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/UserNotProvisionedError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "406": {
+            "$ref": "#/components/responses/NotAcceptableError"
+          },
+          "409": {
+            "$ref": "#/components/responses/ConflictError"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaTypeError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "summary": "Start a spending commitment from a Category finding.",
+        "tags": [
+          "Monthly Review"
+        ]
+      }
+    },
+    "/api/v1/users/me/spaces/{spaceId}/reporting/monthly-review/habits/dismiss": {
+      "post": {
+        "operationId": "SpaceMonthlyReview_dismiss",
+        "parameters": [
+          {
+            "name": "spaceId",
+            "required": true,
+            "in": "path",
+            "description": "Positive bigint Space identifier encoded as a decimal string.",
+            "schema": {
+              "pattern": "^[1-9]\\d*$",
+              "example": "42",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HabitSourceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HabitDismissalDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidJsonError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthenticatedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/UserNotProvisionedError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "406": {
+            "$ref": "#/components/responses/NotAcceptableError"
+          },
+          "409": {
+            "$ref": "#/components/responses/ConflictError"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaTypeError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "summary": "Dismiss a spending habit suggestion.",
+        "tags": [
+          "Monthly Review"
+        ]
+      }
+    },
+    "/api/v1/users/me/spaces/{spaceId}/reporting/monthly-review/habits/{habitId}/discontinuation": {
+      "put": {
+        "operationId": "SpaceMonthlyReview_discontinue",
+        "parameters": [
+          {
+            "name": "spaceId",
+            "required": true,
+            "in": "path",
+            "description": "Positive bigint Space identifier encoded as a decimal string.",
+            "schema": {
+              "pattern": "^[1-9]\\d*$",
+              "example": "42",
+              "type": "string"
+            }
+          },
+          {
+            "name": "habitId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "pattern": "^[1-9]\\d*$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "example": {}
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpendingHabitDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidJsonError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthenticatedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/UserNotProvisionedError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "406": {
+            "$ref": "#/components/responses/NotAcceptableError"
+          },
+          "409": {
+            "$ref": "#/components/responses/ConflictError"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaTypeError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "summary": "Discontinue an ongoing spending commitment.",
+        "tags": [
+          "Monthly Review"
+        ]
+      }
+    },
+    "/api/v1/users/me/spaces/{spaceId}/reporting/monthly-review/{month}": {
+      "get": {
+        "operationId": "SpaceMonthlyReview_getReview",
+        "parameters": [
+          {
+            "name": "spaceId",
+            "required": true,
+            "in": "path",
+            "description": "Positive bigint Space identifier encoded as a decimal string.",
+            "schema": {
+              "pattern": "^[1-9]\\d*$",
+              "example": "42",
+              "type": "string"
+            }
+          },
+          {
+            "name": "month",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "pattern": "^(?!0000)[0-9]{4}-(0[1-9]|1[0-2])$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonthlyReviewDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthenticatedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/UserNotProvisionedError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "406": {
+            "$ref": "#/components/responses/NotAcceptableError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "summary": "Get the selected Monthly Review.",
+        "tags": [
+          "Monthly Review"
+        ]
+      }
+    },
+    "/api/v1/users/me/spaces/{spaceId}/reporting/monthly-review/{month}/acknowledgement": {
+      "put": {
+        "operationId": "SpaceMonthlyReview_acknowledge",
+        "parameters": [
+          {
+            "name": "spaceId",
+            "required": true,
+            "in": "path",
+            "description": "Positive bigint Space identifier encoded as a decimal string.",
+            "schema": {
+              "pattern": "^[1-9]\\d*$",
+              "example": "42",
+              "type": "string"
+            }
+          },
+          {
+            "name": "month",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "pattern": "^(?!0000)[0-9]{4}-(0[1-9]|1[0-2])$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewRevisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonthlyReviewDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidJsonError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthenticatedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/UserNotProvisionedError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "406": {
+            "$ref": "#/components/responses/NotAcceptableError"
+          },
+          "409": {
+            "$ref": "#/components/responses/ConflictError"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaTypeError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "summary": "Acknowledge the current Complete Month revision.",
+        "tags": [
+          "Monthly Review"
+        ]
+      }
+    },
+    "/api/v1/users/me/spaces/{spaceId}/reporting/monthly-review/{month}/categories/{categoryId}": {
+      "get": {
+        "operationId": "SpaceMonthlyReview_investigate",
+        "parameters": [
+          {
+            "name": "spaceId",
+            "required": true,
+            "in": "path",
+            "description": "Positive bigint Space identifier encoded as a decimal string.",
+            "schema": {
+              "pattern": "^[1-9]\\d*$",
+              "example": "42",
+              "type": "string"
+            }
+          },
+          {
+            "name": "month",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "pattern": "^(?!0000)[0-9]{4}-(0[1-9]|1[0-2])$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "categoryId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "pattern": "^[1-9]\\d*$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "window",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "6",
+              "type": "string",
+              "enum": [
+                "6",
+                "12",
+                "ytd"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewInvestigationDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthenticatedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/UserNotProvisionedError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "406": {
+            "$ref": "#/components/responses/NotAcceptableError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "summary": "Inspect Category history and the selected month’s Expenses.",
+        "tags": [
+          "Monthly Review"
+        ]
+      }
+    },
+    "/api/v1/users/me/spaces/{spaceId}/reporting/annual": {
+      "get": {
+        "operationId": "SpaceAnnualReport_getAnnualReport",
+        "parameters": [
+          {
+            "name": "spaceId",
+            "required": true,
+            "in": "path",
+            "description": "Positive bigint Space identifier encoded as a decimal string.",
+            "schema": {
+              "pattern": "^[1-9]\\d*$",
+              "example": "42",
+              "type": "string"
+            }
+          },
+          {
+            "name": "year",
+            "required": false,
+            "in": "query",
+            "description": "Calendar year. Defaults to the current year in Manila.",
+            "schema": {
+              "pattern": "^(?!0000)[0-9]{4}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnnualReportDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthenticatedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/UserNotProvisionedError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "406": {
+            "$ref": "#/components/responses/NotAcceptableError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "summary": "Get complete-month spending and full-year allocations.",
+        "tags": [
+          "Annual Reports"
+        ]
+      }
+    },
+    "/api/v1/users/me/spaces/{spaceId}/financial-accounts": {
+      "get": {
+        "operationId": "CoverageSettings_list",
+        "parameters": [
+          {
+            "name": "spaceId",
+            "required": true,
+            "in": "path",
+            "description": "Positive bigint Space identifier encoded as a decimal string.",
+            "schema": {
+              "pattern": "^[1-9]\\d*$",
+              "example": "42",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoverageSettingsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthenticatedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/UserNotProvisionedError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "413": {
+            "$ref": "#/components/responses/HttpError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "summary": "List Financial Accounts, linked imports and active confirmations.",
+        "tags": [
+          "Financial Accounts and coverage"
+        ]
+      }
+    },
+    "/api/v1/users/me/spaces/{spaceId}/coverage/{month}": {
+      "get": {
+        "operationId": "CoverageSettings_month",
+        "parameters": [
+          {
+            "name": "spaceId",
+            "required": true,
+            "in": "path",
+            "description": "Positive bigint Space identifier encoded as a decimal string.",
+            "schema": {
+              "pattern": "^[1-9]\\d*$",
+              "example": "42",
+              "type": "string"
+            }
+          },
+          {
+            "name": "month",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "pattern": "^(?!0000)[0-9]{4}-(0[1-9]|1[0-2])$",
+              "example": "2026-11",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonthCoverageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthenticatedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/UserNotProvisionedError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "413": {
+            "$ref": "#/components/responses/HttpError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "summary": "Get calendar-month coverage and account gaps.",
+        "tags": [
+          "Financial Accounts and coverage"
+        ]
+      }
+    },
+    "/api/v1/users/me/spaces/{spaceId}/financial-accounts/{accountId}": {
+      "patch": {
+        "operationId": "CoverageSettings_update",
+        "parameters": [
+          {
+            "name": "spaceId",
+            "required": true,
+            "in": "path",
+            "description": "Positive bigint Space identifier encoded as a decimal string.",
+            "schema": {
+              "pattern": "^[1-9]\\d*$",
+              "example": "42",
+              "type": "string"
+            }
+          },
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "maxLength": 19,
+              "pattern": "^[1-9]\\d*$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateFinancialAccountDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinancialAccountDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthenticatedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/UserNotProvisionedError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "413": {
+            "$ref": "#/components/responses/HttpError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "summary": "Rename, correct the start or retire a Financial Account.",
+        "tags": [
+          "Financial Accounts and coverage"
+        ]
+      }
+    },
+    "/api/v1/users/me/spaces/{spaceId}/financial-accounts/{accountId}/coverage-confirmations": {
+      "post": {
+        "operationId": "CoverageSettings_confirm",
+        "parameters": [
+          {
+            "name": "spaceId",
+            "required": true,
+            "in": "path",
+            "description": "Positive bigint Space identifier encoded as a decimal string.",
+            "schema": {
+              "pattern": "^[1-9]\\d*$",
+              "example": "42",
+              "type": "string"
+            }
+          },
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "maxLength": 19,
+              "pattern": "^[1-9]\\d*$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmCoverageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoverageConfirmationDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthenticatedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/UserNotProvisionedError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "413": {
+            "$ref": "#/components/responses/HttpError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "summary": "Confirm one account gap with a predefined reason.",
+        "tags": [
+          "Financial Accounts and coverage"
+        ]
+      }
+    },
+    "/api/v1/users/me/spaces/{spaceId}/financial-accounts/{accountId}/coverage-confirmations/{confirmationId}": {
+      "delete": {
+        "operationId": "CoverageSettings_revoke",
+        "parameters": [
+          {
+            "name": "spaceId",
+            "required": true,
+            "in": "path",
+            "description": "Positive bigint Space identifier encoded as a decimal string.",
+            "schema": {
+              "pattern": "^[1-9]\\d*$",
+              "example": "42",
+              "type": "string"
+            }
+          },
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "maxLength": 19,
+              "pattern": "^[1-9]\\d*$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "confirmationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "maxLength": 19,
+              "pattern": "^[1-9]\\d*$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthenticatedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/UserNotProvisionedError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "413": {
+            "$ref": "#/components/responses/HttpError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "summary": "Revoke a manual coverage confirmation.",
+        "tags": [
+          "Financial Accounts and coverage"
+        ]
+      }
+    },
     "/api/v1/users/me/spaces/{spaceId}/statement-imports/{statementImportId}": {
       "get": {
         "operationId": "SpaceStatementImports_getStatementImport",
@@ -2789,7 +3777,7 @@
         ]
       },
       "put": {
-        "description": "Identity is bound to the authenticated actor and original Space. Waits for concurrent execution. Identical successful replay returns the immutable result, including after archive. Identical rejected replay retains the original failure, including IMPORT_OPERATION_NOT_COMMITTED after recovery fencing.",
+        "description": "Identity is bound to the authenticated actor and original Space. New operations require a Financial Account choice in coverage. Waits for concurrent execution. Identical successful replay returns the immutable result, including after archive. Identical rejected replay retains the original failure, including IMPORT_OPERATION_NOT_COMMITTED after recovery fencing.",
         "operationId": "StatementImportOperations_confirm",
         "parameters": [
           {
@@ -3856,20 +4844,46 @@
             ],
             "example": "PHP"
           },
-          "recurrence": {
+          "frequency": {
             "type": "string",
             "enum": [
               "monthly",
-              "yearly"
-            ],
-            "example": "monthly"
+              "annual",
+              "selected"
+            ]
+          },
+          "months": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "warningPercent": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 99,
+            "default": 90
+          },
+          "nearLimitEnabled": {
+            "type": "boolean",
+            "default": true
+          },
+          "underuseEnabled": {
+            "type": "boolean",
+            "description": "Defaults to true only for monthly schedules."
+          },
+          "effectiveMonth": {
+            "type": "string",
+            "example": "2026-01"
           }
         },
         "additionalProperties": false,
         "required": [
           "amount",
           "currency",
-          "recurrence"
+          "frequency",
+          "months",
+          "effectiveMonth"
         ]
       },
       "CategoryConfigurationRuleDto": {
@@ -3969,7 +4983,7 @@
           },
           "budget": {
             "nullable": true,
-            "description": "Complete current Budget, or null to remove it.",
+            "description": "Required on creation. Echo the latest version unchanged on edits.",
             "type": "object",
             "allOf": [
               {
@@ -4025,20 +5039,46 @@
             ],
             "example": "PHP"
           },
-          "recurrence": {
+          "frequency": {
             "type": "string",
             "enum": [
               "monthly",
-              "yearly"
-            ],
-            "example": "monthly"
+              "annual",
+              "selected"
+            ]
+          },
+          "months": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "warningPercent": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 99
+          },
+          "nearLimitEnabled": {
+            "type": "boolean"
+          },
+          "underuseEnabled": {
+            "type": "boolean"
+          },
+          "effectiveMonth": {
+            "type": "string",
+            "example": "2026-01"
           }
         },
         "additionalProperties": false,
         "required": [
           "amount",
           "currency",
-          "recurrence"
+          "frequency",
+          "months",
+          "warningPercent",
+          "nearLimitEnabled",
+          "underuseEnabled",
+          "effectiveMonth"
         ]
       },
       "CategoryRuleResponseDto": {
@@ -4105,7 +5145,7 @@
           },
           "budget": {
             "nullable": true,
-            "description": "The current Budget, or null when the Category has none.",
+            "description": "The last submitted schedule version, or null when the Category has none.",
             "type": "object",
             "allOf": [
               {
@@ -4202,89 +5242,261 @@
           "updatedAt"
         ]
       },
-      "BudgetResponseDto": {
+      "PreviewBudgetDto": {
         "type": "object",
         "properties": {
-          "id": {
+          "action": {
             "type": "string",
-            "description": "Positive bigint Budget identifier encoded as a string.",
-            "pattern": "^[1-9]\\d*$",
-            "example": "100"
+            "enum": [
+              "recurring",
+              "move",
+              "adjust",
+              "skip",
+              "restore"
+            ]
           },
-          "categoryId": {
+          "budget": {
+            "$ref": "#/components/schemas/CategoryConfigurationBudgetDto"
+          },
+          "originalMonth": {
             "type": "string",
-            "description": "Positive bigint Category identifier encoded as a string.",
-            "pattern": "^[1-9]\\d*$",
-            "example": "42"
+            "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+          },
+          "targetMonth": {
+            "type": "string",
+            "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
           },
           "amount": {
             "type": "string",
-            "description": "Positive exact two-decimal Budget amount encoded as a string, with up to 13 integer digits.",
-            "pattern": "^(?=.*[1-9])\\d{1,13}\\.\\d{2}$",
-            "example": "250.00"
-          },
-          "period": {
-            "type": "string",
-            "description": "Recurring Budget period.",
-            "enum": [
-              "monthly",
-              "yearly"
-            ],
-            "example": "monthly"
-          },
-          "createdAt": {
-            "type": "string",
-            "description": "UTC timestamp when the Budget was created.",
-            "format": "date-time",
-            "example": "2026-08-29T00:00:00.000Z"
-          },
-          "updatedAt": {
-            "type": "string",
-            "description": "UTC timestamp when the Budget was last updated.",
-            "format": "date-time",
-            "example": "2026-08-29T00:00:00.000Z"
+            "pattern": "^(?=.*[1-9])\\d{1,13}\\.\\d{2}$"
           }
         },
-        "description": "A recurring Budget belonging to a Category in the authorized Space.",
-        "additionalProperties": false,
         "required": [
-          "id",
-          "categoryId",
-          "amount",
-          "period",
-          "createdAt",
-          "updatedAt"
+          "action"
         ]
       },
-      "UpsertBudgetDto": {
+      "PaymentDto": {
         "type": "object",
         "properties": {
+          "originalMonth": {
+            "type": "string"
+          },
+          "ordinaryAmount": {
+            "type": "string"
+          },
           "amount": {
-            "type": "string",
-            "description": "Positive exact two-decimal Budget amount encoded as a string, with up to 13 integer digits.",
-            "pattern": "^(?=.*[1-9])\\d{1,13}\\.\\d{2}$",
-            "example": "250.00"
-          },
-          "period": {
-            "type": "string",
-            "description": "Recurring Budget period.",
-            "enum": [
-              "monthly",
-              "yearly"
-            ],
-            "example": "monthly"
-          },
-          "updatedAt": {
-            "type": "string",
-            "description": "The UTC timestamp returned by the last read. Stale edits are rejected when another save changed the Budget first.",
-            "format": "date-time",
-            "example": "2026-08-29T00:00:00.000Z"
+            "type": "string"
           }
         },
-        "additionalProperties": false,
         "required": [
-          "amount",
-          "period"
+          "originalMonth",
+          "ordinaryAmount",
+          "amount"
+        ]
+      },
+      "AllocationDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "string"
+          },
+          "remaining": {
+            "type": "string"
+          },
+          "payments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentDto"
+            }
+          }
+        },
+        "required": [
+          "total",
+          "remaining",
+          "payments"
+        ]
+      },
+      "AffectedMonthDto": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string"
+          },
+          "actual": {
+            "type": "string"
+          },
+          "planBefore": {
+            "type": "string"
+          },
+          "planAfter": {
+            "type": "string"
+          },
+          "before": {
+            "$ref": "#/components/schemas/AllocationDto"
+          },
+          "after": {
+            "$ref": "#/components/schemas/AllocationDto"
+          }
+        },
+        "required": [
+          "month",
+          "actual",
+          "planBefore",
+          "planAfter",
+          "before",
+          "after"
+        ]
+      },
+      "BudgetPreviewDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          },
+          "requiresCombinedConfirmation": {
+            "type": "boolean"
+          },
+          "affectedMonths": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AffectedMonthDto"
+            }
+          }
+        },
+        "required": [
+          "token",
+          "requiresCombinedConfirmation",
+          "affectedMonths"
+        ]
+      },
+      "ConfirmBudgetDto": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "recurring",
+              "move",
+              "adjust",
+              "skip",
+              "restore"
+            ]
+          },
+          "budget": {
+            "$ref": "#/components/schemas/CategoryConfigurationBudgetDto"
+          },
+          "originalMonth": {
+            "type": "string",
+            "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+          },
+          "targetMonth": {
+            "type": "string",
+            "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^(?=.*[1-9])\\d{1,13}\\.\\d{2}$"
+          },
+          "token": {
+            "type": "string"
+          },
+          "confirmCombined": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "action",
+          "token",
+          "confirmCombined"
+        ]
+      },
+      "BudgetExceptionDto": {
+        "type": "object",
+        "properties": {
+          "originalMonth": {
+            "type": "string"
+          },
+          "targetMonth": {
+            "type": "string",
+            "nullable": true
+          },
+          "amountOverride": {
+            "type": "string",
+            "nullable": true
+          },
+          "skipped": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "originalMonth",
+          "targetMonth",
+          "amountOverride",
+          "skipped"
+        ]
+      },
+      "UpcomingBudgetDto": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "month",
+          "amount"
+        ]
+      },
+      "BudgetPlanCategoryDto": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/CategoryResponseDto"
+          },
+          "version": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CategoryConfigurationBudgetResponseDto"
+              }
+            ]
+          },
+          "total": {
+            "type": "string"
+          },
+          "payments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentDto"
+            }
+          },
+          "exceptions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BudgetExceptionDto"
+            }
+          },
+          "upcoming": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UpcomingBudgetDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "category",
+          "version",
+          "total",
+          "payments",
+          "exceptions",
+          "upcoming"
         ]
       },
       "CategorySummaryResponseDto": {
@@ -4365,10 +5577,19 @@
           },
           "budgetAmount": {
             "type": "string",
-            "description": "Matching-period Budget amount encoded as a positive exact two-decimal string, or null when the Category has no Budget for the requested period.",
-            "pattern": "^(?=.*[1-9])\\d{1,13}\\.\\d{2}$",
+            "description": "Scheduled PHP allocation including exceptions, zero when none is due and null without a schedule.",
+            "pattern": "^\\d+\\.\\d{2}$",
             "nullable": true,
             "example": "1500.00"
+          },
+          "allocationStatus": {
+            "type": "string",
+            "enum": [
+              "funded",
+              "skipped",
+              "unscheduled",
+              "unconfigured"
+            ]
           },
           "remainingAmount": {
             "type": "string",
@@ -4387,6 +5608,7 @@
           "totalAmount",
           "expenseCount",
           "budgetAmount",
+          "allocationStatus",
           "remainingAmount"
         ]
       },
@@ -4748,6 +5970,10 @@
       "UpdateManualExpenseDto": {
         "type": "object",
         "properties": {
+          "exceptional": {
+            "type": "boolean",
+            "description": "Set or clear an explicit Exceptional Expense mark. Recorded spending is retained."
+          },
           "expenseDate": {
             "type": "string",
             "description": "Valid calendar Expense date in YYYY-MM-DD format.",
@@ -4787,6 +6013,10 @@
       "UpdateSpaceExpenseDto": {
         "type": "object",
         "properties": {
+          "exceptional": {
+            "type": "boolean",
+            "description": "Set or clear an explicit Exceptional Expense mark. Recorded spending is retained."
+          },
           "expenseDate": {
             "type": "string",
             "description": "Valid calendar Expense date in YYYY-MM-DD format.",
@@ -4861,6 +6091,10 @@
             "pattern": "^(?=.*[1-9])\\d{1,13}\\.\\d{2}$",
             "example": "4.50"
           },
+          "exceptional": {
+            "type": "boolean",
+            "description": "Whether a member marked this Expense as exceptional."
+          },
           "source": {
             "type": "string",
             "description": "The Expense was recorded manually.",
@@ -4902,6 +6136,7 @@
           "expenseDate",
           "description",
           "amount",
+          "exceptional",
           "source",
           "createdAt",
           "updatedAt",
@@ -4956,6 +6191,10 @@
             "pattern": "^(?=.*[1-9])\\d{1,13}\\.\\d{2}$",
             "example": "4.50"
           },
+          "exceptional": {
+            "type": "boolean",
+            "description": "Whether a member marked this Expense as exceptional."
+          },
           "source": {
             "type": "string",
             "description": "The Expense was committed from a reviewed Statement import.",
@@ -4999,6 +6238,7 @@
           "expenseDate",
           "description",
           "amount",
+          "exceptional",
           "source",
           "createdAt",
           "updatedAt",
@@ -5039,6 +6279,10 @@
             "description": "Positive exact two-decimal Expense amount encoded as a string, with up to 13 integer digits.",
             "pattern": "^(?=.*[1-9])\\d{1,13}\\.\\d{2}$",
             "example": "4.50"
+          },
+          "exceptional": {
+            "type": "boolean",
+            "description": "Whether a member marked this Expense as exceptional."
           },
           "source": {
             "type": "string",
@@ -5097,6 +6341,7 @@
           "expenseDate",
           "description",
           "amount",
+          "exceptional",
           "source",
           "statementImportId",
           "createdAt",
@@ -5138,6 +6383,10 @@
             "description": "Positive exact two-decimal Expense amount encoded as a string, with up to 13 integer digits.",
             "pattern": "^(?=.*[1-9])\\d{1,13}\\.\\d{2}$",
             "example": "4.50"
+          },
+          "exceptional": {
+            "type": "boolean",
+            "description": "Whether a member marked this Expense as exceptional."
           },
           "source": {
             "type": "string",
@@ -5199,6 +6448,7 @@
           "expenseDate",
           "description",
           "amount",
+          "exceptional",
           "source",
           "statementImportId",
           "sourceRowId",
@@ -5289,6 +6539,10 @@
             "description": "Positive exact two-decimal Expense amount encoded as a string.",
             "pattern": "^(?=.*[1-9])\\d{1,13}\\.\\d{2}$",
             "example": "4.50"
+          },
+          "exceptional": {
+            "type": "boolean",
+            "description": "Whether the Expense was marked exceptional at the time of the activity."
           }
         },
         "description": "The editable Expense values captured before or after an edit.",
@@ -5955,6 +7209,1694 @@
           "monthlyExpenses",
           "categoryExpenses",
           "budgetChecks"
+        ]
+      },
+      "ReviewMonthOptionDto": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "pattern": "^(?!0000)[0-9]{4}-(0[1-9]|1[0-2])$"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "complete",
+              "incomplete",
+              "unconfirmed",
+              "in_progress"
+            ]
+          }
+        },
+        "required": [
+          "month",
+          "status"
+        ]
+      },
+      "ReviewMonthOptionsDto": {
+        "type": "object",
+        "properties": {
+          "currentMonth": {
+            "type": "string",
+            "pattern": "^(?!0000)[0-9]{4}-(0[1-9]|1[0-2])$"
+          },
+          "latestCompleteMonth": {
+            "type": "string",
+            "pattern": "^(?!0000)[0-9]{4}-(0[1-9]|1[0-2])$",
+            "nullable": true
+          },
+          "months": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewMonthOptionDto"
+            }
+          }
+        },
+        "required": [
+          "currentMonth",
+          "latestCompleteMonth",
+          "months"
+        ]
+      },
+      "HabitMonthDto": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "pattern": "^(?!0000)[0-9]{4}-(0[1-9]|1[0-2])$"
+          },
+          "actual": {
+            "type": "string",
+            "pattern": "^-?[0-9]+\\.[0-9]{2}$"
+          },
+          "patternActual": {
+            "type": "string",
+            "pattern": "^-?[0-9]+\\.[0-9]{2}$"
+          },
+          "allocated": {
+            "type": "string",
+            "pattern": "^-?[0-9]+\\.[0-9]{2}$"
+          }
+        },
+        "required": [
+          "month",
+          "actual",
+          "patternActual",
+          "allocated"
+        ]
+      },
+      "HabitProgressMonthDto": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "pattern": "^(?!0000)[0-9]{4}-(0[1-9]|1[0-2])$"
+          },
+          "actual": {
+            "type": "string",
+            "pattern": "^-?[0-9]+\\.[0-9]{2}$"
+          },
+          "patternActual": {
+            "type": "string",
+            "pattern": "^-?[0-9]+\\.[0-9]{2}$"
+          },
+          "allocated": {
+            "type": "string",
+            "pattern": "^-?[0-9]+\\.[0-9]{2}$"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "awaiting_assessment",
+              "improving",
+              "unchanged",
+              "worsening",
+              "recalibrated"
+            ]
+          },
+          "changeFromBaseline": {
+            "type": "string",
+            "pattern": "^-?[0-9]+\\.[0-9]{2}$"
+          },
+          "previousMonth": {
+            "type": "string",
+            "pattern": "^(?!0000)[0-9]{4}-(0[1-9]|1[0-2])$",
+            "nullable": true
+          },
+          "changeFromPrevious": {
+            "type": "string",
+            "pattern": "^-?[0-9]+\\.[0-9]{2}$",
+            "nullable": true
+          }
+        },
+        "required": [
+          "month",
+          "actual",
+          "patternActual",
+          "allocated",
+          "status",
+          "changeFromBaseline",
+          "previousMonth",
+          "changeFromPrevious"
+        ]
+      },
+      "HabitProgressDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "awaiting_assessment",
+              "improving",
+              "unchanged",
+              "worsening",
+              "recalibrated"
+            ]
+          },
+          "months": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HabitProgressMonthDto"
+            }
+          }
+        },
+        "required": [
+          "status",
+          "months"
+        ]
+      },
+      "EvaluatedSpendingHabitDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "categoryId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "baseline": {
+            "$ref": "#/components/schemas/HabitMonthDto"
+          },
+          "sourceMonth": {
+            "type": "string",
+            "pattern": "^(?!0000)[0-9]{4}-(0[1-9]|1[0-2])$"
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "suggestion",
+              "finding"
+            ]
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "endedMonth": {
+            "type": "string",
+            "pattern": "^(?!0000)[0-9]{4}-(0[1-9]|1[0-2])$",
+            "nullable": true
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "discontinued",
+              "resolved",
+              "budget_adjusted"
+            ],
+            "nullable": true
+          },
+          "progress": {
+            "$ref": "#/components/schemas/HabitProgressDto"
+          }
+        },
+        "required": [
+          "id",
+          "categoryId",
+          "baseline",
+          "sourceMonth",
+          "origin",
+          "startedAt",
+          "endedAt",
+          "endedMonth",
+          "outcome",
+          "progress"
+        ]
+      },
+      "HabitSuggestionDto": {
+        "type": "object",
+        "properties": {
+          "categoryId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "firstIdentifiedMonth": {
+            "type": "string",
+            "pattern": "^(?!0000)[0-9]{4}-(0[1-9]|1[0-2])$"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "consecutive_overruns",
+              "three_overruns"
+            ]
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HabitMonthDto"
+            }
+          },
+          "assessment": {
+            "$ref": "#/components/schemas/HabitMonthDto"
+          },
+          "nextAssessmentMonth": {
+            "type": "string",
+            "pattern": "^(?!0000)[0-9]{4}-(0[1-9]|1[0-2])$"
+          }
+        },
+        "required": [
+          "categoryId",
+          "firstIdentifiedMonth",
+          "reason",
+          "evidence",
+          "assessment",
+          "nextAssessmentMonth"
+        ]
+      },
+      "HabitDismissalDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "categoryId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "suggestion": {
+            "$ref": "#/components/schemas/HabitSuggestionDto"
+          },
+          "throughMonth": {
+            "type": "string",
+            "pattern": "^(?!0000)[0-9]{4}-(0[1-9]|1[0-2])$"
+          },
+          "dismissedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "categoryId",
+          "suggestion",
+          "throughMonth",
+          "dismissedAt"
+        ]
+      },
+      "SpendingHabitsDto": {
+        "type": "object",
+        "properties": {
+          "ongoing": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EvaluatedSpendingHabitDto"
+            }
+          },
+          "suggestions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HabitSuggestionDto"
+            }
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EvaluatedSpendingHabitDto"
+            }
+          },
+          "dismissals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HabitDismissalDto"
+            }
+          }
+        },
+        "required": [
+          "ongoing",
+          "suggestions",
+          "history",
+          "dismissals"
+        ]
+      },
+      "HabitSourceDto": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "pattern": "^(?!0000)[0-9]{4}-(0[1-9]|1[0-2])$"
+          },
+          "categoryId": {
+            "type": "string",
+            "pattern": "^[1-9]\\d*$"
+          }
+        },
+        "required": [
+          "month",
+          "categoryId"
+        ]
+      },
+      "SpendingHabitDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "categoryId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "baseline": {
+            "$ref": "#/components/schemas/HabitMonthDto"
+          },
+          "sourceMonth": {
+            "type": "string",
+            "pattern": "^(?!0000)[0-9]{4}-(0[1-9]|1[0-2])$"
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "suggestion",
+              "finding"
+            ]
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "endedMonth": {
+            "type": "string",
+            "pattern": "^(?!0000)[0-9]{4}-(0[1-9]|1[0-2])$",
+            "nullable": true
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "discontinued",
+              "resolved",
+              "budget_adjusted"
+            ],
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "categoryId",
+          "baseline",
+          "sourceMonth",
+          "origin",
+          "startedAt",
+          "endedAt",
+          "endedMonth",
+          "outcome"
+        ]
+      },
+      "ReviewRangeDto": {
+        "type": "object",
+        "properties": {
+          "fromDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "toDate": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": [
+          "fromDate",
+          "toDate"
+        ]
+      },
+      "ReviewCoverageAccountDto": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "statements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewRangeDto"
+            }
+          },
+          "confirmations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewRangeDto"
+            }
+          },
+          "gaps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewRangeDto"
+            }
+          },
+          "hasUndatedStatement": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "accountId",
+          "statements",
+          "confirmations",
+          "gaps",
+          "hasUndatedStatement"
+        ]
+      },
+      "ReviewCoverageDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "complete",
+              "incomplete",
+              "unconfirmed",
+              "in_progress"
+            ]
+          },
+          "accounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewCoverageAccountDto"
+            }
+          }
+        },
+        "required": [
+          "status",
+          "accounts"
+        ]
+      },
+      "ReviewPaymentDto": {
+        "type": "object",
+        "properties": {
+          "originalMonth": {
+            "type": "string",
+            "pattern": "^(?!0000)[0-9]{4}-(0[1-9]|1[0-2])$"
+          },
+          "ordinaryAmount": {
+            "type": "string",
+            "pattern": "^-?[0-9]+\\.[0-9]{2}$"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^-?[0-9]+\\.[0-9]{2}$"
+          }
+        },
+        "required": [
+          "originalMonth",
+          "ordinaryAmount",
+          "amount"
+        ]
+      },
+      "ReviewAllocationDto": {
+        "type": "object",
+        "properties": {
+          "payments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewPaymentDto"
+            }
+          },
+          "total": {
+            "type": "string",
+            "pattern": "^-?[0-9]+\\.[0-9]{2}$"
+          }
+        },
+        "required": [
+          "payments",
+          "total"
+        ]
+      },
+      "ReviewAssessmentDto": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "pattern": "^(?!0000)[0-9]{4}-(0[1-9]|1[0-2])$"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "over",
+              "unallocated",
+              "at-limit",
+              "near-limit",
+              "within"
+            ]
+          },
+          "underused": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "month",
+          "status",
+          "underused"
+        ]
+      },
+      "ReviewComparisonDto": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "pattern": "^(?!0000)[0-9]{4}-(0[1-9]|1[0-2])$"
+          },
+          "actual": {
+            "type": "string",
+            "pattern": "^-?[0-9]+\\.[0-9]{2}$"
+          },
+          "allocated": {
+            "type": "string",
+            "pattern": "^-?[0-9]+\\.[0-9]{2}$"
+          },
+          "expenseCount": {
+            "type": "number"
+          },
+          "averageExpense": {
+            "type": "string",
+            "pattern": "^-?[0-9]+\\.[0-9]{2}$",
+            "nullable": true
+          }
+        },
+        "required": [
+          "month",
+          "actual",
+          "allocated",
+          "expenseCount",
+          "averageExpense"
+        ]
+      },
+      "ReviewCategoryDto": {
+        "type": "object",
+        "properties": {
+          "actual": {
+            "type": "string",
+            "pattern": "^-?[0-9]+\\.[0-9]{2}$"
+          },
+          "allocated": {
+            "type": "string",
+            "pattern": "^-?[0-9]+\\.[0-9]{2}$"
+          },
+          "variance": {
+            "type": "string",
+            "pattern": "^-?[0-9]+\\.[0-9]{2}$"
+          },
+          "categoryId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "iconKey": {
+            "type": "string",
+            "nullable": true
+          },
+          "colorKey": {
+            "type": "string",
+            "nullable": true
+          },
+          "utilizationPercent": {
+            "type": "string",
+            "pattern": "^-?[0-9]+\\.[0-9]{2}$",
+            "nullable": true
+          },
+          "allocation": {
+            "$ref": "#/components/schemas/ReviewAllocationDto"
+          },
+          "allocationStatus": {
+            "type": "string",
+            "enum": [
+              "funded",
+              "unconfigured",
+              "skipped",
+              "unscheduled"
+            ]
+          },
+          "assessment": {
+            "$ref": "#/components/schemas/ReviewAssessmentDto"
+          },
+          "expenseCount": {
+            "type": "number"
+          },
+          "averageExpense": {
+            "type": "string",
+            "pattern": "^-?[0-9]+\\.[0-9]{2}$",
+            "nullable": true
+          },
+          "comparison": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReviewComparisonDto"
+              }
+            ]
+          },
+          "exceptionalActual": {
+            "type": "string",
+            "pattern": "^-?[0-9]+\\.[0-9]{2}$"
+          },
+          "patternActual": {
+            "type": "string",
+            "pattern": "^-?[0-9]+\\.[0-9]{2}$"
+          }
+        },
+        "required": [
+          "actual",
+          "allocated",
+          "variance",
+          "categoryId",
+          "name",
+          "isActive",
+          "iconKey",
+          "colorKey",
+          "utilizationPercent",
+          "allocation",
+          "allocationStatus",
+          "assessment",
+          "expenseCount",
+          "averageExpense",
+          "comparison",
+          "exceptionalActual",
+          "patternActual"
+        ]
+      },
+      "ReviewFindingDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "overrun",
+              "unscheduled",
+              "at-limit",
+              "near-limit",
+              "rising-spending",
+              "underuse"
+            ]
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "critical",
+              "attention",
+              "opportunity"
+            ]
+          },
+          "categoryIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,18}$"
+            }
+          },
+          "explanations": {
+            "description": "Factual explanations in the same order as categoryIds.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "fromMonth": {
+            "type": "string",
+            "pattern": "^(?!0000)[0-9]{4}-(0[1-9]|1[0-2])$"
+          },
+          "toMonth": {
+            "type": "string",
+            "pattern": "^(?!0000)[0-9]{4}-(0[1-9]|1[0-2])$"
+          }
+        },
+        "required": [
+          "kind",
+          "severity",
+          "categoryIds",
+          "explanations",
+          "fromMonth",
+          "toMonth"
+        ]
+      },
+      "ReviewReportDto": {
+        "type": "object",
+        "properties": {
+          "actual": {
+            "type": "string",
+            "pattern": "^-?[0-9]+\\.[0-9]{2}$"
+          },
+          "allocated": {
+            "type": "string",
+            "pattern": "^-?[0-9]+\\.[0-9]{2}$"
+          },
+          "variance": {
+            "type": "string",
+            "pattern": "^-?[0-9]+\\.[0-9]{2}$"
+          },
+          "assessment": {
+            "type": "string",
+            "enum": [
+              "total-exceeded",
+              "category-overrun",
+              "findings",
+              "within-plan",
+              "provisional"
+            ]
+          },
+          "month": {
+            "type": "string",
+            "pattern": "^(?!0000)[0-9]{4}-(0[1-9]|1[0-2])$"
+          },
+          "fromDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "toDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "coverage": {
+            "$ref": "#/components/schemas/ReviewCoverageDto"
+          },
+          "utilizationPercent": {
+            "type": "string",
+            "pattern": "^-?[0-9]+\\.[0-9]{2}$",
+            "nullable": true
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewCategoryDto"
+            }
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewFindingDto"
+            }
+          }
+        },
+        "required": [
+          "actual",
+          "allocated",
+          "variance",
+          "assessment",
+          "month",
+          "fromDate",
+          "toDate",
+          "coverage",
+          "utilizationPercent",
+          "categories",
+          "findings"
+        ]
+      },
+      "ReviewAcknowledgementDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "actorUserId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$",
+            "nullable": true
+          },
+          "acknowledgedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "actorUserId",
+          "acknowledgedAt"
+        ]
+      },
+      "ReviewAmountsDto": {
+        "type": "object",
+        "properties": {
+          "actual": {
+            "type": "string",
+            "pattern": "^-?[0-9]+\\.[0-9]{2}$"
+          },
+          "allocated": {
+            "type": "string",
+            "pattern": "^-?[0-9]+\\.[0-9]{2}$"
+          },
+          "variance": {
+            "type": "string",
+            "pattern": "^-?[0-9]+\\.[0-9]{2}$"
+          }
+        },
+        "required": [
+          "actual",
+          "allocated",
+          "variance"
+        ]
+      },
+      "ReviewTotalsChangeDto": {
+        "type": "object",
+        "properties": {
+          "before": {
+            "$ref": "#/components/schemas/ReviewAmountsDto"
+          },
+          "after": {
+            "$ref": "#/components/schemas/ReviewAmountsDto"
+          }
+        },
+        "required": [
+          "before",
+          "after"
+        ]
+      },
+      "ReviewSnapshotCategoryDto": {
+        "type": "object",
+        "properties": {
+          "actual": {
+            "type": "string",
+            "pattern": "^-?[0-9]+\\.[0-9]{2}$"
+          },
+          "allocated": {
+            "type": "string",
+            "pattern": "^-?[0-9]+\\.[0-9]{2}$"
+          },
+          "variance": {
+            "type": "string",
+            "pattern": "^-?[0-9]+\\.[0-9]{2}$"
+          },
+          "comparison": {
+            "$ref": "#/components/schemas/ReviewComparisonDto"
+          },
+          "categoryId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "allocationStatus": {
+            "type": "string",
+            "enum": [
+              "funded",
+              "unconfigured",
+              "skipped",
+              "unscheduled"
+            ]
+          },
+          "exceptionalActual": {
+            "type": "string",
+            "pattern": "^-?[0-9]+\\.[0-9]{2}$"
+          },
+          "expenseCount": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "actual",
+          "allocated",
+          "variance",
+          "categoryId",
+          "allocationStatus",
+          "exceptionalActual",
+          "expenseCount"
+        ]
+      },
+      "ReviewCategoryChangeDto": {
+        "type": "object",
+        "properties": {
+          "categoryId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "before": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReviewSnapshotCategoryDto"
+              }
+            ]
+          },
+          "after": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReviewSnapshotCategoryDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "categoryId",
+          "before",
+          "after"
+        ]
+      },
+      "ReviewSnapshotAccountDto": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "gaps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewRangeDto"
+            }
+          },
+          "hasUndatedStatement": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "accountId",
+          "gaps",
+          "hasUndatedStatement"
+        ]
+      },
+      "ReviewSnapshotCoverageDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "complete",
+              "incomplete",
+              "unconfirmed",
+              "in_progress"
+            ]
+          },
+          "accounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewSnapshotAccountDto"
+            }
+          }
+        },
+        "required": [
+          "status",
+          "accounts"
+        ]
+      },
+      "ReviewCoverageChangeDto": {
+        "type": "object",
+        "properties": {
+          "before": {
+            "$ref": "#/components/schemas/ReviewSnapshotCoverageDto"
+          },
+          "after": {
+            "$ref": "#/components/schemas/ReviewSnapshotCoverageDto"
+          }
+        },
+        "required": [
+          "before",
+          "after"
+        ]
+      },
+      "ReviewSnapshotFindingDto": {
+        "type": "object",
+        "properties": {
+          "explanation": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "overrun",
+              "unscheduled",
+              "at-limit",
+              "near-limit",
+              "rising-spending",
+              "underuse"
+            ]
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "critical",
+              "attention",
+              "opportunity"
+            ]
+          },
+          "categoryId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "fromMonth": {
+            "type": "string",
+            "pattern": "^(?!0000)[0-9]{4}-(0[1-9]|1[0-2])$"
+          },
+          "toMonth": {
+            "type": "string",
+            "pattern": "^(?!0000)[0-9]{4}-(0[1-9]|1[0-2])$"
+          }
+        },
+        "required": [
+          "kind",
+          "severity",
+          "categoryId",
+          "fromMonth",
+          "toMonth"
+        ]
+      },
+      "ReviewFindingsChangeDto": {
+        "type": "object",
+        "properties": {
+          "before": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewSnapshotFindingDto"
+            }
+          },
+          "after": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewSnapshotFindingDto"
+            }
+          }
+        },
+        "required": [
+          "before",
+          "after"
+        ]
+      },
+      "ReviewChangesDto": {
+        "type": "object",
+        "properties": {
+          "totals": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReviewTotalsChangeDto"
+              }
+            ]
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewCategoryChangeDto"
+            }
+          },
+          "coverage": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReviewCoverageChangeDto"
+              }
+            ]
+          },
+          "findings": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReviewFindingsChangeDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "totals",
+          "categories",
+          "coverage",
+          "findings"
+        ]
+      },
+      "MonthlyReviewDto": {
+        "type": "object",
+        "properties": {
+          "report": {
+            "$ref": "#/components/schemas/ReviewReportDto"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "updated",
+              "reviewed",
+              "unreviewed"
+            ]
+          },
+          "acknowledgement": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReviewAcknowledgementDto"
+              }
+            ]
+          },
+          "changes": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReviewChangesDto"
+              }
+            ]
+          },
+          "revision": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        },
+        "required": [
+          "report",
+          "status",
+          "acknowledgement",
+          "changes",
+          "revision"
+        ]
+      },
+      "ReviewRevisionDto": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        },
+        "required": [
+          "revision"
+        ]
+      },
+      "ReviewExpenseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "categoryId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "expenseDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^-?[0-9]+\\.[0-9]{2}$"
+          },
+          "description": {
+            "type": "string"
+          },
+          "exceptional": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "categoryId",
+          "expenseDate",
+          "amount",
+          "description",
+          "exceptional"
+        ]
+      },
+      "ReviewInvestigationMonthDto": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "pattern": "^(?!0000)[0-9]{4}-(0[1-9]|1[0-2])$"
+          },
+          "coverageStatus": {
+            "type": "string",
+            "enum": [
+              "complete",
+              "incomplete",
+              "unconfirmed",
+              "in_progress"
+            ]
+          },
+          "category": {
+            "$ref": "#/components/schemas/ReviewCategoryDto"
+          }
+        },
+        "required": [
+          "month",
+          "coverageStatus",
+          "category"
+        ]
+      },
+      "ReviewInvestigationDto": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "pattern": "^(?!0000)[0-9]{4}-(0[1-9]|1[0-2])$"
+          },
+          "category": {
+            "$ref": "#/components/schemas/ReviewCategoryDto"
+          },
+          "expenses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewExpenseDto"
+            }
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewInvestigationMonthDto"
+            }
+          }
+        },
+        "required": [
+          "month",
+          "category",
+          "expenses",
+          "history"
+        ]
+      },
+      "AnnualReportMonthDto": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "pattern": "^(?!0000)[0-9]{4}-(0[1-9]|1[0-2])$"
+          },
+          "coverageStatus": {
+            "type": "string",
+            "enum": [
+              "complete",
+              "incomplete",
+              "unconfirmed",
+              "in_progress",
+              "future"
+            ]
+          },
+          "comparison": {
+            "nullable": true,
+            "description": "Actuals and effective allocations for a complete month.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReviewAmountsDto"
+              }
+            ]
+          },
+          "forecastAllocated": {
+            "type": "string",
+            "pattern": "^[0-9]+\\.[0-9]{2}$"
+          }
+        },
+        "required": [
+          "month",
+          "coverageStatus",
+          "comparison",
+          "forecastAllocated"
+        ]
+      },
+      "AnnualReportCategoryDto": {
+        "type": "object",
+        "properties": {
+          "comparison": {
+            "description": "Totals across complete months.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReviewAmountsDto"
+              }
+            ]
+          },
+          "forecastAllocated": {
+            "type": "string",
+            "pattern": "^[0-9]+\\.[0-9]{2}$",
+            "description": "Total allocations across all twelve months."
+          },
+          "months": {
+            "minItems": 12,
+            "maxItems": 12,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnnualReportMonthDto"
+            }
+          },
+          "categoryId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "iconKey": {
+            "type": "string",
+            "nullable": true
+          },
+          "colorKey": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "comparison",
+          "forecastAllocated",
+          "months",
+          "categoryId",
+          "name",
+          "iconKey",
+          "colorKey"
+        ]
+      },
+      "AnnualReportDto": {
+        "type": "object",
+        "properties": {
+          "comparison": {
+            "description": "Totals across complete months.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReviewAmountsDto"
+              }
+            ]
+          },
+          "forecastAllocated": {
+            "type": "string",
+            "pattern": "^[0-9]+\\.[0-9]{2}$",
+            "description": "Total allocations across all twelve months."
+          },
+          "months": {
+            "minItems": 12,
+            "maxItems": 12,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnnualReportMonthDto"
+            }
+          },
+          "year": {
+            "type": "string",
+            "pattern": "^(?!0000)[0-9]{4}$"
+          },
+          "currentMonth": {
+            "type": "string",
+            "pattern": "^(?!0000)[0-9]{4}-(0[1-9]|1[0-2])$"
+          },
+          "completeMonthCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 12
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnnualReportCategoryDto"
+            }
+          }
+        },
+        "required": [
+          "comparison",
+          "forecastAllocated",
+          "months",
+          "year",
+          "currentMonth",
+          "completeMonthCount",
+          "categories"
+        ]
+      },
+      "FinancialAccountDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "statementType": {
+            "type": "string",
+            "enum": [
+              "credit_card",
+              "e_wallet"
+            ]
+          },
+          "accountFormat": {
+            "type": "string",
+            "nullable": true
+          },
+          "nickname": {
+            "type": "string",
+            "nullable": true
+          },
+          "lastFour": {
+            "type": "string",
+            "nullable": true
+          },
+          "startMonth": {
+            "type": "string",
+            "pattern": "^(?!0000)[0-9]{4}-(0[1-9]|1[0-2])$"
+          },
+          "endMonth": {
+            "type": "string",
+            "nullable": true,
+            "pattern": "^(?!0000)[0-9]{4}-(0[1-9]|1[0-2])$"
+          }
+        },
+        "required": [
+          "id",
+          "provider",
+          "statementType",
+          "accountFormat",
+          "nickname",
+          "lastFour",
+          "startMonth",
+          "endMonth"
+        ]
+      },
+      "AccountImportDto": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string"
+          },
+          "importId": {
+            "type": "string"
+          },
+          "fromDate": {
+            "type": "string",
+            "nullable": true,
+            "format": "date"
+          },
+          "toDate": {
+            "type": "string",
+            "nullable": true,
+            "format": "date"
+          }
+        },
+        "required": [
+          "accountId",
+          "importId",
+          "fromDate",
+          "toDate"
+        ]
+      },
+      "CoverageConfirmationDto": {
+        "type": "object",
+        "properties": {
+          "fromDate": {
+            "type": "string",
+            "pattern": "^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "format": "date"
+          },
+          "toDate": {
+            "type": "string",
+            "pattern": "^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "format": "date"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "no_activity",
+              "already_recorded",
+              "independently_checked"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "accountId": {
+            "type": "string"
+          },
+          "confirmedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fromDate",
+          "toDate",
+          "reason",
+          "id",
+          "accountId",
+          "confirmedAt"
+        ]
+      },
+      "CoverageSettingsDto": {
+        "type": "object",
+        "properties": {
+          "accounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FinancialAccountDto"
+            }
+          },
+          "imports": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AccountImportDto"
+            }
+          },
+          "confirmations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CoverageConfirmationDto"
+            }
+          }
+        },
+        "required": [
+          "accounts",
+          "imports",
+          "confirmations"
+        ]
+      },
+      "CoverageRangeDto": {
+        "type": "object",
+        "properties": {
+          "fromDate": {
+            "type": "string",
+            "pattern": "^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "format": "date"
+          },
+          "toDate": {
+            "type": "string",
+            "pattern": "^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "format": "date"
+          }
+        },
+        "required": [
+          "fromDate",
+          "toDate"
+        ]
+      },
+      "AccountMonthCoverageDto": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string"
+          },
+          "statements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CoverageRangeDto"
+            }
+          },
+          "confirmations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CoverageRangeDto"
+            }
+          },
+          "gaps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CoverageRangeDto"
+            }
+          },
+          "hasUndatedStatement": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "accountId",
+          "statements",
+          "confirmations",
+          "gaps",
+          "hasUndatedStatement"
+        ]
+      },
+      "MonthCoverageDto": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "pattern": "^(?!0000)[0-9]{4}-(0[1-9]|1[0-2])$"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "complete",
+              "incomplete",
+              "unconfirmed",
+              "in_progress"
+            ]
+          },
+          "accounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AccountMonthCoverageDto"
+            }
+          }
+        },
+        "required": [
+          "month",
+          "status",
+          "accounts"
+        ]
+      },
+      "UpdateFinancialAccountDto": {
+        "type": "object",
+        "properties": {
+          "nickname": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 100
+          },
+          "startMonth": {
+            "type": "string",
+            "pattern": "^(?!0000)[0-9]{4}-(0[1-9]|1[0-2])$"
+          },
+          "endMonth": {
+            "type": "string",
+            "nullable": true,
+            "pattern": "^(?!0000)[0-9]{4}-(0[1-9]|1[0-2])$"
+          }
+        }
+      },
+      "ConfirmCoverageDto": {
+        "type": "object",
+        "properties": {
+          "fromDate": {
+            "type": "string",
+            "pattern": "^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "format": "date"
+          },
+          "toDate": {
+            "type": "string",
+            "pattern": "^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "format": "date"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "no_activity",
+              "already_recorded",
+              "independently_checked"
+            ]
+          }
+        },
+        "required": [
+          "fromDate",
+          "toDate",
+          "reason"
         ]
       },
       "StatementImportCollectionQueryDto": {
@@ -7010,6 +9952,44 @@
             ],
             "additionalProperties": false
           },
+          "coverage": {
+            "type": "object",
+            "properties": {
+              "accountId": {
+                "type": "string",
+                "pattern": "^[1-9]\\d*$",
+                "maxLength": 19,
+                "nullable": true
+              },
+              "nickname": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100,
+                "nullable": true
+              },
+              "lastFour": {
+                "type": "string",
+                "pattern": "^[0-9]{4}$",
+                "nullable": true
+              },
+              "startMonth": {
+                "type": "string",
+                "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$",
+                "nullable": true
+              },
+              "fromDate": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "nullable": true
+              },
+              "toDate": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "nullable": true
+              }
+            },
+            "additionalProperties": false
+          },
           "evidence": {
             "type": "object",
             "properties": {
@@ -8000,6 +10980,23 @@
               "error": {
                 "code": "UNSUPPORTED_MEDIA_TYPE",
                 "message": "Request bodies must use application/json",
+                "details": []
+              }
+            }
+          }
+        }
+      },
+      "InvalidJsonError": {
+        "description": "The request body is not valid JSON.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorEnvelopeDto"
+            },
+            "example": {
+              "error": {
+                "code": "INVALID_JSON",
+                "message": "Request body must be valid JSON",
                 "details": []
               }
             }

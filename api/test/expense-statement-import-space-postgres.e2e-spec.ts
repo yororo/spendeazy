@@ -1,3 +1,7 @@
+import { TypeOrmCoverageStore } from '../src/statement-imports/infrastructure/typeorm-coverage-store';
+import { CoverageSettingsService } from '../src/statement-imports/application/coverage-settings.service';
+import { CoverageSettingsController } from '../src/statement-imports/presentation/coverage-settings.controller';
+import { SpaceNotFoundError } from '../src/spaces/application/space-errors';
 import { TypeOrmAccountDeletionStore } from '../src/users/infrastructure/typeorm-account-deletion-store';
 import { TypeOrmStatementImportDetailStore } from '../src/statement-imports/infrastructure/typeorm-statement-import-detail-store';
 import { TypeOrmSpaceLifecycleStore } from '../src/spaces/infrastructure/typeorm-space-lifecycle-store';
@@ -21,6 +25,10 @@ import type { ReviewedImportContext } from '../src/statement-imports/application
 import type { ConfirmationPayload } from '../src/statement-imports/application/confirmation-payload';
 import { CategoryRuleEntity } from '../src/database/entities/category-rule.entity';
 import { randomUUID } from 'node:crypto';
+import {
+  AccountImportEntity,
+  FinancialAccountEntity,
+} from '../src/database/entities/statement-coverage.entity';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { DataSource, In } from 'typeorm';
@@ -75,8 +83,18 @@ describeDatabase(
       }).initialize();
       await database.runMigrations();
       const module = await Test.createTestingModule({
-        controllers: [StatementImportOperationsController],
+        controllers: [
+          StatementImportOperationsController,
+          CoverageSettingsController,
+        ],
         providers: [
+          {
+            provide: CoverageSettingsService,
+            useValue: new CoverageSettingsService(
+              new TypeOrmCoverageStore(database.manager),
+              () => new Date('2026-10-30T00:00:00Z'),
+            ),
+          },
           {
             provide: APP_CONFIG,
             useValue: {
@@ -156,6 +174,169 @@ describeDatabase(
       );
     });
 
+    it('manages import-linked account coverage through authenticated Settings', async () => {
+      const { payload } = await reviewedFixture();
+      payload.coverage = {
+        accountId: null,
+        nickname: 'Everyday wallet',
+        lastFour: null,
+        startMonth: '2026-09',
+        fromDate: null,
+        toDate: null,
+      };
+      await acknowledge(activeService, payload);
+      const operationId = randomUUID();
+      await put(operationId, payload).expect(201);
+      await put(operationId, payload).expect(200);
+      const server = request(application.getHttpServer() as Server);
+      const base = '/api/v1/users/me/spaces/' + spaceIds[0];
+      const accounts = base + '/financial-accounts';
+      const accountsResponse = await server
+        .get(accounts)
+        .set('Authorization', 'Bearer first')
+        .expect(200);
+      const {
+        accounts: [account],
+        imports,
+      } = accountsResponse.body as {
+        accounts: { id: string; nickname: string }[];
+        imports: { accountId: string }[];
+      };
+      expect(account.nickname).toBe('Everyday wallet');
+      expect(imports).toEqual([
+        expect.objectContaining({ accountId: account.id }),
+      ]);
+      await server
+        .get(accounts)
+        .set('Authorization', 'Bearer second')
+        .expect(404);
+      await server
+        .patch(accounts + '/' + account.id)
+        .set('Authorization', 'Bearer first')
+        .send({ nickname: 'Wallet', endMonth: '2026-09' })
+        .expect(200);
+      const coverage = base + '/coverage/2026-09';
+      const confirmations =
+        accounts + '/' + account.id + '/coverage-confirmations';
+      const gap = { fromDate: '2026-09-01', toDate: '2026-09-30' };
+      const initial = await server
+        .get(coverage)
+        .set('Authorization', 'Bearer first')
+        .expect(200);
+      expect(body(initial).status).toBe('unconfirmed');
+      await server
+        .post(confirmations)
+        .set('Authorization', 'Bearer first')
+        .send(gap)
+        .expect(400);
+      const confirmation = await server
+        .post(confirmations)
+        .set('Authorization', 'Bearer first')
+        .send({ ...gap, reason: 'already_recorded' })
+        .expect(201);
+      const { id } = confirmation.body as { id: string };
+      const complete = await server
+        .get(coverage)
+        .set('Authorization', 'Bearer first')
+        .expect(200);
+      expect(body(complete).status).toBe('complete');
+      expect(
+        await database
+          .getRepository(ExpenseEntity)
+          .countBy({ spaceId: spaceIds[0] }),
+      ).toBe(payload.expenses.length);
+      await server
+        .delete(confirmations + '/' + id)
+        .set('Authorization', 'Bearer first')
+        .expect(204);
+      const reopened = await server
+        .get(coverage)
+        .set('Authorization', 'Bearer first')
+        .expect(200);
+      expect(body(reopened).status).toBe('unconfirmed');
+    });
+
+    it('separates same-provider cards and rejects cross-Space coverage access', async () => {
+      const store = new TypeOrmCoverageStore(database.manager);
+      const [spaceId, otherSpace] = spaceIds;
+      const userId = users[0].id;
+      const card = {
+        provider: 'bdo',
+        accountFormat: 'visa',
+        statementType: 'credit_card' as const,
+      };
+      const statement = await database
+        .getRepository(StatementImportEntity)
+        .save({
+          ...card,
+          statementDate: '2026-01-31',
+          spaceId,
+          importedByUserId: userId,
+          fileName: 'first.pdf',
+          fileHash: 'a'.repeat(64),
+        });
+      const base = {
+        ...card,
+        startMonth: '2026-01',
+        endMonth: null,
+        nickname: null,
+      };
+      const period = { fromDate: '2026-01-01', toDate: '2026-01-31' };
+      const { first, second, gap } = await store.write(
+        userId,
+        spaceId,
+        async (writer) => {
+          const first = await writer.create({ ...base, lastFour: '1234' });
+          const second = await writer.create({
+            ...base,
+            lastFour: '5678',
+            endMonth: '2026-02',
+          });
+          await writer.link({
+            ...period,
+            accountId: first.id,
+            importId: statement.id,
+          });
+          const gap = await writer.confirm({
+            ...period,
+            accountId: second.id,
+            reason: 'no_activity',
+          });
+          return { first, second, gap };
+        },
+      );
+      expect(first.id).not.toEqual(second.id);
+      const data = await store.read(userId, spaceId);
+      expect(data.accounts).toHaveLength(2);
+      expect(data.confirmations).toMatchObject([
+        { accountId: second.id, ...period },
+      ]);
+      await expect(store.read(users[1].id, spaceId)).rejects.toBeInstanceOf(
+        SpaceNotFoundError,
+      );
+      await expect(
+        store.write(users[1].id, spaceId, (w) => w.revoke(second.id, gap.id)),
+      ).rejects.toBeInstanceOf(SpaceNotFoundError);
+      await expect(
+        store.write(users[1].id, otherSpace, (w) =>
+          w.confirm({
+            ...period,
+            accountId: first.id,
+            reason: 'already_recorded',
+          }),
+        ),
+      ).rejects.toMatchObject({ code: '23503' });
+      expect(
+        await store.write(userId, spaceId, (w) => w.revoke(first.id, gap.id)),
+      ).toBe(false);
+      expect(
+        await store.write(userId, spaceId, (w) => w.revoke(second.id, gap.id)),
+      ).toBe(true);
+      expect(await store.read(userId, spaceId)).toMatchObject({
+        confirmations: [],
+        imports: [{ accountId: first.id, ...period }],
+      });
+    });
     afterEach(async () => {
       if (!database?.isInitialized || users.length === 0) return;
       await database.getRepository(ExpenseActivityEntity).delete({
@@ -206,6 +387,14 @@ describeDatabase(
           'utf8',
         ),
       ) as ConfirmationPayload;
+      payload.coverage = {
+        accountId: null,
+        nickname: 'Fixture wallet',
+        lastFour: null,
+        startMonth: '2026-09',
+        fromDate: null,
+        toDate: null,
+      };
       for (const row of [...payload.expenses, ...payload.rememberedRules])
         row.categoryId = category.id;
       payload.acknowledgedWarnings = [];
@@ -904,10 +1093,25 @@ describeDatabase(
           .countBy({ spaceId: spaceIds[0] }),
       ).toBe(2);
     });
-    it.each(['rows', 'expenses', 'activity', 'rules', 'result'] as const)(
+    it.each([
+      'rows',
+      'expenses',
+      'activity',
+      'rules',
+      'coverage',
+      'result',
+    ] as const)(
       'rolls back an unexpected failure after %s and permits identical pending retry',
       async (stage) => {
         const { payload } = await reviewedFixture();
+        payload.coverage = {
+          accountId: null,
+          nickname: 'Everyday',
+          lastFour: '1234',
+          startMonth: '2026-01',
+          fromDate: null,
+          toDate: null,
+        };
         const service = reviewedService((context) => {
           const fail = async <T>(work: () => Promise<T>): Promise<T> => {
             await work();
@@ -939,6 +1143,12 @@ describeDatabase(
             ) as typeof context.appendRules;
             context.appendRules = (...args) => fail(() => work(...args));
           }
+          if (stage === 'coverage') {
+            const work = context.linkCoverage.bind(
+              context,
+            ) as typeof context.linkCoverage;
+            context.linkCoverage = (...args) => fail(() => work(...args));
+          }
           if (stage === 'result') {
             const work = context.operations.commit.bind(
               context.operations,
@@ -957,6 +1167,8 @@ describeDatabase(
           ExpenseEntity,
           ExpenseActivityEntity,
           CategoryRuleEntity,
+          FinancialAccountEntity,
+          AccountImportEntity,
         ])
           expect(
             await database
@@ -980,6 +1192,31 @@ describeDatabase(
             )
           ).replayed,
         ).toBe(false);
+        const replay = await reviewedService().confirm(
+          users[0].id,
+          spaceIds[0],
+          id,
+          payload,
+        );
+        expect(replay.replayed).toBe(true);
+        const accounts = await database
+          .getRepository(FinancialAccountEntity)
+          .findBy({ spaceId: spaceIds[0] });
+        expect(accounts).toHaveLength(1);
+        const links = await database
+          .getRepository(AccountImportEntity)
+          .findBy({ spaceId: spaceIds[0] });
+        expect(links).toEqual([
+          expect.objectContaining({
+            accountId: accounts[0].id,
+            importId: replay.result.statementImportId,
+          }),
+        ]);
+        expect(
+          await database
+            .getRepository(ExpenseEntity)
+            .countBy({ spaceId: spaceIds[0] }),
+        ).toBe(payload.expenses.length);
       },
     );
     it('serializes two separately acknowledged operations for one file and refreshes the follower warnings', async () => {

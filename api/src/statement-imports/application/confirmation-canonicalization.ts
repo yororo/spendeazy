@@ -48,6 +48,7 @@ export function canonicalJson(value: unknown): string {
 function normalizedContent(payload: PrivateConfirmationPayload) {
   const content = structuredClone({
     statement: payload.statement,
+    ...(payload.coverage === undefined ? {} : { coverage: payload.coverage }),
     evidence: payload.evidence,
     expenses: payload.expenses,
     excluded: payload.excluded,

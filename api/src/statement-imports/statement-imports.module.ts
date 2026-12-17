@@ -1,3 +1,6 @@
+import { CoverageSettingsController } from './presentation/coverage-settings.controller';
+import { CoverageSettingsService } from './application/coverage-settings.service';
+import { TypeOrmCoverageStore } from './infrastructure/typeorm-coverage-store';
 import { StatementImportOperationsController } from './presentation/statement-import-operations.controller';
 import { STATEMENT_IMPORT_DETAIL_STORE } from './application/statement-import-detail-store';
 import { TypeOrmStatementImportDetailStore } from './infrastructure/typeorm-statement-import-detail-store';
@@ -18,6 +21,7 @@ import { TypeOrmStatementImportStore } from './infrastructure/typeorm-statement-
 import { SpaceStatementImportsController } from './presentation/space-statement-imports.controller';
 
 const controllers = [
+  CoverageSettingsController,
   SpaceStatementImportsController,
   StatementImportPreviewsController,
   StatementImportOperationsController,
@@ -40,6 +44,7 @@ export class StatementImportsModule {
         imports: [SpacesModule.register(false, options)],
         controllers,
         providers: [
+          { provide: CoverageSettingsService, useValue: {} },
           { provide: StatementImportsService, useValue: {} },
           { provide: ReviewedImportService, useValue: {} },
         ],
@@ -52,6 +57,8 @@ export class StatementImportsModule {
       controllers,
       providers: [
         ReviewedImportService,
+        CoverageSettingsService,
+        TypeOrmCoverageStore,
         TypeOrmReviewedImportUnitOfWork,
         {
           provide: REVIEWED_IMPORT_UNIT_OF_WORK,

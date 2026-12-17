@@ -1,3 +1,5 @@
+import type { FinancialAccount } from '../../api/financial-accounts-api-client.ts';
+import { resolveImportCoverage } from './account-matching.ts';
 import type { CategoryRuleCollection, SpaceCategory } from '../../api/categories-api-client.ts';
 import { prepareManualExpense } from '../expenses/manual-draft.ts';
 import type { ReviewCatalog, ReviewEditor, ReviewHandoff, ReviewRow, ReviewState, StagedReviewRule } from './review-model.ts';
@@ -6,7 +8,7 @@ export const normalizeReviewText = (value: string) => value.trim().replace(/\s+/
 export const ruleKey = (rule: { matchType: string; pattern: string }) => `${rule.matchType}:${normalizeReviewText(rule.pattern)}`;
 export const validPattern = (value: string) => normalizeReviewText(value).length > 0 && [...value].length <= 500;
 
-export function reviewCatalog(spaceId: string, categories: SpaceCategory[], collection: CategoryRuleCollection): ReviewCatalog {
+export function reviewCatalog(spaceId: string, categories: SpaceCategory[], collection: CategoryRuleCollection, accounts: readonly FinancialAccount[] = []): ReviewCatalog {
   const ids = new Set<string>();
   const rules = collection.rules.map(rule => {
     if (!rule.id?.trim() || !rule.categoryId?.trim() || !validPattern(rule.pattern) || ids.has(rule.id)) {
@@ -15,7 +17,7 @@ export function reviewCatalog(spaceId: string, categories: SpaceCategory[], coll
     ids.add(rule.id);
     return { ...rule, id: rule.id, categoryId: rule.categoryId };
   });
-  return { spaceId, categories, rules, rulesRevision: collection.revision };
+  return { spaceId, categories, accounts, rules, rulesRevision: collection.revision };
 }
 
 export function validAssignment(state: ReviewState, row: ReviewRow) {
@@ -91,6 +93,8 @@ export function validateReview(state: ReviewState, now: Date): { handoff: Review
   if (!catalog || state.catalog.status !== 'ready' || catalog.spaceId !== state.original.owner.spaceId) {
     return { handoff: null, issues: [{ sourceRowId: null, message: 'Load the destination Categories and Rules before continuing.' }] };
   }
+  const coverage = resolveImportCoverage(state.original, catalog.accounts, state.accountChoice, now);
+  if (!coverage) issues.push({ sourceRowId: null, message: 'Choose the Financial Account before continuing.' });
   for (const editor of [state.editor, state.pendingQueueEditor]) if (editorDirty(state, editor)) {
     issues.push({ sourceRowId: editor!.sourceRowId, message: 'Save & next or explicitly abandon the pending edits before continuing.' });
   }
@@ -109,10 +113,10 @@ export function validateReview(state: ReviewState, now: Date): { handoff: Review
       issues.push({ sourceRowId: null, message: 'A staged Rule has stale or conflicting Category context. Refresh Categories and Rules.' });
     }
   }
-  if (issues.length) return { handoff: null, issues };
+  if (issues.length || !coverage) return { handoff: null, issues };
   const handoff: ReviewHandoff = {
     owner: state.original.owner, draftId: state.original.draftId, original: state.original, reviewRevision: state.revision,
-    rows: rows.map(row => ({ ...row, amount: amounts.get(row.sourceRowId) ?? null })), stagedRules: state.stagedRules, catalog,
+    coverage, rows: rows.map(row => ({ ...row, amount: amounts.get(row.sourceRowId) ?? null })), stagedRules: state.stagedRules, catalog,
   };
   return { handoff: immutableCopy(handoff), issues: [] };
 }

@@ -10,6 +10,14 @@ export interface ConfirmationPayload {
     historyFromDate: string | null;
     historyToDate: string | null;
   };
+  coverage?: {
+    accountId: string | null;
+    nickname: string | null;
+    lastFour: string | null;
+    startMonth: string | null;
+    fromDate: string | null;
+    toDate: string | null;
+  };
   evidence: {
     parserVersion: string;
     extractionEngineVersion: string;

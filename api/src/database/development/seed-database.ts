@@ -1,3 +1,4 @@
+import { BudgetScheduleVersionEntity } from '../entities/budget-schedule.entity';
 import type { DataSource, EntityManager } from 'typeorm';
 import { AppDataSource } from '../data-source';
 import { BudgetEntity } from '../entities/budget.entity';
@@ -178,7 +179,7 @@ async function createSeedScenario(manager: EntityManager): Promise<SeedCounts> {
     ]),
   );
 
-  await manager.save(
+  const budgets = await manager.save(
     categories.map((category) => {
       const monthlyBudget = budgetsByCategoryName.get(category.name);
       if (monthlyBudget === undefined)
@@ -195,6 +196,18 @@ async function createSeedScenario(manager: EntityManager): Promise<SeedCounts> {
     categoriesByName,
     'App Subscriptions',
   );
+  await manager.insert(
+    BudgetScheduleVersionEntity,
+    budgets.map(({ categoryId, amount }) => ({
+      spaceId,
+      categoryId,
+      amount,
+      effectiveMonth: SEED_DATE.slice(0, 7),
+      frequency: 'monthly' as const,
+      months: [],
+    })),
+  );
+
   const categoryRules = await manager.save(
     SEED_CATEGORY_RULES.map(({ categoryName, pattern }) => {
       const category = requireCategory(categoriesByName, categoryName);

@@ -12,6 +12,7 @@ export interface ImportedExpenseRecord {
   expenseDate: string;
   description: string;
   amount: string;
+  exceptional?: boolean;
   importFingerprint: string;
   referenceHash?: string | null;
   source: 'imported';
@@ -47,6 +48,7 @@ export interface UpdateImportedExpenseInput {
   expenseDate?: string;
   description?: string;
   amount?: string;
+  exceptional?: boolean;
   expectedRevision: string;
 }
 

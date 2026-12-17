@@ -227,3 +227,20 @@ test('empty descriptions decode in Expense detail, pages and Activity', async (t
   t.mock.method(globalThis, 'fetch', async () => Response.json([{ id: '3', expenseId: '1', type: 'created', actorUserId: '4', occurredAt: 'now', after: { categoryId: '2', expenseDate: '2026-10-24', description: '', amount: '10.00' } }]));
   assert.equal((await client.listExpenseActivity('personal', '1'))[0].after.description, '');
 });
+
+test("edits an Exceptional Expense mark with an explicit boolean and revision", async (t) => {
+  const client = createExpenseApiClient(options);
+  t.mock.method(globalThis, "fetch", async (input, init) => {
+    const request = new Request(input, init);
+    assert.equal(request.method, "PATCH");
+    assert.equal(new URL(request.url).pathname, "/api/v1/users/me/spaces/space/expenses/1");
+    const { exceptional, expectedRevision } = await request.json();
+    assert.equal(expectedRevision, "1");
+    return Response.json({ ...expense, exceptional, revision: "2" });
+  });
+  for (const exceptional of [true, false]) {
+    const updated = await client.updateExpense("space", "1", { exceptional, expectedRevision: "1" });
+    assert.equal(updated.exceptional, exceptional);
+    assert.equal(updated.amount, expense.amount);
+  }
+});

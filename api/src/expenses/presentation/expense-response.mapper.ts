@@ -28,6 +28,7 @@ type ExpenseResponseInput = Pick<
   | 'expenseDate'
   | 'description'
   | 'amount'
+  | 'exceptional'
   | 'source'
   | 'addedByUserId'
   | 'createdAt'
@@ -142,6 +143,7 @@ function toExpenseResponseFields(
     expenseDate: expense.expenseDate,
     description: expense.description,
     amount: expense.amount,
+    exceptional: expense.exceptional ?? false,
     ...(expense.addedByUserId === undefined
       ? {}
       : { addedByUserId: expense.addedByUserId }),

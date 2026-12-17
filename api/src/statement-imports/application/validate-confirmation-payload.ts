@@ -48,6 +48,37 @@ export function validateConfirmationPayload(
           statement.historyToDate === null,
     '/statement',
   );
+  const coverage = payload.coverage;
+  if (coverage) {
+    coverage.nickname = coverage.nickname?.trim() || null;
+    check(
+      coverage.accountId === null
+        ? !!(coverage.nickname || coverage.lastFour) &&
+            coverage.startMonth !== null &&
+            coverage.startMonth >= '0001-01' &&
+            coverage.startMonth <= todayInManila(now).slice(0, 7)
+        : BigInt(coverage.accountId) <= 9223372036854775807n &&
+            coverage.nickname === null &&
+            coverage.lastFour === null &&
+            coverage.startMonth === null,
+      '/coverage',
+    );
+    check(
+      (coverage.fromDate === null && coverage.toDate === null) ||
+        (coverage.fromDate !== null &&
+          coverage.toDate !== null &&
+          validDate(coverage.fromDate) &&
+          validDate(coverage.toDate) &&
+          coverage.fromDate >= '0001-01-01' &&
+          coverage.fromDate <= coverage.toDate &&
+          coverage.toDate <= todayInManila(now) &&
+          (!wallet ||
+            (coverage.fromDate === statement.historyFromDate &&
+              coverage.toDate === statement.historyToDate)) &&
+          evidence.completeness.assessment !== 'partial'),
+      '/coverage/fromDate',
+    );
+  }
   check(expenses.length > 0, '/expenses');
   const sources = new Map(
     evidence.transactions.map((row) => [row.sourceRowId, row]),

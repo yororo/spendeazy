@@ -14,7 +14,12 @@ export function toCategoryConfigurationInput(
         ? null
         : {
             amount: input.budget.amount,
-            recurrence: input.budget.recurrence,
+            frequency: input.budget.frequency,
+            months: input.budget.months,
+            warningPercent: input.budget.warningPercent,
+            nearLimitEnabled: input.budget.nearLimitEnabled,
+            underuseEnabled: input.budget.underuseEnabled,
+            effectiveMonth: input.budget.effectiveMonth,
           },
     rules: input.rules.map(({ pattern, matchType }) => ({
       pattern,

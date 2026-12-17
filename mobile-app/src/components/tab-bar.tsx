@@ -1,7 +1,7 @@
 import { usePathname, useRouter } from 'expo-router';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
-import { ArrowLeftRight, House, PieChart, Plus, RotateCcw, UserRound } from 'lucide-react-native';
-import { Pressable, useWindowDimensions, View } from 'react-native';
+import { ArrowLeftRight, House, ChartColumn, PieChart, Plus, RotateCcw } from 'lucide-react-native';
+import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DesignSurface, SelectedTabBackground } from '@/components/design-surface';
@@ -16,7 +16,7 @@ const tabs = [
   { name: 'index', label: 'Home', Icon: House },
   { name: 'expenses', label: 'Expenses', Icon: ArrowLeftRight },
   { name: 'budget', label: 'Budget', Icon: PieChart },
-  { name: 'profile', label: 'Profile', Icon: UserRound },
+  { name: 'reports', label: 'Reports', Icon: ChartColumn },
 ] as const;
 
 type TabBarProps = {
@@ -25,14 +25,35 @@ type TabBarProps = {
 };
 
 export function SpendeazyTabBar({ state, navigateToTab }: TabBarProps) {
-  const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
   const router = useRouter();
-  const { palette } = useAppTheme();
   const current = state.routes[state.index]?.name;
   const recovering = useSyncExternalStore(session.confirmation.subscribe, session.confirmation.hasReceipt, () => false);
-  const ActionIcon = recovering ? RotateCcw : Plus;
   const addOpen = usePathname() === '/add';
+
+  return <TabBarView
+    current={current}
+    recovering={recovering}
+    addOpen={addOpen}
+    onSelectTab={(name) => {
+      const route = state.routes.find((candidate) => candidate.name === name);
+      if (route) navigateToTab(route.key);
+    }}
+    onAdd={() => router.push(recovering ? '/import-statement' : '/add')}
+  />;
+}
+
+export function TabBarView({ current, recovering, addOpen = false, onSelectTab, onAdd }: {
+  current: string | undefined;
+  recovering: boolean;
+  addOpen?: boolean;
+  onSelectTab: (name: (typeof tabs)[number]['name']) => void;
+  onAdd: () => void;
+}) {
+  const insets = useSafeAreaInsets();
+  const { width, fontScale } = useWindowDimensions();
+  const { palette, fonts } = useAppTheme();
+  const ActionIcon = recovering ? RotateCcw : Plus;
+  const showLabels = width >= 360 && fontScale <= 1.2;
   const pressed = useSharedValue(0);
   const open = useSharedValue(0);
   useEffect(() => {
@@ -51,35 +72,38 @@ export function SpendeazyTabBar({ state, navigateToTab }: TabBarProps) {
   const iconStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${open.value * 135}deg` }] }));
 
   return (
-    // Native tab screens must stay below this floating navigation overlay.
-    <View pointerEvents="box-none" style={{ position: 'absolute', zIndex: 1, elevation: 8, left: space.screenHorizontal, right: space.screenHorizontal, bottom: Math.max(insets.bottom, 8), flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-      <DesignSurface variant="navigation" containerStyle={{ flex: 1 }} style={{ height: controlSize.navigation, padding: 6, paddingHorizontal: width < 324 ? 4 : 6 }}>
-        <View accessibilityRole="tablist" onLayout={(event) => setTabWidth(event.nativeEvent.layout.width / tabs.length)} style={{ flex: 1, flexDirection: 'row' }}>
-          {selectedIndex >= 0 && tabWidth > 0 ? <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, bottom: 0, left: 0, width: tabWidth }, indicatorStyle]}>
-            <SelectedTabBackground />
-          </Animated.View> : null}
-          {tabs.map((tab) => {
-            const route = state.routes.find((candidate) => candidate.name === tab.name);
-            const selected = current === tab.name;
-            return (
-              <Pressable key={tab.name} accessibilityRole="tab" accessibilityLabel={tab.label} accessibilityState={{ selected }} onPress={() => { if (route) navigateToTab(route.key); }} style={{ flex: 1, minHeight: controlSize.minimumTarget, alignItems: 'center', justifyContent: 'center', borderRadius: 28 }}>
-                <View pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-                  <tab.Icon color={selected ? palette.brandPrimary : palette.textSecondary} size={22} />
-                </View>
-              </Pressable>
-            );
-          })}
-        </View>
-      </DesignSurface>
-      <Animated.View style={buttonStyle}>
-        <DesignSurface variant="add" style={{ width: controlSize.addAction, height: controlSize.addAction }}>
-          <Pressable accessibilityRole="button" accessibilityLabel={recovering ? 'Check import status' : 'Add'} onPress={() => router.push(recovering ? '/import-statement' : '/add')}
-            onPressIn={() => { pressed.value = withSpring(1, spring); }} onPressOut={() => { pressed.value = withSpring(0, spring); }}
-            style={{ flex: 1, borderRadius: radius.navigation, alignItems: 'center', justifyContent: 'center' }}>
-            <Animated.View style={iconStyle} pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><ActionIcon color={palette.onAdd} size={30} /></Animated.View>
-          </Pressable>
+    <>
+      <View pointerEvents="none" accessible={false} style={{ position: 'absolute', zIndex: 1, left: 0, right: 0, bottom: 0, height: Math.max(insets.bottom, 8), backgroundColor: palette.canvas }} />
+      {/* Native tab screens stay below this floating navigation overlay. */}
+      <View pointerEvents="box-none" style={{ position: 'absolute', zIndex: 1, elevation: 8, left: space.screenHorizontal, right: space.screenHorizontal, bottom: Math.max(insets.bottom, 8), flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <DesignSurface variant="navigation" containerStyle={{ flex: 1 }} style={{ minHeight: controlSize.navigation, padding: 6, paddingHorizontal: width < 324 ? 4 : 6 }}>
+          <View accessibilityRole="tablist" onLayout={(event) => setTabWidth(event.nativeEvent.layout.width / tabs.length)} style={{ flexDirection: 'row' }}>
+            {selectedIndex >= 0 && tabWidth > 0 ? <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, bottom: 0, left: 0, width: tabWidth }, indicatorStyle]}>
+              <SelectedTabBackground />
+            </Animated.View> : null}
+            {tabs.map((tab) => {
+              const selected = current === tab.name;
+              return (
+                <Pressable key={tab.name} accessibilityRole="tab" accessibilityLabel={tab.label} accessibilityState={{ selected }} onPress={() => onSelectTab(tab.name)} style={{ flex: 1, minHeight: controlSize.minimumTarget, alignItems: 'center', justifyContent: 'center', borderRadius: 28 }}>
+                  <View pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ alignItems: 'center', gap: 2 }}>
+                    <tab.Icon color={selected ? palette.brandPrimary : palette.textSecondary} size={20} />
+                    {showLabels ? <Text style={{ color: selected ? palette.brandPrimary : palette.textSecondary, fontFamily: selected ? fonts.semibold : fonts.medium, fontSize: 11, textAlign: 'center' }}>{tab.label}</Text> : null}
+                  </View>
+                </Pressable>
+              );
+            })}
+          </View>
         </DesignSurface>
-      </Animated.View>
-    </View>
+        <Animated.View style={buttonStyle}>
+          <DesignSurface variant="add" style={{ width: controlSize.addAction, height: controlSize.addAction }}>
+            <Pressable accessibilityRole="button" accessibilityLabel={recovering ? 'Check import status' : 'Add'} onPress={onAdd}
+              onPressIn={() => { pressed.value = withSpring(1, spring); }} onPressOut={() => { pressed.value = withSpring(0, spring); }}
+              style={{ flex: 1, borderRadius: radius.navigation, alignItems: 'center', justifyContent: 'center' }}>
+              <Animated.View style={iconStyle} pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><ActionIcon color={palette.onAdd} size={26} /></Animated.View>
+            </Pressable>
+          </DesignSurface>
+        </Animated.View>
+      </View>
+    </>
   );
 }

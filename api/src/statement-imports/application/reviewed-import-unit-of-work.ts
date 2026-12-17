@@ -32,6 +32,11 @@ export interface ReviewedImportContext extends StatementImportConfirmationContex
     spaceId: string,
     rules: PrivateConfirmationPayload['rememberedRules'],
   ): Promise<void>;
+  linkCoverage(
+    spaceId: string,
+    importId: string,
+    payload: PrivateConfirmationPayload,
+  ): Promise<void>;
   savepoint<T>(work: () => Promise<T>): Promise<T>;
 }
 export interface ReviewedImportUnitOfWork {

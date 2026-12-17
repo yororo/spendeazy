@@ -1,3 +1,4 @@
+import { SpendingMeter } from '@/components/review-charts';
 import { createContext, useContext, useRef, useState, type ElementRef, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { CalendarDays, CalendarRange, ChevronDown, ChevronRight, Info } from 'lucide-react-native';
@@ -94,10 +95,7 @@ function MonthRow({ month, onOpenExpenses }: { month: ReviewMonth; onOpenExpense
   const content = <>
     <View style={{ flex: 1, gap: space.rowGap }}>
       <BodyText>{label + ' · ' + formatPhp(month.actualAmount)}</BodyText>
-      {segments ? <View accessible={false} style={{ height: space.rowGap, flexDirection: 'row', overflow: 'hidden', backgroundColor: palette.meterTrack }}>
-        <View style={{ width: (segments.allocation + '%') as `${number}%`, backgroundColor: palette.spendingMeter }} />
-        <View style={{ width: (segments.excess + '%') as `${number}%`, backgroundColor: palette.meterExcess }} />
-      </View> : null}
+      {segments ? <SpendingMeter {...segments} /> : null}
       <Caption warning={!!month.monthlyBudgetAmount && compareMoney(month.actualAmount, month.monthlyBudgetAmount) > 0}>{active ? balance : 'No expenses'}</Caption>
     </View>
     {active ? <ChevronRight accessible={false} size={typeScale.body} color={palette.textSecondary} /> : null}
@@ -154,10 +152,7 @@ export function BudgetReview({ report, onOpenExpenses, onOpenBudgetCategory }: P
             <DetailAction label="Expenses" onPress={() => onOpenExpenses(check.expenseFilter)} />
             <DetailAction label="Budget" onPress={() => onOpenBudgetCategory(check.categoryId)} />
           </ReviewRow>
-          <View accessible={false} style={{ height: 4, flexDirection: 'row', borderRadius: 4, overflow: 'hidden', backgroundColor: palette.meterTrack }}>
-            <View style={{ width: `${segments.allocation}%`, backgroundColor: palette.spendingMeter }} />
-            <View style={{ width: `${segments.excess}%`, backgroundColor: palette.meterExcess }} />
-          </View>
+          <SpendingMeter {...segments} />
         </View>;
       })}
     </> : null}
@@ -195,10 +190,7 @@ export function CategoryReview({ report, onOpenExpenses, onOpenBudgetCategory, e
               {status ? <Caption warning={overruns > 0}>{status}</Caption> : null}
             </View>
           </DesignSurface>} status={status} over={overruns > 0}
-          meter={segments ? <View accessible={false} style={{ height: 4, borderRadius: 4, overflow: 'hidden', flexDirection: 'row', backgroundColor: palette.meterTrack }}>
-            <View style={{ width: (segments.allocation + '%') as `${number}%`, backgroundColor: palette.spendingMeter }} />
-            <View style={{ width: (segments.excess + '%') as `${number}%`, backgroundColor: palette.meterExcess }} />
-          </View> : null}
+          meter={segments ? <SpendingMeter {...segments} /> : null}
           mark={<CategoryIconMark iconKey={category.iconKey as SpaceCategory['iconKey']} colorKey={(category.colorKey ?? 'violet') as SpaceCategory['colorKey']} size={14} />}>
           {single ? null : <MonthList months={category.months} onOpenExpenses={onOpenExpenses} />}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

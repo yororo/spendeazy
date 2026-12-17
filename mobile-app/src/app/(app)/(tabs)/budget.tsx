@@ -1,32 +1,38 @@
-import { useCallback, useRef } from 'react';
-import { useFocusEffect, useRouter, type Href } from 'expo-router';
-import { SpaceStatus } from '@/components/space-status';
+import { useCallback, useRef, useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { ReviewHeader } from '@/components/review-header';
 import { useSpaces } from '@/application/spaces/provider';
-import { BudgetListView } from '@/features/categories/budget-list-view';
-import { useBudgetCategories } from '@/features/categories/use-budget-categories';
+import { BudgetPlanView, currentBudgetMonth } from '@/features/categories/scheduled-budget-view';
+import { useBudgetPlan } from '@/features/categories/use-budget-plan';
 
 export default function BudgetScreen() {
   const router = useRouter();
   const { active, loading, error, refresh } = useSpaces();
-  const categories = useBudgetCategories(active?.id ?? null);
-  const reloadCategories = categories.reload;
+  const [month, setMonth] = useState(currentBudgetMonth);
+  const { state, reload } = useBudgetPlan(active?.id ?? null, month);
   const focused = useRef(false);
   useFocusEffect(useCallback(() => {
-    if (focused.current) reloadCategories();
+    if (focused.current) reload();
     focused.current = true;
-  }, [reloadCategories]));
+  }, [reload]));
+  function open(at: string, categoryId?: string) {
+    if (active) router.push({ pathname: '/category-editor', params: { spaceId: active.id, month: at, ...(categoryId ? { categoryId } : {}) } });
+  }
+
   return (
-    <BudgetListView
+    <BudgetPlanView
       key={active?.id ?? 'no-space'}
-      categories={categories.categories}
-      loading={categories.loading || (loading && !error)}
-      refreshing={categories.refreshing}
-      error={categories.error ?? error}
-      canEdit={active?.status === 'active' && active.accessLevel === 'write'}
-      spaceStatus={<SpaceStatus />}
-      onRetry={active ? reloadCategories : () => void refresh()}
-      onCreate={() => active && router.push(`/category-editor?spaceId=${encodeURIComponent(active.id)}` as Href)}
-      onOpen={(categoryId) => active && router.push(`/category-editor?spaceId=${encodeURIComponent(active.id)}&categoryId=${encodeURIComponent(categoryId)}` as Href)}
+      rows={state.data}
+      month={month}
+      onMonth={setMonth}
+      loading={(active !== null && state.data === null && state.error === null) || (loading && !error)}
+      refreshing={state.data !== null && state.loading}
+      error={state.error ?? error}
+      spaceStatus={<ReviewHeader compact />}
+      onForecast={active ? () => router.push({ pathname: '/annual-report', params: { sourceSpaceId: active.id } }) : undefined}
+      onRetry={active ? reload : () => void refresh()}
+      onCreate={active?.status === 'active' && active.accessLevel === 'write' ? () => open(month) : undefined}
+      onOpen={(categoryId, at) => open(at, categoryId)}
     />
   );
 }

@@ -140,4 +140,61 @@ describe('canonical Expense OpenAPI contract', () => {
     expect(artifacts.yaml).toBe(yaml);
     expect(JSON.parse(json)).toEqual(load(yaml));
   });
+
+  it('publishes a Space-scoped annual report with nullable monthly comparisons', async () => {
+    const document = await createOpenApiDocument();
+    const path = '/api/v1/users/me/spaces/{spaceId}/reporting/annual';
+    expect(document.paths[path]?.get?.responses).toMatchObject({
+      '200': {
+        content: {
+          'application/json': {
+            schema: { $ref: '#/components/schemas/AnnualReportDto' },
+          },
+        },
+      },
+      '401': { $ref: '#/components/responses/UnauthenticatedError' },
+      '404': { $ref: '#/components/responses/NotFoundError' },
+    });
+    expect(document.components?.schemas?.AnnualReportMonthDto).toMatchObject({
+      properties: {
+        comparison: { nullable: true },
+        coverageStatus: {
+          enum: [
+            'complete',
+            'incomplete',
+            'unconfirmed',
+            'in_progress',
+            'future',
+          ],
+        },
+      },
+    });
+  });
+
+  it('publishes typed Monthly Review, investigation and habit contracts', async () => {
+    const document = await createOpenApiDocument();
+    const base = '/api/v1/users/me/spaces/{spaceId}/reporting/monthly-review';
+    const reads = [
+      ['/months', 'ReviewMonthOptionsDto'],
+      ['/{month}', 'MonthlyReviewDto'],
+      ['/{month}/categories/{categoryId}', 'ReviewInvestigationDto'],
+      ['/habits', 'SpendingHabitsDto'],
+    ];
+    for (const [path, schema] of reads) {
+      expect(document.paths[base + path]?.get?.responses).toMatchObject({
+        '200': {
+          content: {
+            'application/json': {
+              schema: { $ref: `#/components/schemas/${schema}` },
+            },
+          },
+        },
+        '401': { $ref: '#/components/responses/UnauthenticatedError' },
+        '404': { $ref: '#/components/responses/NotFoundError' },
+      });
+    }
+    expect(
+      document.paths[base + '/{month}/acknowledgement']?.put?.responses,
+    ).toHaveProperty('409');
+  });
 });

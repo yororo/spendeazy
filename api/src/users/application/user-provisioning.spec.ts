@@ -39,9 +39,7 @@ describe('UsersService provisioning', () => {
       email: 'ada@example.com',
       photoUrl: null,
     });
-    expect(defaultCategories.requestedSpaces).toEqual([
-      { spaceId: '10', actorUserId: undefined },
-    ]);
+    expect(defaultCategories.requestedSpaces).toEqual([]);
     expect(personalSpaces.requestedUserIds).toEqual(['2']);
   });
 
@@ -92,10 +90,10 @@ describe('UsersService provisioning', () => {
       user: updated,
     });
     expect(store.updatedInput).toBeUndefined();
-    expect(defaultCategories.requestedSpaces).toHaveLength(2);
+    expect(defaultCategories.requestedSpaces).toHaveLength(0);
   });
 
-  it('provisions new-user defaults through the newly created Personal Space', async () => {
+  it('leaves the new Personal Space unfunded', async () => {
     const defaultCategories = new DefaultCategoryProvisionerFake();
     const personalSpaces = new PersonalSpaceProvisionerFake('10');
     const service = new UsersService(
@@ -110,12 +108,10 @@ describe('UsersService provisioning', () => {
 
     await service.provisionUser('user_42');
 
-    expect(defaultCategories.requestedSpaces).toEqual([
-      { spaceId: '10', actorUserId: undefined },
-    ]);
+    expect(defaultCategories.requestedSpaces).toEqual([]);
   });
 
-  it('repairs missing Personal Space defaults when an existing User is provisioned', async () => {
+  it('does not add unfunded Categories on repeat provisioning', async () => {
     const current = userRecord();
     const defaultCategories = new DefaultCategoryProvisionerFake();
     const service = new UsersService(
@@ -130,9 +126,7 @@ describe('UsersService provisioning', () => {
 
     await service.provisionUser(current.clerkUserId);
 
-    expect(defaultCategories.requestedSpaces).toEqual([
-      { spaceId: '10', actorUserId: undefined },
-    ]);
+    expect(defaultCategories.requestedSpaces).toEqual([]);
   });
 
   it('does not link an unprovisioned Clerk subject to an email-owned User', async () => {

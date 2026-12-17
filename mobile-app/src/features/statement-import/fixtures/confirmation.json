@@ -9,6 +9,14 @@
     "historyFromDate": "2026-09-01",
     "historyToDate": "2026-09-30"
   },
+  "coverage": {
+    "accountId": null,
+    "nickname": "Fictional wallet",
+    "lastFour": null,
+    "startMonth": "2026-09",
+    "fromDate": null,
+    "toDate": null
+  },
   "evidence": {
     "parserVersion": "gcash/e-wallet/1",
     "extractionEngineVersion": "fictional-engine/1",

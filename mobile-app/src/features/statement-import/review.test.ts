@@ -1,16 +1,19 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createCategoriesApiClient, type SpaceCategory } from '../../api/categories-api-client.ts';
+import { listFinancialAccounts } from '../../api/financial-accounts-api-client.ts';
 import { createSession } from '../../application/session.ts';
 import type { ImportResult, ImportRow } from './import-model.ts';
 import type { ReviewCatalog, ReviewState } from './review-model.ts';
 import { initializeReview, reviewReducer as reduce } from './review-state.ts';
 import { editorDirty, normalizeReviewText, reviewCatalog, unmappedRows, validateReview, validPattern } from './review-rules.ts';
+import { defaultCoverageMonth, matchingAccounts, resolveImportCoverage } from './account-matching.ts';
 import { loadReviewCatalog } from './review-catalog-loader.ts';
 
+const accountChoice = { accountId: null, nickname: 'Fictional wallet', lastFour: '', startMonth: '2026-10' } as const;
 const now = new Date('2026-10-29T12:00:00Z');
 const category = (id: string, isActive = true): SpaceCategory => ({ id, name: id, isActive, revision: '1', iconKey: 'coffee', colorKey: 'cocoa' });
-const catalog = (rules: ReviewCatalog['rules'] = []): ReviewCatalog => ({ spaceId: 'personal', categories: [category('food'), category('travel'), category('retired', false)], rules, rulesRevision: '2' });
+const catalog = (rules: ReviewCatalog['rules'] = []): ReviewCatalog => ({ spaceId: 'personal', accounts: [], categories: [category('food'), category('travel'), category('retired', false)], rules, rulesRevision: '2' });
 const rule = (id: string, categoryId: string, pattern: string, matchType: 'exact' | 'contains' = 'exact') => ({ id, categoryId, pattern, matchType });
 function fixture(): ImportResult {
   const row = (id: string, amount: bigint, classification: ImportRow['classification']): ImportRow => ({
@@ -29,7 +32,7 @@ function fixture(): ImportResult {
   };
 }
 function ready(data = catalog()): ReviewState {
-  const state = initializeReview(fixture());
+  const state = reduce(initializeReview(fixture()), { type: 'accountChosen', choice: accountChoice });
   const request = { owner: state.original.owner, draftId: 'draft', generation: 1, id: 'request' };
   return reduce(reduce(state, { type: 'catalogRequested', request }), { type: 'catalogSucceeded', request, catalog: data });
 }
@@ -155,6 +158,21 @@ test('refresh retains manual mappings, exposes inactive assignments and blocks w
   assert.equal(state.rows['1'].values.categoryId, 'travel');
 });
 
+test('returning with a new Category makes it assignable and retains the open Transaction draft', () => {
+  let state = edit(ready(), { description: 'Edited cafe purchase' });
+  const editor = state.editor;
+  const request = { owner: state.original.owner, draftId: 'draft', generation: 1, id: 'after-category-setup' };
+  state = reduce(state, { type: 'catalogRequested', request });
+  const previous = catalog();
+  state = reduce(state, { type: 'catalogSucceeded', request,
+    catalog: { ...previous, categories: [...previous.categories, category('dining')] } });
+  assert.deepEqual(state.editor, editor);
+  assert.deepEqual(state.accountChoice, accountChoice);
+  state = save(edit(state, { categoryId: 'dining' }));
+  assert.equal(state.rows['0'].values.categoryId, 'dining');
+  assert.equal(state.rows['0'].values.description, 'Edited cafe purchase');
+});
+
 test('Continue validates included rows outside filters and pending buffers while allowing blank descriptions', () => {
   let state = ready(catalog([rule('1', 'food', 'cafe luna')]));
   state = reduce(state, { type: 'filterChanged', filter: 'excluded' });
@@ -233,15 +251,17 @@ function owned() {
   store.deliver(operation, { type: 'interpreted', result: fixture() }); store.initializeReview(store.captureReview()!);
   return { session, store };
 }
-test('catalog adapter uses only two fixed-Space GETs; local edits, staging, Continue and Back make no writes', async t => {
+test('catalog adapter uses only fixed-Space GETs; local edits, staging, Continue and Back make no writes', async t => {
   const { store, session } = owned();
   const calls: { url: string; method: string }[] = [];
   t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
     calls.push({ url, method: init.method! });
-    return Response.json(url.endsWith('/category-rules') ? { revision: '2', rules: [] } : catalog().categories);
+    return Response.json(url.endsWith('/category-rules') ? { revision: '2', rules: [] } : url.endsWith('/financial-accounts') ? { accounts: [] } : catalog().categories);
   });
-  const client = createCategoriesApiClient({ baseUrl: 'https://example.invalid', getAccessToken: async () => 'fictional' });
+  const options = { baseUrl: 'https://example.invalid', getAccessToken: async () => 'fictional' };
+  const client = { ...createCategoriesApiClient(options), listFinancialAccounts: (spaceId: string) => listFinancialAccounts(options, spaceId) };
   await loadReviewCatalog(store, client, 'read');
+  store.updateReview(store.captureReview()!, { type: 'accountChosen', choice: accountChoice });
   let state = store.snapshot(); assert.ok(state.phase === 'review');
   store.updateReview(store.captureReview()!, { type: 'editorChanged', editor: { ...state.review.editor!, values: { ...state.review.editor!.values, categoryId: 'food' }, remember: true } });
   store.updateReview(store.captureReview()!, { type: 'saved', now, localId: 'local' });
@@ -254,19 +274,19 @@ test('catalog adapter uses only two fixed-Space GETs; local edits, staging, Cont
   for (const event of [{ type: 'continued', now }, { type: 'excluded', sourceRowId: '0' }, { type: 'restored', sourceRowId: '0' }, { type: 'saved', now, localId: 'blocked' }] as const) {
     assert.equal(store.updateReview(store.captureReview()!, event), false);
   }
-  assert.equal(calls.length, 2);
+  assert.equal(calls.length, 3);
   assert.ok(calls.every(call => call.method === 'GET' && call.url.includes('/spaces/personal/')));
 });
 
-test('catalog requires both reads, rejects malformed links, ignores replaced generations and recovers after failure', async () => {
+test('catalog requires all reads, rejects malformed links, ignores replaced generations and recovers after failure', async () => {
   const { store, session } = owned();
   let finish!: (value: SpaceCategory[]) => void;
-  const old = loadReviewCatalog(store, { listCategories: () => new Promise(resolve => { finish = resolve; }), getCategoryRules: async () => ({ revision: '2', rules: [] }) }, 'old');
+  const old = loadReviewCatalog(store, { listFinancialAccounts: async () => [], listCategories: () => new Promise(resolve => { finish = resolve; }), getCategoryRules: async () => ({ revision: '2', rules: [] }) }, 'old');
   session.observeIdentity('ada', 'replacement');
-  await loadReviewCatalog(store, { listCategories: async () => catalog().categories.slice(), getCategoryRules: async () => ({ revision: '2', rules: [{ pattern: 'x', matchType: 'exact' }] }) }, 'broken');
+  await loadReviewCatalog(store, { listFinancialAccounts: async () => [], listCategories: async () => catalog().categories.slice(), getCategoryRules: async () => ({ revision: '2', rules: [{ pattern: 'x', matchType: 'exact' }] }) }, 'broken');
   let state = store.snapshot(); assert.ok(state.phase === 'review'); assert.equal(state.review.catalog.status, 'failed');
   assert.throws(() => reviewCatalog('personal', [], { revision: '0', rules: [{ id: '1', pattern: 'x', matchType: 'exact' }] }));
-  await loadReviewCatalog(store, { listCategories: async () => catalog().categories.slice(), getCategoryRules: async () => ({ revision: '2', rules: [] }) }, 'retry');
+  await loadReviewCatalog(store, { listFinancialAccounts: async () => [], listCategories: async () => catalog().categories.slice(), getCategoryRules: async () => ({ revision: '2', rules: [] }) }, 'retry');
   finish(catalog().categories.slice()); await old;
   state = store.snapshot(); assert.ok(state.phase === 'review'); assert.equal(state.review.catalog.status, 'ready');
   assert.ok(state.review.editor);
@@ -279,7 +299,7 @@ test('mixed ledger keeps PHP 1300 spending, locked exclusions and duplicate sour
     parserVersion: 'fixture/1', extractionEngineVersion: 'fixture/1', controls: [{ key: 'debits', kind: 'total-debits', originalValue: '1300.00', amountMinor: 130000n }],
     reconciliation: { comparisons: [], outcome: 'mismatch', differenceMinor: 100000n } };
   const before = structuredClone(evidence);
-  let state = initializeReview(evidence);
+  let state = reduce(initializeReview(evidence), { type: 'accountChosen', choice: accountChoice });
   const request = { owner: evidence.owner, draftId: evidence.draftId, generation: 1, id: 'mixed' };
   state = reduce(reduce(state, { type: 'catalogRequested', request }), { type: 'catalogSucceeded', request, catalog: catalog() });
   state = reduce(state, { type: 'excluded', sourceRowId: 'duplicate' });
@@ -319,4 +339,37 @@ test('opening the current queue transaction edits it without retaining a stale d
   assert.equal(state.inspectedSourceRowId, null);
   assert.notEqual(state.editor?.sourceRowId, editor!.sourceRowId);
   assert.equal(state.rows[editor!.sourceRowId].values.description, 'Pending correction');
+});
+
+test('same-format cards require an explicit choice and it survives same-User recovery', async () => {
+  const { store, session } = owned();
+  const card: ImportResult['account'] = { provider: 'eastwest', format: 'visa', statementType: 'credit-card' };
+  const source: ImportResult = { ...fixture(), account: card,
+    dates: { statementDate: '2026-10-28', historyPeriod: { from: '2026-09-29', to: '2026-10-28' } } };
+  const first = { id: '1', provider: 'eastwest', statementType: 'credit_card', accountFormat: 'visa', nickname: null, lastFour: '1234', startMonth: '2026-09', endMonth: null } as const;
+  const second = { ...first, id: '2', lastFour: '5678' };
+  const accounts = [first, second, { ...first, id: '3', accountFormat: 'amex' }];
+  assert.deepEqual(matchingAccounts(source, accounts), [first, second]);
+  assert.equal(defaultCoverageMonth(source), '2026-09');
+  assert.equal(resolveImportCoverage(source, accounts, null, now), null);
+  assert.equal(resolveImportCoverage(source, accounts, { accountId: '3' }, now), null);
+  assert.deepEqual(resolveImportCoverage(source, accounts, { accountId: '2' }, now), {
+    accountId: '2', nickname: null, lastFour: null, startMonth: null, fromDate: '2026-09-29', toDate: '2026-10-28',
+  });
+  assert.equal(resolveImportCoverage({ ...source, dates: { ...source.dates, historyPeriod: null } }, accounts,
+    { accountId: '2' }, now)?.fromDate, null);
+  assert.equal(resolveImportCoverage(source, accounts,
+    { accountId: null, nickname: '', lastFour: '12345', startMonth: '2026-09' }, now), null);
+  assert.equal(resolveImportCoverage(source, accounts,
+    { accountId: null, nickname: 'New card', lastFour: '', startMonth: '2026-11' }, now), null);
+
+  const state = ready(catalog([rule('1', 'food', 'cafe luna')]));
+  assert.equal(validateReview({ ...state, accountChoice: null }, now).handoff, null);
+  const oldScope = store.captureReview()!;
+  store.updateReview(oldScope, { type: 'accountChosen', choice: accountChoice });
+  session.observeIdentity('ada', 'new-session');
+  assert.equal(store.updateReview(oldScope, { type: 'accountChosen', choice: null }), false);
+  const recovered = store.snapshot();
+  assert.equal(recovered.phase, 'review');
+  if (recovered.phase === 'review') assert.deepEqual(recovered.review.accountChoice, accountChoice);
 });

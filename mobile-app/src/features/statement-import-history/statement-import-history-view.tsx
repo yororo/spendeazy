@@ -16,6 +16,7 @@ import { ChoiceSheet } from "@/components/choice-sheet";
 import { TextField } from "@/components/text-field";
 import { DesignSurface } from "@/components/design-surface";
 import { Screen, StackGap, SupportingText } from "@/components/screen";
+import { radius, space, typeScale } from "@/constants/theme";
 import { useAppTheme } from "@/navigation/app-theme";
 import type { useStatementImportHistory } from "./use-statement-import-history";
 import { ALL_DATES } from "./history-workflow";
@@ -127,7 +128,7 @@ export function StatementImportHistoryView({
                 style={{
                   color: palette.stateNegative,
                   fontFamily: fonts.regular,
-                  fontSize: 16,
+                  fontSize: typeScale.body,
                 }}
               >
                 {error}
@@ -220,7 +221,7 @@ export function ImportHistoryItem({
         flexDirection: "row",
         alignItems: "center",
         gap: 12,
-        paddingVertical: 18,
+        paddingVertical: space.cardGap,
         borderBottomWidth: 1,
         borderColor: palette.divider,
       }}
@@ -232,7 +233,7 @@ export function ImportHistoryItem({
         style={{
           width: 44,
           height: 48,
-          borderRadius: 14,
+          borderRadius: radius.control,
           backgroundColor: palette.selectedSpace,
           alignItems: "center",
           justifyContent: "center",
@@ -245,7 +246,7 @@ export function ImportHistoryItem({
           style={{
             color: palette.textPrimary,
             fontFamily: fonts.medium,
-            fontSize: 15,
+            fontSize: typeScale.body,
           }}
         >
           {provider}
@@ -254,13 +255,13 @@ export function ImportHistoryItem({
           style={{
             color: palette.textSecondary,
             fontFamily: fonts.regular,
-            fontSize: 12,
+            fontSize: typeScale.metadata,
           }}
         >{statementPeriod}</Text>
-        <Text style={{ color: palette.textSecondary, fontFamily: fonts.regular, fontSize: 12 }}>{`Imported ${imported}`}</Text>
+        <Text style={{ color: palette.textSecondary, fontFamily: fonts.regular, fontSize: typeScale.metadata }}>{`Imported ${imported}`}</Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <PersonAvatar name={importer} photoUrl={photoUrl} />
-          <Text style={{ flex: 1, color: palette.textSecondary, fontFamily: fonts.regular, fontSize: 12 }}>{importer}</Text>
+          <Text style={{ flex: 1, color: palette.textSecondary, fontFamily: fonts.regular, fontSize: typeScale.metadata }}>{importer}</Text>
         </View>
       </View>
       <CircleCheck accessible={false} size={18} color={palette.brandPrimary} />

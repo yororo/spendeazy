@@ -13,12 +13,12 @@ import { BrowseDateField } from "@/components/native-date-field";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { SpaceCategory } from "@/api/categories-api-client";
 import type { ListedExpense } from "@/api/expense-response";
-import { ArrowDown, ArrowUp, CalendarRange, Search, Shapes, Check, X, ChevronLeft, Ellipsis } from "lucide-react-native";
+import { ArrowDown, ArrowUp, CalendarRange, Search, Shapes, Check, X, Ellipsis } from "lucide-react-native";
 import { CompactAction, SecondaryButton } from "@/components/buttons";
 import { CategoryIconMark } from "@/components/category-mark";
 import { Popover } from '@/components/popover';
 import { ChoiceSheet } from "@/components/choice-sheet";
-import { CanvasBackground } from "@/components/design-surface";
+import { CanvasBackground, DesignSurface } from "@/components/design-surface";
 import { MoneyAmount } from "@/components/money-amount";
 import { ScreenHeader } from "@/components/screen-header";
 import { BodyText, StackGap, SupportingText } from "@/components/screen";
@@ -126,7 +126,7 @@ export function ExpenseBrowse({
             style={{
               color: palette.textPrimary,
               fontFamily: fonts.medium,
-              fontSize: 14,
+              fontSize: typeScale.body,
             }}
           >
             {item.description || 'Expense'}
@@ -186,22 +186,23 @@ export function ExpenseBrowse({
           ListHeaderComponentStyle={{ paddingBottom: space.cardGap }}
           ListHeaderComponent={
             <StackGap>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.fieldLabelGap }}>
-                {onBackToHome || (deletedOnly && onOpenOtherList) ? <CompactAction variant="icon" label="Back" icon={<ChevronLeft size={22} color={palette.textPrimary} />} onPress={onBackToHome ?? onOpenOtherList!} /> : null}
-                <View style={{ flex: 1 }}><ScreenHeader title={deletedOnly ? "Deleted Expenses" : "Expenses"} accessory={spaceStatus} /></View>
-              </View>
+              <ScreenHeader
+                title={deletedOnly ? 'Deleted Expenses' : 'Expenses'}
+                accessory={spaceStatus}
+                onBack={onBackToHome ?? (deletedOnly ? onOpenOtherList : undefined)}
+              />
               {scopeLabel ? <SupportingText>{scopeLabel}</SupportingText> : null}
               {loaded && issues.length === 0 ? (
-                <View style={browseList.summary}>
+                <DesignSurface style={browseList.summary}>
                   <View style={browseList.summaryLabel}>
                     <Text style={metadataStyle}>{deletedOnly ? 'Deleted total' : 'Total spent'}</Text>
                   </View>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
-                    <Text accessible={false} style={{ color: palette.textPrimary, fontFamily: fonts.semibold, fontSize: 42, letterSpacing: -2 }}>₱</Text>
+                    <Text accessible={false} style={{ color: palette.textPrimary, fontFamily: fonts.semibold, fontSize: typeScale.budgetTotal, letterSpacing: -2 }}>₱</Text>
                     <MoneyAmount amount={loaded.totalAmount} variant="total" />
                   </View>
                   <Text style={metadataStyle}>{expenseCountLabel(loaded.totalCount)}</Text>
-                </View>
+                </DesignSurface>
               ) : null}
               {selection ? <View style={{ gap: space.fieldLabelGap }}>
                 <DescriptionSearch key={selection.spaceId} selection={selection} onChange={onChange} />

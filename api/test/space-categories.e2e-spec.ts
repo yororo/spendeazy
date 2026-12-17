@@ -14,11 +14,7 @@ import { ProvisionedUserGuard } from '../src/authentication/provisioned-user.gua
 import { APP_CONFIG, type AppConfig } from '../src/config/app-config';
 import { StaleEditError } from '../src/errors/application-error';
 import { SpaceAccessService } from '../src/spaces/application/space-access.service';
-import { BudgetsService } from '../src/categories/application/budgets.service';
-import type {
-  BudgetRecord,
-  UpdateBudget,
-} from '../src/categories/application/budget-store';
+
 import { CategoriesService } from '../src/categories/application/categories.service';
 import { CategoryConfigurationsService } from '../src/categories/application/category-configurations.service';
 import type {
@@ -31,17 +27,13 @@ import { USER_STORE } from '../src/users/application/user-store';
 
 const CATEGORY_VERSION = '2026-09-20T00:00:00.000Z';
 const CATEGORY_NEXT_VERSION = '2026-09-20T00:01:00.000Z';
-const BUDGET_VERSION = '2026-09-20T00:00:00.000Z';
-const BUDGET_NEXT_VERSION = '2026-09-20T00:01:00.000Z';
-const BUDGET_CREATED_VERSION = '2026-09-20T00:02:00.000Z';
 
 describe('Authenticated Space Category and Budget concurrency', () => {
   let application: INestApplication;
   let verifier: FakeClerkTokenVerifier;
   let currentCategory: CategoryRecord;
   let categoryVersion: string;
-  let currentBudget: BudgetRecord | null;
-  let budgetVersion: string;
+  let consumed: boolean;
 
   const categoriesService = {
     updateCategoryInSpace: jest.fn(
@@ -70,47 +62,11 @@ describe('Authenticated Space Category and Budget concurrency', () => {
     ),
   };
 
-  const budgetsService = {
-    putBudgetInSpace: jest.fn(
-      (
-        _spaceId: string,
-        categoryId: string,
-        input: UpdateBudget,
-      ): Promise<{ budget: BudgetRecord; created: boolean }> => {
-        if (currentBudget !== null) {
-          if (input.expectedUpdatedAt !== budgetVersion) {
-            return Promise.reject(new StaleEditError());
-          }
-
-          budgetVersion = BUDGET_NEXT_VERSION;
-          const replacedBudget = budgetRecord(
-            categoryId,
-            input.amount,
-            input.period,
-            budgetVersion,
-          );
-          currentBudget = replacedBudget;
-          return Promise.resolve({ budget: replacedBudget, created: false });
-        }
-
-        if (input.expectedUpdatedAt !== undefined) {
-          return Promise.reject(new StaleEditError());
-        }
-
-        budgetVersion = BUDGET_CREATED_VERSION;
-        const createdBudget = budgetRecord(
-          categoryId,
-          input.amount,
-          input.period,
-          budgetVersion,
-        );
-        currentBudget = createdBudget;
-        return Promise.resolve({ budget: createdBudget, created: true });
-      },
-    ),
-    deleteBudgetInSpace: jest.fn().mockResolvedValue(undefined),
-  };
-
+  const reviseBudget = jest.fn(() => {
+    if (consumed) return Promise.reject(new StaleEditError());
+    consumed = true;
+    return Promise.resolve({});
+  });
   const spaceAccessService = {
     requireWriteAccess: jest.fn().mockResolvedValue({ id: '10' }),
     requireReadAccess: jest.fn().mockResolvedValue({ id: '10' }),
@@ -131,8 +87,7 @@ describe('Authenticated Space Category and Budget concurrency', () => {
         },
         { provide: SpaceAccessService, useValue: spaceAccessService },
         { provide: CategoriesService, useValue: categoriesService },
-        { provide: CategoryConfigurationsService, useValue: {} },
-        { provide: BudgetsService, useValue: budgetsService },
+        { provide: CategoryConfigurationsService, useValue: { reviseBudget } },
         ClerkAuthenticationGuard,
         ProvisionedUserGuard,
       ],
@@ -147,8 +102,7 @@ describe('Authenticated Space Category and Budget concurrency', () => {
     jest.clearAllMocks();
     currentCategory = categoryRecord(CATEGORY_VERSION);
     categoryVersion = CATEGORY_VERSION;
-    currentBudget = budgetRecord('42', '125.00', 'monthly', BUDGET_VERSION);
-    budgetVersion = BUDGET_VERSION;
+    consumed = false;
     spaceAccessService.requireWriteAccess.mockResolvedValue({ id: '10' });
     spaceAccessService.requireReadAccess.mockResolvedValue({ id: '10' });
   });
@@ -212,79 +166,32 @@ describe('Authenticated Space Category and Budget concurrency', () => {
     );
   });
 
-  it('makes concurrent Budget replacement and creation deterministic', async () => {
+  it('rejects legacy writes and accepts a preview token only once', async () => {
     const server = application.getHttpServer() as Server;
-    const replacements = await Promise.all([
-      putBudgetRequest(server, {
-        amount: '200.00',
-        period: 'monthly',
-        updatedAt: BUDGET_VERSION,
-      }),
-      putBudgetRequest(server, {
-        amount: '225.00',
-        period: 'monthly',
-        updatedAt: BUDGET_VERSION,
-      }),
+    const change = {
+      action: 'adjust',
+      originalMonth: '2026-01',
+      amount: '100.00',
+      token: 'a'.repeat(64),
+      confirmCombined: false,
+    };
+    for (const invalid of [
+      { ...change, token: 'bad' },
+      { ...change, amount: '0.00' },
+      { amount: '300.00', period: 'monthly' },
+    ])
+      await putBudgetRequest(server, invalid).expect(400);
+    expect(reviseBudget).not.toHaveBeenCalled();
+    const results = await Promise.all([
+      putBudgetRequest(server, change),
+      putBudgetRequest(server, change),
     ]);
-
-    expect(replacements.map((response) => response.status).sort()).toEqual([
-      200, 409,
-    ]);
-
-    const malformedBudgetVersionResponse = await putBudgetRequest(server, {
-      amount: '250.00',
-      period: 'monthly',
-      updatedAt: 42 as unknown as string,
-    });
-    expect(malformedBudgetVersionResponse.status).toBe(400);
-    const malformedBudgetVersionError = errorBody(
-      malformedBudgetVersionResponse,
-    ).error;
-    expect(malformedBudgetVersionError.code).toBe('VALIDATION_FAILED');
-    expect(
-      malformedBudgetVersionError.details.some(
-        (detail) =>
-          detail.field === '/updatedAt' &&
-          detail.message.includes('Reload and review'),
-      ),
-    ).toBe(true);
-
-    currentBudget = null;
-    const creations = await Promise.all([
-      putBudgetRequest(server, { amount: '300.00', period: 'monthly' }),
-      putBudgetRequest(server, { amount: '325.00', period: 'monthly' }),
-    ]);
-
-    expect(creations.map((response) => response.status).sort()).toEqual([
-      201, 409,
-    ]);
-
-    const missingIfMatchResponse = await request(server)
+    expect(results.map((r) => r.status).sort()).toEqual([200, 409]);
+    await request(server)
       .delete('/api/v1/users/me/spaces/10/categories/42/budget')
       .set('Authorization', 'Bearer token-a')
-      .set('Accept', 'application/json');
-
-    expect(missingIfMatchResponse.status).toBe(400);
-    expect(budgetsService.deleteBudgetInSpace).not.toHaveBeenCalled();
-
-    const malformedIfMatchResponse = await request(server)
-      .delete('/api/v1/users/me/spaces/10/categories/42/budget')
-      .set('Authorization', 'Bearer token-a')
-      .set('Accept', 'application/json')
-      .set('If-Match', 'not-a-timestamp');
-
-    expect(malformedIfMatchResponse.status).toBe(400);
-    const malformedIfMatchError = errorBody(malformedIfMatchResponse).error;
-    expect(malformedIfMatchError.code).toBe('VALIDATION_FAILED');
-    expect(malformedIfMatchError.details).toEqual([
-      {
-        field: '/headers/if-match',
-        code: 'invalid_format',
-        message:
-          'Budget version must be a valid timestamp. Reload and review your edits before saving.',
-      },
-    ]);
-    expect(budgetsService.deleteBudgetInSpace).not.toHaveBeenCalled();
+      .expect(404);
+    expect(reviseBudget).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -296,10 +203,7 @@ function updateCategoryRequest(server: Server, name: string) {
     .send({ name, updatedAt: CATEGORY_VERSION });
 }
 
-function putBudgetRequest(
-  server: Server,
-  body: { amount: string; period: 'monthly' | 'yearly'; updatedAt?: string },
-) {
+function putBudgetRequest(server: Server, body: object) {
   return request(server)
     .put('/api/v1/users/me/spaces/10/categories/42/budget')
     .set('Authorization', 'Bearer token-a')
@@ -351,23 +255,6 @@ function categoryRecord(updatedAt: string): CategoryRecord {
     description: 'A place to live',
     color: 'plum',
     isActive: true,
-    createdAt: date,
-    updatedAt: new Date(updatedAt),
-  };
-}
-
-function budgetRecord(
-  categoryId: string,
-  amount: string,
-  period: 'monthly' | 'yearly',
-  updatedAt: string,
-): BudgetRecord {
-  const date = new Date('2026-09-01T00:00:00.000Z');
-  return {
-    id: '7',
-    categoryId,
-    amount,
-    period,
     createdAt: date,
     updatedAt: new Date(updatedAt),
   };

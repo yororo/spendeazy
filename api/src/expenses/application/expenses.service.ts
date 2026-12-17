@@ -539,6 +539,9 @@ function normalizeUpdate(input: UpdateManualExpense): UpdateManualExpense {
     ...(input.amount !== undefined
       ? { amount: normalizeAmount(input.amount) }
       : {}),
+    ...(input.exceptional !== undefined
+      ? { exceptional: input.exceptional }
+      : {}),
     expectedRevision: input.expectedRevision,
   };
 }
@@ -550,7 +553,7 @@ function normalizeDescription(description: string): string {
 function isNoOp(
   currentExpense: Pick<
     ExpenseRecord,
-    'categoryId' | 'expenseDate' | 'description' | 'amount'
+    'categoryId' | 'expenseDate' | 'description' | 'amount' | 'exceptional'
   >,
   changes: UpdateManualExpense,
 ): boolean {
@@ -561,7 +564,10 @@ function isNoOp(
       changes.expenseDate === currentExpense.expenseDate) &&
     (changes.description === undefined ||
       changes.description === currentExpense.description) &&
-    (changes.amount === undefined || changes.amount === currentExpense.amount)
+    (changes.amount === undefined ||
+      changes.amount === currentExpense.amount) &&
+    (changes.exceptional === undefined ||
+      changes.exceptional === (currentExpense.exceptional ?? false))
   );
 }
 

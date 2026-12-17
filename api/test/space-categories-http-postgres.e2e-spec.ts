@@ -3,7 +3,7 @@ import { NestFactory } from '@nestjs/core';
 import type { INestApplication } from '@nestjs/common';
 import type { Server } from 'node:http';
 import request from 'supertest';
-import { DataSource, In, type QueryRunner } from 'typeorm';
+import { DataSource, In } from 'typeorm';
 
 import {
   CLERK_PROFILE_SERVICE,
@@ -108,7 +108,147 @@ describeDatabase(
       if (application) await application.close();
     });
 
-    it('allows only one concurrent Category update, Budget replacement, and Budget creation', async () => {
+    it('requires funded schedules and confirms previews only once within the writable Space', async () => {
+      const owner = createIdentity('owner'),
+        other = createIdentity('outsider');
+      const userId = await provision(owner);
+      await personalSpaceId(owner);
+      await provision(other);
+      await personalSpaceId(other);
+      const space = await database
+        .getRepository(SpaceEntity)
+        .save({ kind: 'shared', status: 'active', personalOwnerUserId: null });
+      createdSpaceIds.push(space.id);
+      await database
+        .getRepository(SpaceMembershipEntity)
+        .save({ spaceId: space.id, userId, accessLevel: 'write' });
+      const path = '/api/v1/users/me/spaces/' + space.id + '/categories';
+      const budget = {
+        currency: 'PHP',
+        amount: '250.00',
+        effectiveMonth: '2026-01',
+        frequency: 'monthly',
+        months: [],
+      };
+      const create = (value: unknown) =>
+        http()
+          .post(path)
+          .set(...authorization(owner))
+          .send({
+            name: 'Bills',
+            iconKey: 'shapes',
+            colorKey: 'teal',
+            isActive: true,
+            budget: value,
+            rules: [],
+            expectedRevision: null,
+            expectedRulesRevision: '0',
+          });
+      for (const bad of [
+        null,
+        { ...budget, amount: '0.00' },
+        { ...budget, warningPercent: 100 },
+        { ...budget, nearLimitEnabled: null },
+        { ...budget, frequency: 'annual' },
+      ])
+        await create(bad).expect(400);
+      expect(
+        await database.manager.countBy(CategoryEntity, { spaceId: space.id }),
+      ).toBe(0);
+      const result = await create(budget).expect(201);
+      expect(result.body).toMatchObject({ budget });
+      const id = readId(
+        (result.body as CategoryConfigurationResponse).category,
+      );
+      const url = path + '/' + id + '/budget';
+      const change = {
+        action: 'move',
+        originalMonth: '2026-12',
+        targetMonth: '2027-01',
+      };
+      const preview = (actor: TestIdentity) =>
+        http()
+          .post(url + '/preview')
+          .set(...authorization(actor))
+          .send(change);
+      await preview(other).expect(404);
+      const response = await preview(owner).expect(200);
+      expect(response.body).toMatchObject({
+        requiresCombinedConfirmation: true,
+        affectedMonths: [
+          { month: '2026-12', after: { total: '0.00' } },
+          { month: '2027-01', after: { total: '500.00' } },
+        ],
+      });
+      const { token } = responseBody<{ token: string }>(response);
+      const confirm = (actor: TestIdentity, confirmCombined = true) =>
+        http()
+          .put(url)
+          .set(...authorization(actor))
+          .send({ ...change, token, confirmCombined });
+      await confirm(other).expect(404);
+      await confirm(owner, false).expect(400);
+      const attempts = await Promise.all([confirm(owner), confirm(owner)]);
+      expect(attempts.map((r) => r.status).sort()).toEqual([200, 409]);
+      const plan = (actor: TestIdentity, month: string) =>
+        http()
+          .get('/api/v1/users/me/spaces/' + space.id + '/budget-plan')
+          .query({ month })
+          .set(...authorization(actor));
+      await plan(other, '2027-01').expect(404);
+      await plan(owner, '2027-13').expect(400);
+      const source = await plan(owner, '2026-12').expect(200);
+      expect(
+        responseBody<{ category: { id: string } }[]>(source).find(
+          (row) => row.category.id === id,
+        ),
+      ).toMatchObject({
+        total: '0.00',
+        exceptions: [
+          {
+            originalMonth: '2026-12',
+            targetMonth: '2027-01',
+            amountOverride: null,
+            skipped: false,
+          },
+        ],
+        upcoming: { month: '2027-01', amount: '500.00' },
+      });
+      const destination = await plan(owner, '2027-01').expect(200);
+      expect(
+        responseBody<{ category: { id: string } }[]>(destination).find(
+          (row) => row.category.id === id,
+        ),
+      ).toMatchObject({
+        total: '500.00',
+        payments: [
+          {
+            originalMonth: '2027-01',
+            ordinaryAmount: '250.00',
+            amount: '250.00',
+          },
+          {
+            originalMonth: '2026-12',
+            ordinaryAmount: '250.00',
+            amount: '250.00',
+          },
+        ],
+      });
+      await database.manager.update(SpaceEntity, space.id, {
+        status: 'archived',
+      });
+      try {
+        await plan(owner, '2027-01').expect(200);
+        await preview(owner).expect(403);
+        await confirm(owner).expect(403);
+        await create(budget).expect(403);
+      } finally {
+        await database.manager.update(SpaceEntity, space.id, {
+          status: 'active',
+        });
+      }
+    });
+    it('allows only one concurrent Category update and recurring Budget revision', async () => {
       const identity = createIdentity('category-budget-concurrency');
       await provision(identity);
       const spaceId = await personalSpaceId(identity);
@@ -135,138 +275,42 @@ describeDatabase(
         [200, 409],
       );
 
-      const replacementCategoryId = await createCategory(
-        identity,
-        spaceId,
-        'Transport',
-      );
-      const createdBudget = await putBudget(
-        identity,
-        spaceId,
-        replacementCategoryId,
-        { amount: '250.00', period: 'monthly' },
-      );
-      expect(createdBudget.status).toBe(201);
-      const budget = await getBudget(identity, spaceId, replacementCategoryId);
-      const budgetBody = responseBody<BudgetResponse>(budget);
-      const replacements = await Promise.all([
-        putBudget(identity, spaceId, replacementCategoryId, {
-          amount: '300.00',
-          period: 'monthly',
-          updatedAt: budgetBody.updatedAt,
-        }),
-        putBudget(identity, spaceId, replacementCategoryId, {
+      const url =
+        '/api/v1/users/me/spaces/' +
+        spaceId +
+        '/categories/' +
+        categoryId +
+        '/budget';
+      const change = {
+        action: 'recurring',
+        budget: {
           amount: '325.00',
-          period: 'monthly',
-          updatedAt: budgetBody.updatedAt,
-        }),
-      ]);
-      expect(replacements.map((response) => response.status).sort()).toEqual([
-        200, 409,
-      ]);
-
-      const creationCategoryId = await createCategory(
-        identity,
-        spaceId,
-        'Household utilities',
-      );
-      const creations = await Promise.all([
-        putBudget(identity, spaceId, creationCategoryId, {
-          amount: '100.00',
-          period: 'monthly',
-        }),
-        putBudget(identity, spaceId, creationCategoryId, {
-          amount: '125.00',
-          period: 'monthly',
-        }),
-      ]);
-      expect(creations.map((response) => response.status).sort()).toEqual([
-        201, 409,
-      ]);
-
-      const deletionCategoryId = await createCategory(
-        identity,
-        spaceId,
-        'Insurance',
-      );
-      const deletionBudget = await putBudget(
-        identity,
-        spaceId,
-        deletionCategoryId,
-        { amount: '75.00', period: 'monthly' },
-      );
-      expect(deletionBudget.status).toBe(201);
-      const deletionBudgetBody = responseBody<BudgetResponse>(
-        await getBudget(identity, spaceId, deletionCategoryId),
-      );
-
-      const missingIfMatch = await deleteBudget(
-        identity,
-        spaceId,
-        deletionCategoryId,
-      );
-      expect(missingIfMatch.status).toBe(400);
-      const missingIfMatchError = errorBody(missingIfMatch).error;
-      expect(missingIfMatchError.code).toBe('VALIDATION_FAILED');
-      expect(missingIfMatchError.details).toEqual([
-        {
-          field: '/headers/if-match',
-          code: 'required',
-          message:
-            'A Budget version is required. Reload and review your edits before saving.',
+          warningPercent: 85,
+          nearLimitEnabled: false,
+          underuseEnabled: false,
+          currency: 'PHP',
+          frequency: 'annual',
+          months: [12],
+          effectiveMonth: '2026-01',
         },
-      ]);
-
-      const malformedIfMatch = await deleteBudget(
-        identity,
-        spaceId,
-        deletionCategoryId,
-        'not-a-timestamp',
-      );
-      expect(malformedIfMatch.status).toBe(400);
-      const malformedIfMatchError = errorBody(malformedIfMatch).error;
-      expect(malformedIfMatchError.code).toBe('VALIDATION_FAILED');
-      expect(malformedIfMatchError.details).toEqual([
-        {
-          field: '/headers/if-match',
-          code: 'invalid_format',
-          message:
-            'Budget version must be a valid timestamp. Reload and review your edits before saving.',
-        },
-      ]);
-
-      const gate = await installBudgetDeleteGate(database);
-      let firstDelete: Promise<{ status: number }> | undefined;
-      let secondDelete: Promise<{ status: number }> | undefined;
-      try {
-        firstDelete = deleteBudget(
-          identity,
-          spaceId,
-          deletionCategoryId,
-          deletionBudgetBody.updatedAt,
-        ).then((response) => response);
-        await waitForAdvisoryWaiters(database, gate.lockKey, 1);
-        // The second delete must block on the Space row while the first
-        // delete is still held, so it has already observed the current version.
-        secondDelete = deleteBudget(
-          identity,
-          spaceId,
-          deletionCategoryId,
-          deletionBudgetBody.updatedAt,
-        ).then((response) => response);
-        await waitForSpaceLockWaiter(database);
-        await releaseBudgetDeleteGate(gate);
-        const responses = await Promise.all([firstDelete, secondDelete]);
-        expect(responses.map((response) => response.status).sort()).toEqual([
-          204, 409,
-        ]);
-      } finally {
-        await releaseBudgetDeleteGate(gate);
-        await Promise.allSettled([firstDelete, secondDelete]);
-        await removeBudgetDeleteGate(database, gate);
-      }
-    }, 15000);
-
+      };
+      const preview = await http()
+        .post(url + '/preview')
+        .set(...authorization(identity))
+        .send(change)
+        .expect(200);
+      const { token } = responseBody<{ token: string }>(preview);
+      const confirm = () =>
+        http()
+          .put(url)
+          .set(...authorization(identity))
+          .send({ ...change, token, confirmCombined: false });
+      const attempts = await Promise.all([confirm(), confirm()]);
+      expect(attempts.map((r) => r.status).sort()).toEqual([200, 409]);
+      expect(
+        (await getCategoryConfiguration(identity, spaceId, categoryId)).budget,
+      ).toEqual(change.budget);
+    });
     it('saves a complete Category, Budget, and Rule draft atomically with scoped revisions', async () => {
       const identity = createIdentity('category-configuration');
       await provision(identity);
@@ -284,7 +328,13 @@ describeDatabase(
           iconKey: 'plane',
           colorKey: 'teal',
           isActive: true,
-          budget: { amount: '2400.00', currency: 'PHP', recurrence: 'yearly' },
+          budget: {
+            amount: '2400.00',
+            currency: 'PHP',
+            frequency: 'annual',
+            months: [12],
+            effectiveMonth: '2026-01',
+          },
           rules: [
             { pattern: 'AIRBNB * RESERVATION', matchType: 'exact' },
             { pattern: 'BOOKING.COM', matchType: 'contains' },
@@ -309,7 +359,9 @@ describeDatabase(
         budget: {
           amount: '2400.00',
           currency: 'PHP',
-          recurrence: 'yearly',
+          frequency: 'annual',
+          months: [12],
+          effectiveMonth: '2026-01',
         },
         rules: [
           { pattern: 'AIRBNB * RESERVATION', matchType: 'exact' },
@@ -395,7 +447,6 @@ describeDatabase(
         {
           ...configurationInput(created),
           name: 'Stale name',
-          budget: { amount: '50.00', currency: 'PHP', recurrence: 'monthly' },
         },
       );
       expect(staleCategory.status).toBe(409);
@@ -413,7 +464,7 @@ describeDatabase(
         {
           ...configurationInput(latest),
           name: 'Must roll back',
-          budget: { amount: '100.00', currency: 'PHP', recurrence: 'monthly' },
+
           rules: [{ pattern: ' coffee   shop ', matchType: 'contains' }],
         },
       );
@@ -431,7 +482,9 @@ describeDatabase(
         category: { name: 'Trip plan', revision: latest.category.revision },
         budget: {
           amount: '2400.00',
-          recurrence: 'yearly',
+          frequency: 'annual',
+          months: [12],
+          effectiveMonth: '2026-01',
         },
         rulesRevision: latest.rulesRevision,
       });
@@ -468,7 +521,13 @@ describeDatabase(
           iconKey: 'shapes',
           colorKey: 'coral',
           isActive: true,
-          budget: null,
+          budget: {
+            amount: '250.00',
+            currency: 'PHP',
+            frequency: 'monthly',
+            months: [],
+            effectiveMonth: '2026-01',
+          },
           rules: [],
           expectedRevision: null,
           expectedRulesRevision: inactive.rulesRevision,
@@ -485,7 +544,7 @@ describeDatabase(
         categoryId,
         {
           ...configurationInput(inactive),
-          budget: { amount: '300.00', currency: 'PHP', recurrence: 'monthly' },
+
           rules: [{ pattern: 'INACTIVE RULE', matchType: 'exact' }],
         },
       );
@@ -506,14 +565,7 @@ describeDatabase(
         categoryId,
         { ...configurationInput(maintainedBody), budget: null },
       );
-      expect(removedBudget.status).toBe(200);
-      const removedBudgetBody =
-        responseBody<CategoryConfigurationResponse>(removedBudget);
-      expect(removedBudgetBody).toMatchObject({
-        category: { id: categoryId, isActive: false },
-        budget: null,
-        rules: maintainedBody.rules,
-      });
+      expect(removedBudget.status).toBe(400);
       const retainedExpense = await http()
         .get(`/api/v1/users/me/spaces/${spaceId}/expenses/${expenseId}`)
         .set(...authorization(identity));
@@ -558,7 +610,13 @@ describeDatabase(
           iconKey: 'shapes',
           colorKey: 'teal',
           isActive: true,
-          budget: null,
+          budget: {
+            amount: '250.00',
+            currency: 'PHP',
+            frequency: 'monthly',
+            months: [],
+            effectiveMonth: '2026-01',
+          },
           rules: [],
           expectedRevision: null,
           expectedRulesRevision: rulesRevision,
@@ -642,53 +700,6 @@ describeDatabase(
         .send({ name, updatedAt });
     }
 
-    function putBudget(
-      identity: TestIdentity,
-      spaceId: string,
-      categoryId: string,
-      body: {
-        amount: string;
-        period: 'monthly' | 'yearly';
-        updatedAt?: string;
-      },
-    ) {
-      return http()
-        .put(
-          `/api/v1/users/me/spaces/${spaceId}/categories/${categoryId}/budget`,
-        )
-        .set(...authorization(identity))
-        .send(body);
-    }
-
-    function deleteBudget(
-      identity: TestIdentity,
-      spaceId: string,
-      categoryId: string,
-      updatedAt?: string,
-    ) {
-      const test = http()
-        .delete(
-          `/api/v1/users/me/spaces/${spaceId}/categories/${categoryId}/budget`,
-        )
-        .set(...authorization(identity));
-      if (updatedAt !== undefined) test.set('If-Match', updatedAt);
-      return test;
-    }
-
-    async function getBudget(
-      identity: TestIdentity,
-      spaceId: string,
-      categoryId: string,
-    ) {
-      const response = await http()
-        .get(
-          `/api/v1/users/me/spaces/${spaceId}/categories/${categoryId}/budget`,
-        )
-        .set(...authorization(identity));
-      expect(response.status).toBe(200);
-      return response;
-    }
-
     function http() {
       return request(application.getHttpServer() as Server);
     }
@@ -733,7 +744,9 @@ interface CategoryConfigurationInput {
   readonly budget: {
     readonly amount: string;
     readonly currency: 'PHP';
-    readonly recurrence: 'monthly' | 'yearly';
+    readonly frequency: 'monthly' | 'annual' | 'selected';
+    readonly months: number[];
+    readonly effectiveMonth: string;
   } | null;
   readonly rules: readonly {
     readonly pattern: string;
@@ -755,7 +768,9 @@ interface CategoryConfigurationResponse {
   readonly budget: {
     readonly amount: string;
     readonly currency: 'PHP';
-    readonly recurrence: 'monthly' | 'yearly';
+    readonly frequency: 'monthly' | 'annual' | 'selected';
+    readonly months: number[];
+    readonly effectiveMonth: string;
   } | null;
   readonly rules: readonly {
     readonly id: string;
@@ -781,19 +796,6 @@ function configurationInput(
     expectedRevision: configuration.category.revision,
     expectedRulesRevision: configuration.rulesRevision,
   };
-}
-
-interface BudgetResponse {
-  readonly id: string;
-  readonly updatedAt: string;
-}
-
-interface BudgetDeleteGate {
-  readonly functionName: string;
-  readonly lockKey: number;
-  readonly queryRunner: QueryRunner;
-  readonly triggerName: string;
-  released: boolean;
 }
 
 class HttpTokenVerifier implements ClerkTokenVerifier {
@@ -875,116 +877,6 @@ function readId(value: unknown): string {
   }
 
   return (value as { id: string }).id;
-}
-
-async function installBudgetDeleteGate(
-  database: DataSource,
-): Promise<BudgetDeleteGate> {
-  const suffix = randomUUID().replaceAll('-', '');
-  const gate: BudgetDeleteGate = {
-    functionName: `space_category_budget_delete_gate_fn_${suffix}`,
-    lockKey: Number.parseInt(suffix.slice(0, 7), 16) + 1,
-    queryRunner: database.createQueryRunner(),
-    triggerName: `space_category_budget_delete_gate_${suffix}`,
-    released: false,
-  };
-
-  await gate.queryRunner.connect();
-  await gate.queryRunner.query('SELECT pg_advisory_lock($1::integer)', [
-    gate.lockKey,
-  ]);
-  await database.query(`
-    CREATE FUNCTION "${gate.functionName}"()
-    RETURNS trigger
-    LANGUAGE plpgsql
-    AS $function$
-    BEGIN
-      PERFORM pg_advisory_xact_lock(${gate.lockKey});
-      RETURN OLD;
-    END;
-    $function$;
-  `);
-  await database.query(`
-    CREATE TRIGGER "${gate.triggerName}"
-    BEFORE DELETE ON "budgets"
-    FOR EACH ROW
-    EXECUTE FUNCTION "${gate.functionName}"();
-  `);
-
-  return gate;
-}
-
-async function waitForAdvisoryWaiters(
-  database: DataSource,
-  lockKey: number,
-  expectedWaiters: number,
-): Promise<void> {
-  const deadline = Date.now() + 10_000;
-  while (Date.now() < deadline) {
-    const rows: { count: number | string }[] = await database.query(
-      `
-        SELECT COUNT(*)::int AS count
-        FROM pg_locks
-        WHERE locktype = 'advisory'
-          AND classid = 0
-          AND objid = $1::oid
-          AND objsubid = 1
-          AND granted = false
-      `,
-      [lockKey],
-    );
-    if (Number(rows[0]?.count) >= expectedWaiters) return;
-
-    await new Promise<void>((resolve) => setImmediate(resolve));
-  }
-
-  throw new Error(
-    `Advisory lock ${lockKey} did not receive ${expectedWaiters} waiters`,
-  );
-}
-
-async function waitForSpaceLockWaiter(database: DataSource): Promise<void> {
-  const deadline = Date.now() + 10_000;
-  while (Date.now() < deadline) {
-    const rows: { count: number | string }[] = await database.query(
-      `
-        SELECT COUNT(*)::int AS count
-        FROM pg_stat_activity
-        WHERE wait_event_type = 'Lock'
-          AND wait_event = 'transactionid'
-          AND query ILIKE '%spaces%'
-      `,
-    );
-    if (Number(rows[0]?.count) >= 1) return;
-
-    await new Promise<void>((resolve) => setImmediate(resolve));
-  }
-
-  throw new Error(
-    'The second Budget delete did not wait on the Space lock before the gate opened',
-  );
-}
-
-async function releaseBudgetDeleteGate(gate: BudgetDeleteGate): Promise<void> {
-  if (gate.released) return;
-
-  await gate.queryRunner.query('SELECT pg_advisory_unlock($1::integer)', [
-    gate.lockKey,
-  ]);
-  gate.released = true;
-}
-
-async function removeBudgetDeleteGate(
-  database: DataSource,
-  gate: BudgetDeleteGate,
-): Promise<void> {
-  if (!gate.queryRunner.isReleased) {
-    await gate.queryRunner.release();
-  }
-  await database.query(
-    `DROP TRIGGER IF EXISTS "${gate.triggerName}" ON "budgets"`,
-  );
-  await database.query(`DROP FUNCTION IF EXISTS "${gate.functionName}"()`);
 }
 
 function testConfig(url: string | undefined): AppConfig {

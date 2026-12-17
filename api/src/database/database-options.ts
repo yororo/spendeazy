@@ -1,3 +1,23 @@
+import { ExceptionalExpenses2060000000000 } from './migrations/2060000000000-exceptional-expenses';
+import {
+  SpendingHabitEntity,
+  SpendingHabitDismissalEntity,
+} from './entities/spending-habit.entity';
+import { SpendingHabits2050000000000 } from './migrations/2050000000000-spending-habits';
+import { MonthlyReviewAcknowledgementEntity } from './entities/monthly-review-acknowledgement.entity';
+import { MonthlyReviewAcknowledgements2040000000000 } from './migrations/2040000000000-monthly-review-acknowledgements';
+import {
+  FinancialAccountEntity,
+  AccountImportEntity,
+  CoverageConfirmationEntity,
+} from './entities/statement-coverage.entity';
+import { StatementCoverage2030000000000 } from './migrations/2030000000000-statement-coverage';
+import { BudgetWarnings2020000000000 } from './migrations/2020000000000-budget-warnings';
+import {
+  BudgetScheduleVersionEntity,
+  BudgetOccurrenceExceptionEntity,
+} from './entities/budget-schedule.entity';
+import { ScheduledBudgets2010000000000 } from './migrations/2010000000000-scheduled-budgets';
 import type { DataSourceOptions } from 'typeorm';
 import type { AppConfig } from '../config/app-config';
 import { requireDatabaseUrl } from '../config/database-url';
@@ -78,6 +98,12 @@ export const DATABASE_MIGRATIONS = [
   AddCategoryConfigurationRevisions1980000000000,
   AddImportConfirmationEvidence1990000000000,
   AddAccountDeletionPersistence2000000000000,
+  ScheduledBudgets2010000000000,
+  BudgetWarnings2020000000000,
+  StatementCoverage2030000000000,
+  MonthlyReviewAcknowledgements2040000000000,
+  SpendingHabits2050000000000,
+  ExceptionalExpenses2060000000000,
 ];
 
 export const DATABASE_ENTITIES = [
@@ -85,6 +111,14 @@ export const DATABASE_ENTITIES = [
   AccountDeletionOperationEntity,
   CategoryEntity,
   BudgetEntity,
+  FinancialAccountEntity,
+  AccountImportEntity,
+  CoverageConfirmationEntity,
+  MonthlyReviewAcknowledgementEntity,
+  SpendingHabitEntity,
+  SpendingHabitDismissalEntity,
+  BudgetScheduleVersionEntity,
+  BudgetOccurrenceExceptionEntity,
   StatementImportEntity,
   StatementImportRowEntity,
   StatementImportOperationEntity,

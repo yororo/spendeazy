@@ -81,7 +81,7 @@ export function HomeView({
       title="Home"
       refreshing={controller.refreshing}
       onRefresh={controller.refresh}
-      headerAccessory={spaceStatus}
+      header={spaceStatus}
     >
       <View
         style={{

@@ -154,7 +154,7 @@ function categoryConfigurationReducer(
   }
 }
 
-export function useCategoryConfiguration(spaceId: string | null, categoryId: string | null) {
+export function useCategoryConfiguration(spaceId: string | null, categoryId: string | null, effectiveMonth?: string) {
   const authorized = useAuthorizedClient();
   const { active } = useSpaces();
   const key = useMemo(
@@ -202,7 +202,7 @@ export function useCategoryConfiguration(spaceId: string | null, categoryId: str
           dispatch({
             type: 'load-succeeded',
             key,
-            draft: defaultCategoryConfigurationDraft(),
+            draft: defaultCategoryConfigurationDraft(new Date(), effectiveMonth),
             expectedRevision: null,
             expectedRulesRevision,
           });
@@ -213,7 +213,7 @@ export function useCategoryConfiguration(spaceId: string | null, categoryId: str
       }
     })();
     return () => { current = false; };
-  }, [authorized, categoryId, key, retryId, spaceId]);
+  }, [authorized, categoryId, effectiveMonth, key, retryId, spaceId]);
 
   function update(patch: Partial<CategoryConfigurationDraft>) {
     if (state.phase !== 'ready' || state.saving || state.conflict !== null || !state.draft) return;
@@ -232,7 +232,7 @@ export function useCategoryConfiguration(spaceId: string | null, categoryId: str
 
   async function save(): Promise<boolean> {
     if (!canSave || !spaceId || !state.draft || state.expectedRulesRevision === null) return false;
-    const prepared = prepareCategoryConfiguration(state.draft);
+    const prepared = prepareCategoryConfiguration(state.draft, categoryId === null);
     if (!prepared.ok) {
       const issues = Object.fromEntries(prepared.issues.map(({ field, message }) => [field, message]));
       dispatch({ type: 'validation-failed', key, issues });

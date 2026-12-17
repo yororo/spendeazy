@@ -1,6 +1,9 @@
 import type { SpaceCategory } from '../../api/categories-api-client.ts';
 import type { DecimalAmount, ImportOwner, ImportResult } from './import-model.ts';
 
+import type { FinancialAccount } from '../../api/financial-accounts-api-client.ts';
+import type { AccountChoice, ImportCoverage } from './account-matching.ts';
+
 export type ReviewScope = Readonly<{ owner: ImportOwner; draftId: string; generation: number }>;
 export type ReviewRequest = ReviewScope & Readonly<{ id: string }>;
 export type ReviewValues = Readonly<{
@@ -11,6 +14,7 @@ export type ReviewRule = Readonly<{
 }>;
 export type ReviewCatalog = Readonly<{
   spaceId: string; categories: readonly Readonly<SpaceCategory>[];
+  accounts: readonly FinancialAccount[];
   rules: readonly ReviewRule[]; rulesRevision: string;
 }>;
 export type ReviewAssignment =
@@ -32,12 +36,14 @@ export type StagedReviewRule = Readonly<{
 export type ReviewHandoff = Readonly<{
   owner: ImportOwner; draftId: string; reviewRevision: number; original: ImportResult;
   rows: readonly Readonly<ReviewRow & { amount: DecimalAmount | null }>[];
+  coverage: ImportCoverage;
   stagedRules: readonly StagedReviewRule[]; catalog: ReviewCatalog;
 }>;
 export type ReviewState = Readonly<{
   inspectedSourceRowId?: string | null;
   errors?: readonly string[];
   validationIssues?: readonly Readonly<{ sourceRowId: string | null; message: string }>[];
+  accountChoice: AccountChoice | null;
   original: ImportResult; revision: number; rows: Readonly<Record<string, ReviewRow>>;
   editor: ReviewEditor | null; pendingQueueEditor: ReviewEditor | null;
   queueSourceRowId: string | null; deferredSourceRowIds: readonly string[];

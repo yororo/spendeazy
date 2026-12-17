@@ -427,9 +427,9 @@ describe('Space Statement Import API routes', () => {
     'measures complete %s UTF-8 envelopes without omitting evidence or acknowledgments',
     (provider) => {
       const measuredBytes = {
-        bdo: [6264, 465651, 1400251],
-        eastwest: [6274, 465661, 1400261],
-        gcash: [6689, 507566, 1528166],
+        bdo: [6393, 465780, 1400380],
+        eastwest: [6403, 465790, 1400390],
+        gcash: [6818, 507695, 1528295],
       };
       const actualBytes: number[] = [];
       for (const blocks of [1, 100, 300]) {

@@ -13,7 +13,10 @@ import { TypeOrmCategorySummaryStore } from './infrastructure/typeorm-category-s
 import { TypeOrmCategoryConfigurationStore } from './infrastructure/typeorm-category-configuration-store';
 import { SpaceCategoriesController } from './presentation/space-categories.controller';
 import { SpaceCategoryConfigurationsController } from './presentation/space-category-configurations.controller';
-import { SpaceBudgetsController } from './presentation/space-budgets.controller';
+import {
+  SpaceBudgetsController,
+  SpaceBudgetPlanController,
+} from './presentation/space-budgets.controller';
 import { SpaceCategorySummariesController } from './presentation/space-category-summaries.controller';
 import { CategorySummariesService } from './application/category-summaries.service';
 import { CATEGORY_SUMMARY_STORE } from './application/category-summary-store';
@@ -27,6 +30,7 @@ const controllers = [
   SpaceCategoriesController,
   SpaceCategoryConfigurationsController,
   SpaceBudgetsController,
+  SpaceBudgetPlanController,
   SpaceCategorySummariesController,
 ];
 

@@ -72,7 +72,7 @@ new Function("require", "module", compiled.outputFiles[0].text)((name) => {
   if (name === "@/components/design-surface")
     return { CanvasBackground: "Canvas", DesignSurface: "Surface" };
   if (name === "@/constants/theme")
-    return { space: { cardGap: 14, screenHorizontal: 20 } };
+    return { space: { cardGap: 14, screenHorizontal: 20, fieldLabelGap: 8 }, typeScale: { sectionTitle: 18 } };
   if (name === "@/navigation/app-theme")
     return { useAppTheme: () => ({ palette: {}, fonts: {} }) };
   if (name === "@/application/spaces/active-space")

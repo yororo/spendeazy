@@ -1,3 +1,5 @@
+import type { ImportCoverage } from './account-matching.ts';
+
 /** Version 1 reviewed JSON. Text is restricted to individual row/control fields. */
 export interface ConfirmationPayload {
   statement: {
@@ -5,6 +7,7 @@ export interface ConfirmationPayload {
     accountFormat: 'amex' | 'visa' | 'wallet'; statementType: 'credit_card' | 'e_wallet';
     statementDate: string | null; historyFromDate: string | null; historyToDate: string | null;
   };
+  coverage: ImportCoverage;
   evidence: {
     parserVersion: string; extractionEngineVersion: string;
     transactions: EvidenceTransaction[];

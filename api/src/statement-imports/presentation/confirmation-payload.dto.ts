@@ -1,11 +1,13 @@
 import {
   ApiProperty,
+  ApiPropertyOptional,
   ApiSchema,
   type ApiPropertyOptions,
 } from '@nestjs/swagger';
 import {
   Validate,
   IsUUID,
+  ValidateIf,
   ValidatorConstraint,
   type ValidationArguments,
   type ValidatorConstraintInterface,
@@ -40,6 +42,13 @@ export class ConfirmationPayloadDto implements ConfirmationPayload {
   @Validate(ClosedImportField)
   @ApiProperty(confirmationSchema.properties!.statement as ApiPropertyOptions)
   statement!: ConfirmationPayload['statement'];
+
+  @ValidateIf((_object, value: unknown) => value !== undefined)
+  @Validate(ClosedImportField)
+  @ApiPropertyOptional(
+    confirmationSchema.properties!.coverage as ApiPropertyOptions,
+  )
+  declare coverage?: ConfirmationPayload['coverage'];
 
   @Validate(ClosedImportField)
   @ApiProperty(confirmationSchema.properties!.evidence as ApiPropertyOptions)

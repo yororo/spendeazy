@@ -7,6 +7,7 @@ export interface ExpenseActivitySnapshot {
   expenseDate: string;
   description: string;
   amount: string;
+  exceptional?: boolean;
 }
 
 export function toExpenseActivitySnapshot(
@@ -17,6 +18,7 @@ export function toExpenseActivitySnapshot(
     expenseDate: expense.expenseDate,
     description: expense.description,
     amount: expense.amount,
+    ...(expense.exceptional ? { exceptional: true } : {}),
   };
 }
 

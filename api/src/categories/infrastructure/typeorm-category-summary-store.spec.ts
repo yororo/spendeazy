@@ -12,14 +12,25 @@ describe('TypeOrmCategorySummaryStore', () => {
         categoryIsActive: true,
         totalAmount: '10.10',
         expenseCount: '2',
-        budgetAmount: '20.00',
-        budgetPeriod: 'monthly',
       },
     ]);
     const categoryRepository = {
       createQueryBuilder: jest.fn().mockReturnValue(categoryQuery),
     };
     const entityManager = {
+      findBy: jest
+        .fn()
+        .mockResolvedValueOnce([
+          {
+            id: '1',
+            categoryId: '2',
+            effectiveMonth: '2026-01',
+            frequency: 'annual',
+            months: [8],
+            amount: '20.00',
+          },
+        ])
+        .mockResolvedValueOnce([]),
       getRepository: jest.fn(
         (entity: typeof CategoryEntity | typeof ExpenseEntity) =>
           entity === CategoryEntity ? categoryRepository : categoryRepository,
@@ -41,6 +52,7 @@ describe('TypeOrmCategorySummaryStore', () => {
           categoryIsActive: true,
           totalAmount: '10.10',
           expenseCount: '2',
+          allocationStatus: 'funded',
           budgetAmount: '20.00',
           budgetPeriod: 'monthly',
         },
@@ -62,11 +74,6 @@ describe('TypeOrmCategorySummaryStore', () => {
       ExpenseEntity,
       'expense',
       expect.stringContaining('expense.deletedAt IS NULL'),
-    );
-    expect(categoryQuery.leftJoin).toHaveBeenCalledWith(
-      expect.anything(),
-      'budget',
-      'budget.categoryId = category.id',
     );
   });
 

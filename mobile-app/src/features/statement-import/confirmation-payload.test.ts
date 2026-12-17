@@ -43,3 +43,17 @@ test('provider tuples and bigint amounts cross JSON without floating point', () 
     assert.doesNotThrow(() => JSON.stringify(payload));
   }
 });
+
+test('wire payload allows only reviewed coverage metadata and keeps local statements and passwords out', () => {
+  const fixture = confirmationHandoff();
+  const payload = serializeConfirmation({
+    ...fixture,
+    original: Object.assign({}, fixture.original, { rawStatement: 'private-pdf-sentinel', password: 'local-password-sentinel' }),
+    coverage: Object.assign({}, fixture.coverage, { rawAccountNumber: 'private-number-sentinel' }),
+  });
+  const json = JSON.stringify(payload);
+  assert.ok(!json.includes('sentinel'));
+  assert.deepEqual(payload.coverage, fixture.coverage);
+  assert.throws(() => serializeConfirmation({ ...fixture, rows: fixture.rows.map((row, i) =>
+    i === 0 ? { ...row, values: { ...row.values, categoryId: null } } : row) }));
+});

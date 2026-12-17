@@ -92,7 +92,7 @@ export class SpaceCategoryConfigurationsController {
   @ApiOperation({
     summary: 'Save a complete Category configuration atomically.',
     description:
-      'Replaces Category fields, its optional Budget, and its complete Rule set in one transaction. The Category revision is always checked; the Space Rule revision is checked when the Rule set changes. Inactive Categories remain configurable. Rule conflicts or stale revisions reject the entire command.',
+      'Replaces Category fields and its complete Rule set in one transaction. Echo the latest Budget unchanged. Use Budget preview and confirmation to revise it. The Category revision is always checked; the Space Rule revision is checked when the Rule set changes. Inactive Categories remain configurable. Rule conflicts or stale revisions reject the entire command.',
   })
   @ApiResponse({
     status: HttpStatus.OK,

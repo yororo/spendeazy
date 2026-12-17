@@ -1,8 +1,5 @@
 import { ApiProperty, ApiSchema, getSchemaPath } from '@nestjs/swagger';
-import {
-  POSITIVE_INTEGER_ID_PATTERN,
-  POSITIVE_TWO_DECIMAL_AMOUNT_PATTERN,
-} from '../../http/validation-patterns';
+import { POSITIVE_INTEGER_ID_PATTERN } from '../../http/validation-patterns';
 import { CATEGORY_NAME_MAX_LENGTH } from '../application/category-store';
 import { type BudgetPeriod } from '../application/budget-store';
 import {
@@ -68,13 +65,15 @@ export class CategorySummaryItemResponseDto {
 
   @ApiProperty({
     description:
-      'Matching-period Budget amount encoded as a positive exact two-decimal string, or null when the Category has no Budget for the requested period.',
+      'Scheduled PHP allocation including exceptions, zero when none is due and null without a schedule.',
     type: String,
-    pattern: POSITIVE_TWO_DECIMAL_AMOUNT_PATTERN.source,
+    pattern: AGGREGATE_TOTAL_PATTERN.source,
     nullable: true,
     example: '1500.00',
   })
   budgetAmount!: string | null;
+  @ApiProperty({ enum: ['funded', 'skipped', 'unscheduled', 'unconfigured'] })
+  allocationStatus!: string;
 
   @ApiProperty({
     description:

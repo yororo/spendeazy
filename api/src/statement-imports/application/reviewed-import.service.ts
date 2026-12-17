@@ -1,6 +1,7 @@
 import { safeEvidenceRow } from './statement-import-detail-store';
 import { Inject, Injectable } from '@nestjs/common';
 import { ApplicationError } from '../../errors/application-error';
+import { RequestValidationError } from '../../http/request-validation-error';
 import {
   GCASH_REFERENCE_HASHER,
   type GCashReferenceHasher,
@@ -147,6 +148,15 @@ export class ReviewedImportService {
       const replay = terminal(existing, requestHash);
       if (replay) return { result: replay, replayed: true };
     } else {
+      if (!payload.coverage) {
+        throw new RequestValidationError([
+          {
+            field: '/coverage',
+            code: 'invalid_value',
+            message: 'Choose or create a Financial Account.',
+          },
+        ]);
+      }
       await this.unitOfWork.execute(async (context) => {
         await context.lockExecutionScope(userId, spaceId);
         await context.requireReadAccess(userId, spaceId);
@@ -341,6 +351,9 @@ async function writeImport(
       occurredAt: created.createdAt,
       after: toExpenseActivitySnapshot(created),
     });
+  }
+  if (payload.coverage) {
+    await context.linkCoverage(key.spaceId, saved.id, payload);
   }
   return {
     status: 'committed' as const,

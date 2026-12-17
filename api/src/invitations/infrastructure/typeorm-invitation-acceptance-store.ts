@@ -3,8 +3,6 @@ import { Injectable } from '@nestjs/common';
 import { InjectEntityManager } from '@nestjs/typeorm';
 import { In, type EntityManager } from 'typeorm';
 
-import { DEFAULT_CATEGORY_CATALOG } from '../../categories/application/default-category-catalog';
-import { CategoryEntity } from '../../database/entities/category.entity';
 import { InvitationClaimEntity } from '../../database/entities/invitation-claim.entity';
 import { InvitationEntity } from '../../database/entities/invitation.entity';
 import { SpaceEntity } from '../../database/entities/space.entity';
@@ -126,19 +124,6 @@ async function acceptInTransaction(
         spaceId: space.id,
         userId: user.id,
         accessLevel: 'write',
-      }),
-    ),
-  );
-
-  const categoryRepository = entityManager.getRepository(CategoryEntity);
-  await categoryRepository.save(
-    DEFAULT_CATEGORY_CATALOG.map((category) =>
-      categoryRepository.create({
-        spaceId: space.id,
-        name: category.name,
-        description: category.description,
-        color: null,
-        isActive: true,
       }),
     ),
   );

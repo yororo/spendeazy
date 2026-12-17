@@ -1,6 +1,10 @@
 import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
+  ArrayUnique,
+  IsInt,
+  Min,
+  Max,
   IsArray,
   IsBoolean,
   IsDefined,
@@ -14,7 +18,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { POSITIVE_TWO_DECIMAL_AMOUNT_PATTERN } from '../../http/validation-patterns';
-import { BUDGET_PERIODS, type BudgetPeriod } from '../application/budget-store';
+
 import {
   CATEGORY_COLORS,
   type CategoryColor,
@@ -53,9 +57,47 @@ export class CategoryConfigurationBudgetDto {
   @ApiProperty({ enum: ['PHP'], example: 'PHP' })
   currency!: 'PHP';
 
-  @IsIn(BUDGET_PERIODS)
-  @ApiProperty({ enum: [...BUDGET_PERIODS], example: 'monthly' })
-  recurrence!: BudgetPeriod;
+  @IsIn(['monthly', 'annual', 'selected'])
+  @ApiProperty({ enum: ['monthly', 'annual', 'selected'] })
+  frequency!: 'monthly' | 'annual' | 'selected';
+  @ApiProperty({ type: [Number] })
+  @IsArray()
+  @ArrayUnique()
+  @IsInt({ each: true })
+  @Min(1, { each: true })
+  @Max(12, { each: true })
+  months!: number[];
+
+  @ApiProperty({
+    required: false,
+    type: 'integer',
+    minimum: 1,
+    maximum: 99,
+    default: 90,
+  })
+  @ValidateIf((_, value) => value !== undefined)
+  @IsInt()
+  @Min(1)
+  @Max(99)
+  warningPercent?: number;
+
+  @ApiProperty({ required: false, default: true })
+  @ValidateIf((_, value) => value !== undefined)
+  @IsBoolean()
+  nearLimitEnabled?: boolean;
+
+  @ApiProperty({
+    required: false,
+    description: 'Defaults to true only for monthly schedules.',
+  })
+  @ValidateIf((_, value) => value !== undefined)
+  @IsBoolean()
+  underuseEnabled?: boolean;
+
+  @ApiProperty({ example: '2026-01' })
+  @IsString()
+  @Matches(/^\d{4}-(0[1-9]|1[0-2])$/)
+  effectiveMonth!: string;
 }
 
 @ApiSchema({
@@ -109,7 +151,8 @@ export class CategoryConfigurationDto {
   @ApiProperty({
     type: () => CategoryConfigurationBudgetDto,
     nullable: true,
-    description: 'Complete current Budget, or null to remove it.',
+    description:
+      'Required on creation. Echo the latest version unchanged on edits.',
   })
   budget!: CategoryConfigurationBudgetDto | null;
 

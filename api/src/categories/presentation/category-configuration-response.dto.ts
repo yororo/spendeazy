@@ -1,6 +1,6 @@
 import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import { POSITIVE_TWO_DECIMAL_AMOUNT_PATTERN } from '../../http/validation-patterns';
-import { BUDGET_PERIODS, type BudgetPeriod } from '../application/budget-store';
+
 import { CategoryResponseDto } from './category-response.dto';
 import { CategoryRuleResponseDto } from '../../category-rules/presentation/category-rule-response.dto';
 
@@ -24,8 +24,14 @@ export class CategoryConfigurationBudgetResponseDto {
   @ApiProperty({ enum: ['PHP'], example: 'PHP' })
   currency!: 'PHP';
 
-  @ApiProperty({ enum: [...BUDGET_PERIODS], example: 'monthly' })
-  recurrence!: BudgetPeriod;
+  @ApiProperty({ enum: ['monthly', 'annual', 'selected'] }) frequency!:
+    'monthly' | 'annual' | 'selected';
+  @ApiProperty({ type: [Number] }) months!: number[];
+  @ApiProperty({ type: 'integer', minimum: 1, maximum: 99 })
+  warningPercent!: number;
+  @ApiProperty() nearLimitEnabled!: boolean;
+  @ApiProperty() underuseEnabled!: boolean;
+  @ApiProperty({ example: '2026-01' }) effectiveMonth!: string;
 }
 
 @ApiSchema({
@@ -38,7 +44,8 @@ export class CategoryConfigurationResponseDto {
   @ApiProperty({
     type: () => CategoryConfigurationBudgetResponseDto,
     nullable: true,
-    description: 'The current Budget, or null when the Category has none.',
+    description:
+      'The last submitted schedule version, or null when the Category has none.',
   })
   budget!: CategoryConfigurationBudgetResponseDto | null;
 

@@ -30,8 +30,9 @@ function readableDate(value: string) {
   return `${months[Number(month) - 1]} ${Number(day)}, ${year}`;
 }
 
-export function StatementImportReviewView({ controller: c, onBack, onDiscard }: {
+export function StatementImportReviewView({ controller: c, onBack, onDiscard, onCreateCategory }: {
   controller: ReturnType<typeof useStatementImportReview>; destination: string; onBack(): void; onDiscard(): void;
+  onCreateCategory?(): void;
 }) {
   const { palette, fonts } = useAppTheme();
   const insets = useSafeAreaInsets();
@@ -136,6 +137,10 @@ export function StatementImportReviewView({ controller: c, onBack, onDiscard }: 
           </Pressable>;
         })}
         {categories.length === 0 ? <SupportingText>No active Categories available.</SupportingText> : null}
+        {onCreateCategory ? <SecondaryButton label="New Category" disabled={disabled} onPress={() => {
+          setModal(null);
+          onCreateCategory();
+        }} /> : null}
       </View>
   );
   return <KeyboardAvoidingView style={{ flex: 1, backgroundColor: palette.canvas }} behavior={process.env.EXPO_OS === 'ios' ? 'padding' : 'height'}>
@@ -155,6 +160,7 @@ export function StatementImportReviewView({ controller: c, onBack, onDiscard }: 
         </View>
         <View style={{ paddingVertical: 12, paddingHorizontal: 14, borderRadius: 16, backgroundColor: palette.editorField, gap: 4 }}>
           <ProviderIdentity account={review.original.account} networkPlacement="trailing" />
+          <SecondaryButton label="Change account" disabled={c.readOnly} onPress={() => c.send({ type: 'accountChosen', choice: null })} />
           <Text style={{ fontSize: 12, fontFamily: fonts.regular, color: palette.textSecondary }}>{review.original.file.name}</Text>
           <Text style={{ fontSize: 12, fontFamily: fonts.regular, color: palette.textSecondary }}>{`${withThousandsSeparators(review.original.rows.length)} transactions`}</Text>
         </View>
@@ -166,7 +172,11 @@ export function StatementImportReviewView({ controller: c, onBack, onDiscard }: 
         <>
           {review.catalog.status !== 'ready' ? <SupportingText>{review.catalog.status === 'failed' ? 'Categories and Rules could not be loaded. Your review is retained. Retry to assign or continue.' : 'Loading Categories and Rules…'}</SupportingText> : null}
           {review.catalog.status !== 'ready' ? <SecondaryButton label="Retry" busy={review.catalog.status === 'loading'} onPress={c.refresh} /> : null}
-          {review.catalog.status === 'ready' && categories.length === 0 ? <SupportingText>No active Categories. Activate a Category in this Space before assigning spending.</SupportingText> : null}
+          {review.catalog.status === 'ready' && categories.length === 0 && editor ? (
+            onCreateCategory
+              ? <SecondaryButton label="New Category" disabled={disabled} onPress={onCreateCategory} />
+              : <SupportingText>No active Categories available.</SupportingText>
+          ) : null}
           {!review.inspectedSourceRowId ? <>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
             <Text accessibilityRole="header" style={{ fontSize: 15, fontFamily: fonts.semibold, color: palette.textPrimary }}>Categorize</Text>

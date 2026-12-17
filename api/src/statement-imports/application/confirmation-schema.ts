@@ -54,147 +54,164 @@ export const RECONCILIATION_DIAGNOSTICS = {
   'missing-control': 'An original control or comparison is unavailable.',
 } as const;
 
-export const confirmationSchema = object({
-  statement: object({
-    fileName: text(255),
-    fileHash: hash,
-    provider: choice('bdo', 'eastwest', 'gcash'),
-    accountFormat: choice('amex', 'visa', 'wallet'),
-    statementType: choice('credit_card', 'e_wallet'),
-    statementDate: nullable(date),
-    historyFromDate: nullable(date),
-    historyToDate: nullable(date),
-  }),
-  evidence: object({
-    parserVersion: { ...text(100), pattern: '^[A-Za-z0-9._/-]+$' },
-    extractionEngineVersion: { ...text(100), pattern: '^[A-Za-z0-9._/-]+$' },
-    transactions: list(
-      object(
-        {
-          sourceRowId: rowId,
-          pageIndex: integer,
-          sourceOrder: integer,
-          original: object({
-            dateText: text(100, 0),
-            postingDateText: nullable(text(100, 0)),
-            description: text(500),
-            amountText: text(100, 0),
-            balanceText: nullable(text(100, 0)),
-          }),
-          normalized: object({ date: nullable(date), amount: nullable(money) }),
-          classification: choice(
-            'purchase',
-            'outgoing_transfer',
-            'payment',
-            'refund',
-            'credit',
-            'cash_in',
-            'unknown_direction',
-            'invalid_date',
-            'invalid_amount',
-          ),
-          classificationEvidence: list(
-            object({
-              kind: choice(
-                'debit-credit-column',
-                'explicit-sign',
-                'balance-movement',
-                'activity-code',
-                'unresolved',
-              ),
-              value: nullable(text(200, 0)),
+export const confirmationSchema = object(
+  {
+    statement: object({
+      fileName: text(255),
+      fileHash: hash,
+      provider: choice('bdo', 'eastwest', 'gcash'),
+      accountFormat: choice('amex', 'visa', 'wallet'),
+      statementType: choice('credit_card', 'e_wallet'),
+      statementDate: nullable(date),
+      historyFromDate: nullable(date),
+      historyToDate: nullable(date),
+    }),
+    coverage: object({
+      accountId: nullable(id),
+      nickname: nullable(text(100)),
+      lastFour: nullable({ type: 'string', pattern: '^[0-9]{4}$' }),
+      startMonth: nullable({
+        type: 'string',
+        pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$',
+      }),
+      fromDate: nullable(date),
+      toDate: nullable(date),
+    }),
+    evidence: object({
+      parserVersion: { ...text(100), pattern: '^[A-Za-z0-9._/-]+$' },
+      extractionEngineVersion: { ...text(100), pattern: '^[A-Za-z0-9._/-]+$' },
+      transactions: list(
+        object(
+          {
+            sourceRowId: rowId,
+            pageIndex: integer,
+            sourceOrder: integer,
+            original: object({
+              dateText: text(100, 0),
+              postingDateText: nullable(text(100, 0)),
+              description: text(500),
+              amountText: text(100, 0),
+              balanceText: nullable(text(100, 0)),
             }),
-          ),
-          matchingSource: choice('manual', 'exact', 'contains', 'unmapped'),
-          duplicateReference: text(100),
-        },
-        ['duplicateReference'],
+            normalized: object({
+              date: nullable(date),
+              amount: nullable(money),
+            }),
+            classification: choice(
+              'purchase',
+              'outgoing_transfer',
+              'payment',
+              'refund',
+              'credit',
+              'cash_in',
+              'unknown_direction',
+              'invalid_date',
+              'invalid_amount',
+            ),
+            classificationEvidence: list(
+              object({
+                kind: choice(
+                  'debit-credit-column',
+                  'explicit-sign',
+                  'balance-movement',
+                  'activity-code',
+                  'unresolved',
+                ),
+                value: nullable(text(200, 0)),
+              }),
+            ),
+            matchingSource: choice('manual', 'exact', 'contains', 'unmapped'),
+            duplicateReference: text(100),
+          },
+          ['duplicateReference'],
+        ),
       ),
-    ),
-    controlTotals: list(
-      object({
-        key: rowId,
-        label: text(100),
-        originalText: text(100, 0),
-        amount: nullable(money),
-      }),
-    ),
-    reconciliation: object({
-      status: choice('matched', 'warning', 'unavailable'),
-      comparisons: list(
+      controlTotals: list(
         object({
-          controlKey: nullable(rowId),
-          equation: choice(
-            'section-opening',
-            'section-subtotal',
-            'final-closing',
-            'subtotal-sum',
-            'debit-sum',
-            'credit-sum',
-            'closing-balance',
-          ),
-          expectedAmount: nullable(money),
-          extractedAmount: nullable(money),
-          difference: nullable(money),
+          key: rowId,
+          label: text(100),
+          originalText: text(100, 0),
+          amount: nullable(money),
         }),
       ),
-      diagnostics: list(
+      reconciliation: object({
+        status: choice('matched', 'warning', 'unavailable'),
+        comparisons: list(
+          object({
+            controlKey: nullable(rowId),
+            equation: choice(
+              'section-opening',
+              'section-subtotal',
+              'final-closing',
+              'subtotal-sum',
+              'debit-sum',
+              'credit-sum',
+              'closing-balance',
+            ),
+            expectedAmount: nullable(money),
+            extractedAmount: nullable(money),
+            difference: nullable(money),
+          }),
+        ),
+        diagnostics: list(
+          object({
+            code: choice(...Object.keys(RECONCILIATION_DIAGNOSTICS)),
+            message: choice(...Object.values(RECONCILIATION_DIAGNOSTICS)),
+            sourceRowIds: list(rowId),
+            pageIndices: list(integer),
+          }),
+        ),
+      }),
+      pages: list(
         object({
-          code: choice(...Object.keys(RECONCILIATION_DIAGNOSTICS)),
-          message: choice(...Object.values(RECONCILIATION_DIAGNOSTICS)),
-          sourceRowIds: list(rowId),
-          pageIndices: list(integer),
+          pageIndex: integer,
+          outcome: choice('text', 'blank', 'unreadable', 'failed'),
+          hasImages: boolean,
         }),
       ),
+      completeness: object({
+        assessment: choice('uncertain', 'partial'),
+        failedPageIndices: list(integer),
+        unreadablePageIndices: list(integer),
+      }),
     }),
-    pages: list(
+    expenses: list(
       object({
-        pageIndex: integer,
-        outcome: choice('text', 'blank', 'unreadable', 'failed'),
-        hasImages: boolean,
+        sourceRowId: rowId,
+        expenseDate: date,
+        description: text(500),
+        amount: { ...money, pattern: '^(?:0|[1-9]\\d{0,12})\\.\\d{2}$' },
+        categoryId: id,
       }),
     ),
-    completeness: object({
-      assessment: choice('uncertain', 'partial'),
-      failedPageIndices: list(integer),
-      unreadablePageIndices: list(integer),
-    }),
-  }),
-  expenses: list(
-    object({
-      sourceRowId: rowId,
-      expenseDate: date,
-      description: text(500),
-      amount: { ...money, pattern: '^(?:0|[1-9]\\d{0,12})\\.\\d{2}$' },
-      categoryId: id,
-    }),
-  ),
-  excluded: list(
-    object({
-      sourceRowId: rowId,
-      reason: choice(
-        'manual',
-        'payment',
-        'refund',
-        'credit',
-        'cash_in',
-        'unknown_direction',
-        'invalid_date',
-        'invalid_amount',
-      ),
-      automatic: boolean,
-    }),
-  ),
-  rememberedRules: list(
-    object({
-      pattern: text(500),
-      matchType: choice('exact', 'contains'),
-      categoryId: id,
-    }),
-  ),
-  acknowledgedWarnings: list(text(100)),
-  acknowledgedWarningDigest: nullable(hash),
-});
+    excluded: list(
+      object({
+        sourceRowId: rowId,
+        reason: choice(
+          'manual',
+          'payment',
+          'refund',
+          'credit',
+          'cash_in',
+          'unknown_direction',
+          'invalid_date',
+          'invalid_amount',
+        ),
+        automatic: boolean,
+      }),
+    ),
+    rememberedRules: list(
+      object({
+        pattern: text(500),
+        matchType: choice('exact', 'contains'),
+        categoryId: id,
+      }),
+    ),
+    acknowledgedWarnings: list(text(100)),
+    acknowledgedWarningDigest: nullable(hash),
+  },
+  ['coverage'],
+);
 
 export function schemaIssues(
   value: unknown,

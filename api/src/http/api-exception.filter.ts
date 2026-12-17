@@ -317,6 +317,7 @@ function applicationErrorStatus(code: string): number {
     case STATEMENT_IMPORT_NOT_FOUND_CODE:
     case EXPENSE_NOT_FOUND_CODE:
       return HttpStatus.NOT_FOUND;
+    case CONFLICT_CODE:
     case CATEGORY_NAME_ALREADY_EXISTS_CODE:
     case 'IMPORT_OPERATION_PAYLOAD_CONFLICT':
     case 'IMPORT_OPERATION_NOT_COMMITTED':

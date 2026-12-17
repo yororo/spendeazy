@@ -68,7 +68,7 @@ export class SpaceCategoriesController {
   @ApiOperation({
     summary: 'Create a complete Category configuration in an authorized Space.',
     description:
-      'Creates the Category, optional Budget, and complete Rule set in one transaction.',
+      'Creates the Category, required scheduled Budget, and complete Rule set in one transaction.',
   })
   @ApiResponse({
     status: HttpStatus.CREATED,

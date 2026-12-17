@@ -6,6 +6,7 @@ export type ListedExpense = {
   expenseDate: string;
   description: string;
   amount: string;
+  exceptional?: boolean;
   source: "manual" | "imported";
   addedByUserId: string | null;
   statementImportId: string | null;
@@ -21,6 +22,7 @@ export type ExpenseActivitySnapshot = {
   expenseDate: string;
   description: string;
   amount: string;
+  exceptional?: boolean;
 };
 
 export type ExpenseActivity = {
@@ -73,6 +75,9 @@ export function readListedExpense(value: unknown): ListedExpense {
     expenseDate: requiredString(value.expenseDate, "Expense date"),
     description: descriptionString(value.description),
     amount: readMoney(value.amount, true),
+    ...(typeof value.exceptional === "boolean"
+      ? { exceptional: value.exceptional }
+      : {}),
     source,
     addedByUserId:
       typeof value.addedByUserId === "string" ? value.addedByUserId : null,
@@ -132,6 +137,9 @@ function readActivitySnapshot(value: unknown): ExpenseActivitySnapshot {
     expenseDate: requiredString(value.expenseDate, "Activity Expense date"),
     description: descriptionString(value.description),
     amount: readMoney(value.amount, true),
+    ...(typeof value.exceptional === "boolean"
+      ? { exceptional: value.exceptional }
+      : {}),
   };
 }
 

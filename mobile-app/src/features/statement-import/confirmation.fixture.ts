@@ -27,11 +27,12 @@ export function confirmationHandoff(): ReviewHandoff {
     warnings: [{ code: 'reconciliation-mismatch', sourceRowIds: [], pageIndices: [] }, { code: 'partial-extraction', sourceRowIds: [], pageIndices: [1] }],
   };
   return { owner: original.owner, draftId: original.draftId, reviewRevision: 3, original,
+    coverage: { accountId: null, nickname: 'Fictional wallet', lastFour: null, startMonth: '2026-09', fromDate: null, toDate: null },
     rows: rows.map((row, index) => ({ sourceRowId: row.sourceRowId, amount: index < 2 ? decimalAmount(amounts[index]!) : null,
       values: { expenseDate: '2026-09-10', description: row.description, amount: '1000', categoryId: index < 2 ? '42' : null },
       inclusion: index < 2 ? 'included' : row.classification.eligible ? 'user-excluded' : 'locked-excluded',
       assignment: index < 2 ? { origin: 'manual', categoryRevision: '1' } : null })),
     stagedRules: [{ localId: 'staged', pattern: 'Fictional activity 9', normalizedPattern: 'fictional activity 9', categoryId: '42', categoryRevision: '1', rulesRevision: '1', matchType: 'contains', existingRuleId: null }],
-    catalog: { spaceId: '8', categories: [{ id: '42', name: 'Food', isActive: true, revision: '1', iconKey: 'coffee', colorKey: 'cocoa' }], rules: [], rulesRevision: '1' },
+    catalog: { spaceId: '8', accounts: [], categories: [{ id: '42', name: 'Food', isActive: true, revision: '1', iconKey: 'coffee', colorKey: 'cocoa' }], rules: [], rulesRevision: '1' },
   };
 }

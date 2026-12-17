@@ -4,13 +4,14 @@ import { PrimaryButton, SecondaryButton } from '@/components/buttons';
 import { CenteredDialog } from '@/components/choice-sheet';
 import { BodyText, Screen, StackGap } from '@/components/screen';
 
-export function AccountSettingsView({ onBack, onRequest, error }: { onBack(): void; onRequest(): void; error: string | null }) {
+export function AccountSettingsView({ onBack, onRequest, onFinancialAccounts, error }: { onBack(): void; onRequest(): void; onFinancialAccounts?(): void; error: string | null }) {
   const [confirming, setConfirming] = useState(false);
   const cancel = useRef<ElementRef<typeof View>>(null);
   const trigger = useRef<ElementRef<typeof View>>(null);
   return <Screen title="Account settings">
     <StackGap>
       <SecondaryButton label="Back to Profile" onPress={onBack} />
+      {onFinancialAccounts ? <SecondaryButton label="Financial Accounts" onPress={onFinancialAccounts} /> : null}
       <BodyText>Account deletion is permanent. Review what happens before requesting it.</BodyText>
       <SecondaryButton ref={trigger} label="Delete account" onPress={() => setConfirming(true)} />
       {error ? <View accessibilityLiveRegion="polite"><BodyText>{error}</BodyText></View> : null}

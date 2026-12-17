@@ -450,6 +450,7 @@ function toExpenseFields(
     expenseDate: entity.expenseDate,
     description: entity.description,
     amount: entity.amount,
+    exceptional: entity.exceptional,
     createdAt: entity.createdAt,
     updatedAt: entity.updatedAt,
     revision: entity.revision,

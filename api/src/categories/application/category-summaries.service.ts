@@ -29,6 +29,7 @@ export interface CategorySummaryItem {
   isActive: boolean;
   totalAmount: string;
   expenseCount: string;
+  allocationStatus: CategorySummaryData['categories'][number]['allocationStatus'];
   budgetAmount: string | null;
   remainingAmount: string | null;
 }
@@ -97,6 +98,7 @@ function toCategorySummaryItem(
     isActive: category.categoryIsActive,
     totalAmount,
     expenseCount: normalizeCount(category.expenseCount),
+    allocationStatus: category.allocationStatus,
     budgetAmount,
     remainingAmount:
       budgetAmount === null ? null : subtractMoney(budgetAmount, totalAmount),

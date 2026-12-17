@@ -24,6 +24,7 @@ function toCategorySummaryItemResponse(
     isActive: item.isActive,
     totalAmount: item.totalAmount,
     expenseCount: item.expenseCount,
+    allocationStatus: item.allocationStatus,
     budgetAmount: item.budgetAmount,
     remainingAmount: item.remainingAmount,
   };

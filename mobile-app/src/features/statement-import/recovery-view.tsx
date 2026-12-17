@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ElementRef } from 'react';
+import { useEffect, useRef, useState, type ElementRef, type ReactNode } from 'react';
 import { CircleCheck, CircleHelp, CircleX, LoaderCircle, X } from 'lucide-react-native';
 import { AccessibilityInfo, BackHandler, Platform, Pressable, Text, View } from 'react-native';
 import { CompactAction, PrimaryButton, SecondaryButton } from '@/components/buttons';
@@ -13,8 +13,9 @@ import { ProviderIdentity } from './provider-identity';
 import type { useImportConfirmation } from './use-import-confirmation';
 
 /** Recovery has no dependency on a living PDF/review. */
-export function ImportRecoveryView({ controller: c, destination, writable, historyAvailable, onClose, onHistory, onAcknowledged }: {
+export function ImportRecoveryView({ controller: c, destination, writable, historyAvailable, onClose, onHistory, onAcknowledged, feedback, reviewMonth }: {
   controller: ReturnType<typeof useImportConfirmation>; destination: string; writable: boolean; historyAvailable: boolean;
+  feedback?: ReactNode; reviewMonth?: { label: string; open(): void };
   onClose(): void; onHistory(): void; onAcknowledged(): void;
 }) {
   const { palette, fonts } = useAppTheme();
@@ -38,6 +39,11 @@ export function ImportRecoveryView({ controller: c, destination, writable, histo
     setClearing(true);
     try { if (await c.acknowledge()) { if (history) onHistory(); else onAcknowledged(); } }
     finally { setClearing(false); }
+  }
+  async function openReview(open: () => void) {
+    if (clearing) return;
+    setClearing(true);
+    try { if (await c.acknowledge()) open(); } finally { setClearing(false); }
   }
   return <Screen title="Import statement" headerAccessory={
     <Pressable ref={closeRef} accessibilityRole="button" accessibilityLabel="Close import" onPress={close}
@@ -66,9 +72,15 @@ export function ImportRecoveryView({ controller: c, destination, writable, histo
       {!terminal && c.canRetry && writable ? <SecondaryButton label="Retry" disabled={busy} onPress={() => c.submit()} /> : null}
       {!terminal ? <SupportingText>Saving may still complete. Keep checking this operation before starting another import.</SupportingText> : null}
       {!terminal && historyAvailable ? <CompactAction variant="quiet" label="History" onPress={onHistory} /> : null}
-      {terminal ? <PrimaryButton busy={clearing} label={c.phase === 'committed' ? 'Done' : c.handoff ? 'Review' : 'New review'} onPress={() => { void acknowledge(false); }} /> : null}
-      {c.phase === 'committed' && historyAvailable ? <CompactAction variant="quiet" label="History" disabled={clearing} onPress={() => { void acknowledge(true); }} /> : null}
+      {terminal && !reviewMonth ? <PrimaryButton busy={clearing} label={c.phase === 'committed' ? 'Done' : c.handoff ? 'Review' : 'New review'} onPress={() => { void acknowledge(false); }} /> : null}
+      {c.phase === 'committed' && historyAvailable && !reviewMonth ? <CompactAction variant="quiet" label="History" disabled={clearing} onPress={() => { void acknowledge(true); }} /> : null}
     </DesignSurface>
+    {feedback}
+    {reviewMonth ? <>
+      <PrimaryButton label={reviewMonth.label} busy={clearing} onPress={() => void openReview(reviewMonth.open)} />
+      <SecondaryButton label="Done" disabled={clearing} onPress={() => void acknowledge(false)} />
+      {historyAvailable ? <CompactAction variant="quiet" label="History" disabled={clearing} onPress={() => void acknowledge(true)} /> : null}
+    </> : null}
     <CenteredDialog visible={closing} title="Saving may still complete" restoreFocusRef={closeRef} onDismiss={() => setClosing(false)}>
       <SupportingText>{`Check import history in ${destination}. Use the retry button in the bottom navigation to return to this import.`}</SupportingText>
       <SecondaryButton label="Keep checking" onPress={() => setClosing(false)} />

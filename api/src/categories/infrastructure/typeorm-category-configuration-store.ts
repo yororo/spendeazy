@@ -1,3 +1,4 @@
+import { warningSettings } from '../application/budget-warnings';
 import { transactionManager } from '../../database/transaction-context';
 import { Injectable } from '@nestjs/common';
 import { InjectEntityManager } from '@nestjs/typeorm';
@@ -12,7 +13,12 @@ import {
   POSTGRES_FOREIGN_KEY_VIOLATION,
   POSTGRES_UNIQUE_VIOLATION,
 } from '../../database/database-error-codes';
-import { BudgetEntity } from '../../database/entities/budget.entity';
+import {
+  BudgetScheduleVersionEntity as Version,
+  BudgetOccurrenceExceptionEntity as Exception,
+} from '../../database/entities/budget-schedule.entity';
+import type { CategorySchedule } from '../application/monthly-allocation';
+import { bumpCategoryRevision } from './typeorm-category-revision';
 import { CategoryEntity } from '../../database/entities/category.entity';
 import { CategoryRuleEntity } from '../../database/entities/category-rule.entity';
 import { SpaceEntity } from '../../database/entities/space.entity';
@@ -24,7 +30,7 @@ import type {
   CategoryConfigurationStore,
   CategoryConfigurationTransaction,
 } from '../application/category-configuration-store';
-import type { BudgetRecord } from '../application/budget-store';
+
 import type { CategoryRecord } from '../application/category-store';
 import { SpaceNotFoundError } from '../../spaces/application/space-errors';
 import { lockWritableSpace } from '../../spaces/infrastructure/space-write-guard';
@@ -52,7 +58,10 @@ export class TypeOrmCategoryConfigurationStore implements CategoryConfigurationS
       if (!categoryEntity) return null;
 
       const [budgetEntity, ruleEntities] = await Promise.all([
-        manager.getRepository(BudgetEntity).findOne({ where: { categoryId } }),
+        manager.findOne(Version, {
+          where: { spaceId, categoryId },
+          order: { id: 'DESC' },
+        }),
         manager.getRepository(CategoryRuleEntity).find({
           where: { spaceId, categoryId },
           order: { id: 'ASC' },
@@ -61,10 +70,20 @@ export class TypeOrmCategoryConfigurationStore implements CategoryConfigurationS
 
       return {
         category: toCategoryRecord(categoryEntity),
-        budget: budgetEntity ? toBudgetRecord(budgetEntity) : null,
+        budget: budgetEntity,
         rules: ruleEntities.map(toCategoryRuleRecord),
         rulesRevision: space.categoryRulesRevision,
       };
+    });
+  }
+
+  async readPlan(spaceId: string) {
+    return this.entityManager.transaction(async (manager) => {
+      const space = await lockSpaceForConfigurationRead(manager, spaceId);
+      return new TypeOrmCategoryConfigurationTransaction(
+        manager,
+        space,
+      ).planSchedules();
     });
   }
 
@@ -111,13 +130,89 @@ class TypeOrmCategoryConfigurationTransaction implements CategoryConfigurationTr
     return entity ? toCategoryRecord(entity) : null;
   }
 
-  async findBudget(categoryId: string): Promise<BudgetRecord | null> {
-    const entity = await this.manager
-      .getRepository(BudgetEntity)
-      .findOne({ where: { categoryId } });
-    return entity ? toBudgetRecord(entity) : null;
+  async findBudget(categoryId: string) {
+    return this.manager.findOne(Version, {
+      where: { spaceId: this.spaceId, categoryId },
+      order: { id: 'DESC' },
+    });
+  }
+  async planSchedules() {
+    const where = { spaceId: this.spaceId };
+    const [categories, versions, exceptions] = await Promise.all([
+      this.manager.findBy(CategoryEntity, where),
+      this.manager.find(Version, { where, order: { id: 'ASC' } }),
+      this.manager.find(Exception, { where, order: { originalMonth: 'ASC' } }),
+    ]);
+    const schedules = new Map(
+      categories.map((item) => [
+        item.id,
+        { versions: [] as Version[], exceptions: [] as Exception[] },
+      ]),
+    );
+    versions.forEach((item) =>
+      schedules.get(item.categoryId)?.versions.push(item),
+    );
+    exceptions.forEach((item) =>
+      schedules.get(item.categoryId)?.exceptions.push(item),
+    );
+    return categories.map((item) => ({
+      category: toCategoryRecord(item),
+      schedule: schedules.get(item.id)!,
+    }));
   }
 
+  async schedule(categoryId: string) {
+    const where = { spaceId: this.spaceId, categoryId };
+    return {
+      versions: await this.manager.find(Version, {
+        where,
+        order: { id: 'ASC' },
+      }),
+      exceptions: await this.manager.find(Exception, {
+        where,
+        order: { originalMonth: 'ASC' },
+      }),
+    };
+  }
+  async actuals(
+    categoryId: string,
+  ): Promise<{ month: string; actual: string }[]> {
+    return this.manager.query(
+      "SELECT to_char(expense_date,'YYYY-MM') AS month,sum(amount)::text AS actual FROM expenses WHERE space_id=$1 AND category_id=$2 AND deleted_at IS NULL GROUP BY 1 ORDER BY 1",
+      [this.spaceId, categoryId],
+    );
+  }
+  async appendVersion(categoryId: string, budget: CategoryConfigurationBudget) {
+    await this.manager.insert(Version, {
+      spaceId: this.spaceId,
+      categoryId,
+      effectiveMonth: budget.effectiveMonth,
+      frequency: budget.frequency,
+      months: budget.months,
+      amount: budget.amount,
+      ...warningSettings(budget),
+    });
+  }
+  async saveException(
+    categoryId: string,
+    exception: CategorySchedule['exceptions'][number],
+  ) {
+    const key = {
+      spaceId: this.spaceId,
+      categoryId,
+      originalMonth: exception.originalMonth,
+    };
+    if (
+      !exception.skipped &&
+      !exception.targetMonth &&
+      !exception.amountOverride
+    )
+      await this.manager.delete(Exception, key);
+    else await this.manager.save(Exception, { ...key, ...exception });
+  }
+  async bumpRevision(categoryId: string) {
+    await bumpCategoryRevision(this.manager, categoryId);
+  }
   async findAllRules(): Promise<CategoryRuleRecord[]> {
     const entities = await this.manager.getRepository(CategoryRuleEntity).find({
       where: { spaceId: this.spaceId },
@@ -176,33 +271,6 @@ class TypeOrmCategoryConfigurationTransaction implements CategoryConfigurationTr
       where: { id: categoryId, spaceId: this.spaceId },
     });
     return updated ? toCategoryRecord(updated) : null;
-  }
-
-  async replaceBudget(
-    categoryId: string,
-    budget: CategoryConfigurationBudget | null,
-  ): Promise<void> {
-    const repository = this.manager.getRepository(BudgetEntity);
-    const current = await repository.findOne({ where: { categoryId } });
-    if (budget === null) {
-      if (current) await repository.delete({ categoryId });
-      return;
-    }
-
-    if (current) {
-      current.amount = budget.amount;
-      current.period = budget.recurrence;
-      await repository.save(current);
-      return;
-    }
-
-    await repository.save(
-      repository.create({
-        categoryId,
-        amount: budget.amount,
-        period: budget.recurrence,
-      }),
-    );
   }
 
   async replaceRules(
@@ -287,17 +355,6 @@ function toCategoryRecord(entity: CategoryEntity): CategoryRecord {
     iconKey: entity.iconKey,
     isActive: entity.isActive,
     revision: entity.revision,
-    createdAt: entity.createdAt,
-    updatedAt: entity.updatedAt,
-  };
-}
-
-function toBudgetRecord(entity: BudgetEntity): BudgetRecord {
-  return {
-    id: entity.id,
-    categoryId: entity.categoryId,
-    amount: entity.amount,
-    period: entity.period,
     createdAt: entity.createdAt,
     updatedAt: entity.updatedAt,
   };

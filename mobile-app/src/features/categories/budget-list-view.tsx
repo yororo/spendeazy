@@ -31,6 +31,7 @@ export function BudgetListView({
   onRetry,
   onCreate,
   onOpen,
+  onOpenForecast,
 }: {
   categories: readonly SpaceBudgetCategory[];
   loading: boolean;
@@ -41,6 +42,7 @@ export function BudgetListView({
   onRetry: () => void;
   onCreate: () => void;
   onOpen: (categoryId: string) => void;
+  onOpenForecast?: () => void;
 }) {
   const { palette, fonts } = useAppTheme();
   const [planInfoVisible, setPlanInfoVisible] = useState(false);
@@ -141,6 +143,7 @@ export function BudgetListView({
 
   return (
     <Screen title="Budget" refreshing={refreshing} onRefresh={onRetry} headerAccessory={spaceStatus}>
+      {onOpenForecast ? <CompactAction label="Annual forecast" variant="quiet" onPress={onOpenForecast} /> : null}
       <View style={{ gap: space.cardGap }}>
         <View
           accessibilityLabel={planAvailable

@@ -25,7 +25,7 @@ function SpaceAvatars({ space, compact = false }: { space: AccessibleSpace; comp
   </View>;
 }
 
-export function SpaceStatus({ readOnly = false, spaceId }: { readOnly?: boolean; spaceId?: string } = {}) {
+export function SpaceStatus({ readOnly = false, spaceId, showLabel = false }: { readOnly?: boolean; spaceId?: string; showLabel?: boolean } = {}) {
   const router = useRouter();
   const { spaces, active, loading, error, memoryError, refresh, selectSpace, hasUnsavedWork, hasImportWork, discardUnsavedWork } = useSpaces();
   const { palette, fonts } = useAppTheme();
@@ -47,7 +47,11 @@ export function SpaceStatus({ readOnly = false, spaceId }: { readOnly?: boolean;
   const badgeSpace = destination ?? active;
 
   const badge = <View pointerEvents="none" style={{ minHeight: 44, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 22, borderWidth: 1, borderColor: palette.selectedSpaceBorder, backgroundColor: palette.selectedSpace, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-    <SpaceAvatars space={badgeSpace} compact />
+    {showLabel ? (
+      <Text style={{ flexShrink: 1, color: palette.textPrimary, fontFamily: fonts.semibold, fontSize: 14 }}>
+        {badgeSpace.kind === 'personal' ? 'Personal Space' : 'Shared Space'}
+      </Text>
+    ) : <SpaceAvatars space={badgeSpace} compact />}
     {readOnly ? null : <ChevronDown color={palette.textSecondary} size={14} />}
   </View>;
 

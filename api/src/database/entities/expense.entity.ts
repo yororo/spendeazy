@@ -70,6 +70,9 @@ export class ExpenseEntity {
   @Column({ type: 'varchar', length: 500 })
   description!: string;
 
+  @Column({ type: 'boolean', default: false })
+  exceptional!: boolean;
+
   @Column({ type: 'numeric', precision: 15, scale: 2 })
   amount!: string;
 

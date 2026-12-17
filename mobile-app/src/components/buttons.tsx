@@ -25,6 +25,7 @@ export function PrimaryButton({
   tone?: 'brand' | 'destructive';
 }) {
   const { palette, fonts } = useAppTheme();
+  const foreground = tone === 'destructive' ? palette.onNegative : palette.onBrand;
   return (
     <Pressable
       accessibilityRole="button"
@@ -46,12 +47,12 @@ export function PrimaryButton({
         paddingVertical: space.sheetPaddingTop,
         opacity: disabled || busy ? 0.55 : 1,
       }}>
-      {showSpinner ? <ActivityIndicator size="small" color={palette.onBrand} accessible={false} /> : null}
-      {Icon ? <Icon size={18} color={palette.onBrand} accessible={false} /> : null}
+      {showSpinner ? <ActivityIndicator size="small" color={foreground} accessible={false} /> : null}
+      {Icon ? <Icon size={18} color={foreground} accessible={false} /> : null}
       <Text
         style={{
           flexShrink: 1,
-          color: palette.onBrand,
+          color: foreground,
           fontFamily: fonts.semibold,
           fontSize: typeScale.button,
           textAlign: 'center',
@@ -126,7 +127,7 @@ export function CompactAction({ label, accessibilityLabel = label, onPress, icon
   return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityState={{ selected, disabled: disabled || busy, busy }} disabled={disabled || busy} onPress={onPress} style={{ maxWidth: wrapLabel ? '100%' : undefined, minHeight: controlSize.minimumTarget, minWidth: controlSize.minimumTarget, alignItems: 'center', justifyContent: 'center', opacity: disabled || busy ? 0.55 : 1 }}>
     <View pointerEvents="none" style={{ maxWidth: wrapLabel ? '100%' : undefined, minHeight: variant === 'segmented' ? 44 : 36, minWidth: 36, width: variant === 'segmented' ? '100%' : undefined, paddingHorizontal: variant === 'icon' ? 0 : 12, paddingVertical: 7, borderRadius: variant === 'chip' ? 18 : 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: variant === 'quiet' ? 'transparent' : variant === 'segmented' ? selected ? palette.segmentedSelected : 'transparent' : selected ? palette.brandPrimary + '18' : palette.surfaceModal, borderWidth: variant === 'quiet' || variant === 'segmented' ? 0 : 1, borderColor: selected ? palette.brandPrimary : palette.fieldBorder }}>
       {icon ? <View accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{icon}</View> : null}
-      {variant !== 'icon' && !iconOnly ? <Text style={{ flexShrink: wrapLabel ? 1 : undefined, color: selected ? palette.brandPrimary : palette.textPrimary, fontFamily: fonts.medium, fontSize: typeScale.button, textAlign: 'center' }}>{label}</Text> : null}
+      {variant !== 'icon' && !iconOnly ? <Text style={{ flexShrink: 1, color: selected ? palette.brandPrimary : palette.textPrimary, fontFamily: fonts.medium, fontSize: typeScale.button, textAlign: 'center' }}>{label}</Text> : null}
     </View>
   </Pressable>;
 }

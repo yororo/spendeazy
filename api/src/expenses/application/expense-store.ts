@@ -37,6 +37,7 @@ export interface ExpenseRecord {
   expenseDate: string;
   description: string;
   amount: string;
+  exceptional?: boolean;
   source: ExpenseSource;
   createdAt: Date;
   updatedAt: Date;
@@ -67,6 +68,7 @@ export interface UpdateManualExpense {
   expenseDate?: string;
   description?: string;
   amount?: string;
+  exceptional?: boolean;
   expectedRevision: string;
 }
 

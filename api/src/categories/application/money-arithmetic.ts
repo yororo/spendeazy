@@ -8,7 +8,7 @@ export function subtractMoney(left: string, right: string): string {
   return formatCents(toCents(left) - toCents(right));
 }
 
-function toCents(value: string): bigint {
+export function toCents(value: string): bigint {
   if (!MONEY_PATTERN.test(value)) {
     throw new Error('Money values must contain at most two decimal places');
   }
@@ -22,11 +22,15 @@ function toCents(value: string): bigint {
   return isNegative ? -cents : cents;
 }
 
-function formatCents(cents: bigint): string {
+export function formatCents(cents: bigint): string {
   const isNegative = cents < 0n;
   const absoluteCents = isNegative ? -cents : cents;
   const wholeUnits = absoluteCents / 100n;
   const fractionalUnits = (absoluteCents % 100n).toString().padStart(2, '0');
 
   return `${isNegative ? '-' : ''}${wholeUnits.toString()}.${fractionalUnits}`;
+}
+
+export function addMoney(left: string, right: string): string {
+  return formatCents(toCents(left) + toCents(right));
 }

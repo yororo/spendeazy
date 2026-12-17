@@ -108,7 +108,7 @@ export class StatementImportOperationsController {
     summary:
       'Atomically confirm a complete reviewed import using a frozen operation UUID.',
     description:
-      'Identity is bound to the authenticated actor and original Space. Waits for concurrent execution. Identical successful replay returns the immutable result, including after archive. Identical rejected replay retains the original failure, including IMPORT_OPERATION_NOT_COMMITTED after recovery fencing.',
+      'Identity is bound to the authenticated actor and original Space. New operations require a Financial Account choice in coverage. Waits for concurrent execution. Identical successful replay returns the immutable result, including after archive. Identical rejected replay retains the original failure, including IMPORT_OPERATION_NOT_COMMITTED after recovery fencing.',
   })
   @ApiResponse({
     status: 201,

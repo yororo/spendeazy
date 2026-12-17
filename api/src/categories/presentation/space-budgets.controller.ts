@@ -1,46 +1,39 @@
 import {
   Body,
-  Controller,
-  Delete,
   Get,
-  Headers,
-  HttpCode,
-  HttpStatus,
-  Param,
+  Query,
+  Controller,
+  Post,
   Put,
+  HttpCode,
+  Param,
   Req,
-  Res,
 } from '@nestjs/common';
+import { warningSettings } from '../application/budget-warnings';
 import {
-  ApiExtraModels,
-  ApiHeader,
-  ApiOperation,
-  ApiParam,
-  ApiResponse,
-  ApiTags,
-} from '@nestjs/swagger';
-import type { Response } from 'express';
-import { API_PREFIX } from '../../config/app-config';
+  BudgetPlanCategoryDto,
+  BudgetPlanParamsDto,
+  BudgetPlanQueryDto,
+} from './budget-plan.dto';
+import { toSpaceCategoryResponse } from './category-response.mapper';
+import { ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { CategoryConfigurationsService } from '../application/category-configurations.service';
+import {
+  PreviewBudgetDto,
+  ConfirmBudgetDto,
+  BudgetPreviewDto,
+} from './schedule-revision.dto';
 import {
   requireAuthenticatedUserId,
   type AuthenticatedRequest,
 } from '../../authentication/authentication';
 import { ApiStandardErrorResponses } from '../../http/api-error.dto';
-import {
-  normalizeIfMatch,
-  requireOptimisticVersion,
-} from '../../http/optimistic-version';
 import { POSITIVE_INTEGER_ID_PATTERN } from '../../http/validation-patterns';
 import { SpaceAccessService } from '../../spaces/application/space-access.service';
-import { BudgetsService } from '../application/budgets.service';
-import type { BudgetRecord, PutBudgetInput } from '../application/budget-store';
-import { BudgetResponseDto } from './budget-response.dto';
-import { UpsertBudgetDto } from './budget.dto';
 import { SpaceCategoryParamsDto } from './space-category.dto';
 
 @Controller('users/me/spaces/:spaceId/categories/:categoryId/budget')
 @ApiTags('Budgets')
-@ApiExtraModels(BudgetResponseDto, UpsertBudgetDto)
 @ApiParam({
   name: 'spaceId',
   description: 'Positive bigint Space identifier encoded as a string.',
@@ -61,34 +54,13 @@ import { SpaceCategoryParamsDto } from './space-category.dto';
 })
 export class SpaceBudgetsController {
   constructor(
-    private readonly budgetsService: BudgetsService,
+    private readonly budgetsService: CategoryConfigurationsService,
     private readonly spaceAccessService: SpaceAccessService,
   ) {}
 
-  @Put()
-  @ApiOperation({
-    summary: 'Create or replace a Budget in an authorized Space.',
-  })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'Budget replaced.',
-    type: BudgetResponseDto,
-  })
-  @ApiResponse({
-    status: HttpStatus.CREATED,
-    description: 'Budget created.',
-    type: BudgetResponseDto,
-    headers: {
-      Location: {
-        required: true,
-        description: 'Relative canonical URI of the created Budget.',
-        schema: {
-          type: 'string',
-          example: `/${API_PREFIX}/users/me/spaces/7/categories/42/budget`,
-        },
-      },
-    },
-  })
+  @Post('preview')
+  @HttpCode(200)
+  @ApiResponse({ status: 200, type: BudgetPreviewDto })
   @ApiStandardErrorResponses(
     'UnauthenticatedError',
     'UserNotProvisionedError',
@@ -100,70 +72,20 @@ export class SpaceBudgetsController {
     'HttpError',
     'InternalError',
   )
-  async putBudget(
+  async preview(
     @Req() request: AuthenticatedRequest,
-    @Param() params: SpaceCategoryParamsDto,
-    @Body() input: UpsertBudgetDto,
-    @Res({ passthrough: true }) response: Response,
-  ): Promise<BudgetResponseDto> {
-    const userId = requireAuthenticatedUserId(request);
-    await this.spaceAccessService.requireWriteAccess(userId, params.spaceId);
-    const result = await this.budgetsService.putBudgetInSpace(
-      params.spaceId,
-      params.categoryId,
-      toBudgetUpdate(input),
+    @Param() { spaceId, categoryId }: SpaceCategoryParamsDto,
+    @Body() input: PreviewBudgetDto,
+  ) {
+    await this.spaceAccessService.requireWriteAccess(
+      requireAuthenticatedUserId(request),
+      spaceId,
     );
-    if (result.created) {
-      response.status(HttpStatus.CREATED);
-      response.setHeader('Location', spaceBudgetLocation(params));
-    }
-
-    return toBudgetResponse(result.budget);
+    return this.budgetsService.reviseBudget(spaceId, categoryId, input);
   }
 
-  @Get()
-  @ApiOperation({ summary: 'Get a Category Budget in an authorized Space.' })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'Budget.',
-    type: BudgetResponseDto,
-  })
-  @ApiStandardErrorResponses(
-    'UnauthenticatedError',
-    'UserNotProvisionedError',
-    'ValidationError',
-    'NotFoundError',
-    'NotAcceptableError',
-    'InternalError',
-  )
-  async getBudget(
-    @Req() request: AuthenticatedRequest,
-    @Param() params: SpaceCategoryParamsDto,
-  ): Promise<BudgetResponseDto> {
-    const userId = requireAuthenticatedUserId(request);
-    await this.spaceAccessService.requireReadAccess(userId, params.spaceId);
-    return toBudgetResponse(
-      await this.budgetsService.getBudgetInSpace(
-        params.spaceId,
-        params.categoryId,
-      ),
-    );
-  }
-
-  @Delete()
-  @HttpCode(HttpStatus.NO_CONTENT)
-  @ApiOperation({ summary: 'Delete a Category Budget in an authorized Space.' })
-  @ApiResponse({
-    status: HttpStatus.NO_CONTENT,
-    description: 'Budget deleted.',
-  })
-  @ApiHeader({
-    name: 'if-match',
-    required: true,
-    description:
-      'Budget updatedAt timestamp from the last read. The delete is rejected when it is stale.',
-    schema: { type: 'string' },
-  })
+  @Put()
+  @ApiResponse({ status: 200, type: BudgetPreviewDto })
   @ApiStandardErrorResponses(
     'UnauthenticatedError',
     'UserNotProvisionedError',
@@ -171,48 +93,80 @@ export class SpaceBudgetsController {
     'NotFoundError',
     'ConflictError',
     'NotAcceptableError',
+    'UnsupportedMediaTypeError',
+    'HttpError',
     'InternalError',
   )
-  async deleteBudget(
+  async confirm(
     @Req() request: AuthenticatedRequest,
-    @Param() params: SpaceCategoryParamsDto,
-    @Headers('if-match') ifMatch?: string,
-  ): Promise<void> {
-    const userId = requireAuthenticatedUserId(request);
-    await this.spaceAccessService.requireWriteAccess(userId, params.spaceId);
-    await this.budgetsService.deleteBudgetInSpace(
-      params.spaceId,
-      params.categoryId,
-      requireOptimisticVersion(
-        normalizeIfMatch(ifMatch),
-        'Budget',
-        '/headers/if-match',
-      ),
+    @Param() { spaceId, categoryId }: SpaceCategoryParamsDto,
+    @Body() input: ConfirmBudgetDto,
+  ) {
+    await this.spaceAccessService.requireWriteAccess(
+      requireAuthenticatedUserId(request),
+      spaceId,
     );
+    return this.budgetsService.reviseBudget(spaceId, categoryId, input, input);
   }
 }
 
-function toBudgetUpdate(input: UpsertBudgetDto): PutBudgetInput {
-  return {
-    amount: input.amount,
-    period: input.period,
-    ...(input.updatedAt === undefined
-      ? {}
-      : { expectedUpdatedAt: input.updatedAt }),
-  };
-}
+@Controller('users/me/spaces/:spaceId/budget-plan')
+@ApiTags('Budgets')
+@ApiParam({
+  name: 'spaceId',
+  schema: { type: 'string', pattern: POSITIVE_INTEGER_ID_PATTERN.source },
+})
+export class SpaceBudgetPlanController {
+  constructor(
+    private readonly budgetsService: CategoryConfigurationsService,
+    private readonly spaceAccessService: SpaceAccessService,
+  ) {}
 
-export function toBudgetResponse(budget: BudgetRecord): BudgetResponseDto {
-  return {
-    id: budget.id,
-    categoryId: budget.categoryId,
-    amount: budget.amount,
-    period: budget.period,
-    createdAt: budget.createdAt.toISOString(),
-    updatedAt: budget.updatedAt.toISOString(),
-  };
-}
-
-function spaceBudgetLocation(params: SpaceCategoryParamsDto): string {
-  return `/${API_PREFIX}/users/me/spaces/${params.spaceId}/categories/${params.categoryId}/budget`;
+  @Get()
+  @ApiResponse({ status: 200, type: [BudgetPlanCategoryDto] })
+  @ApiStandardErrorResponses(
+    'UnauthenticatedError',
+    'UserNotProvisionedError',
+    'ValidationError',
+    'NotFoundError',
+    'HttpError',
+    'InternalError',
+  )
+  async read(
+    @Req() request: AuthenticatedRequest,
+    @Param() { spaceId }: BudgetPlanParamsDto,
+    @Query() { month }: BudgetPlanQueryDto,
+  ): Promise<BudgetPlanCategoryDto[]> {
+    await this.spaceAccessService.requireReadAccess(
+      requireAuthenticatedUserId(request),
+      spaceId,
+    );
+    const rows = await this.budgetsService.readBudgetPlan(spaceId, month);
+    return rows.map(
+      ({ category, version, total, payments, exceptions, upcoming }) => ({
+        category: toSpaceCategoryResponse(category),
+        version: version
+          ? {
+              amount: version.amount,
+              effectiveMonth: version.effectiveMonth,
+              months: [...version.months],
+              frequency: version.frequency,
+              currency: 'PHP',
+              ...warningSettings(version),
+            }
+          : null,
+        total,
+        payments,
+        exceptions: exceptions.map(
+          ({ originalMonth, targetMonth, amountOverride, skipped }) => ({
+            originalMonth,
+            targetMonth,
+            amountOverride,
+            skipped,
+          }),
+        ),
+        upcoming,
+      }),
+    );
+  }
 }

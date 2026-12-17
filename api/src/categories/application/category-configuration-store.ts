@@ -1,6 +1,6 @@
 import type { CategoryColor } from './category-color';
 import type { CategoryIconKey } from './category-icon';
-import type { BudgetPeriod, BudgetRecord } from './budget-store';
+import type { CategorySchedule, WarningOptions } from './monthly-allocation';
 import type { CategoryRecord } from './category-store';
 import type {
   CategoryRuleRecord,
@@ -13,7 +13,7 @@ export const CATEGORY_CONFIGURATION_STORE = Symbol(
 
 export interface CategoryConfigurationRecord {
   category: CategoryRecord;
-  budget: BudgetRecord | null;
+  budget: CategoryConfigurationBudget | null;
   rules: CategoryRuleRecord[];
   rulesRevision: string;
 }
@@ -25,9 +25,11 @@ export interface CategoryConfigurationFields {
   isActive: boolean;
 }
 
-export interface CategoryConfigurationBudget {
+export interface CategoryConfigurationBudget extends WarningOptions {
   amount: string;
-  recurrence: BudgetPeriod;
+  frequency: 'monthly' | 'annual' | 'selected';
+  months: number[];
+  effectiveMonth: string;
 }
 
 export interface CategoryConfigurationInput extends CategoryConfigurationFields {
@@ -46,7 +48,7 @@ export interface CategoryConfigurationTransaction {
   readonly rulesRevision: string;
   findCategory(categoryId: string): Promise<CategoryRecord | null>;
   findCategoryByNormalizedName(name: string): Promise<CategoryRecord | null>;
-  findBudget(categoryId: string): Promise<BudgetRecord | null>;
+  findBudget(categoryId: string): Promise<CategoryConfigurationBudget | null>;
   findAllRules(): Promise<CategoryRuleRecord[]>;
   createCategory(
     spaceId: string,
@@ -56,10 +58,18 @@ export interface CategoryConfigurationTransaction {
     categoryId: string,
     fields: CategoryConfigurationFields,
   ): Promise<CategoryRecord | null>;
-  replaceBudget(
+  planSchedules(): ReturnType<CategoryConfigurationStore['readPlan']>;
+  schedule(categoryId: string): Promise<CategorySchedule>;
+  actuals(categoryId: string): Promise<{ month: string; actual: string }[]>;
+  appendVersion(
     categoryId: string,
-    budget: CategoryConfigurationBudget | null,
+    budget: CategoryConfigurationBudget,
   ): Promise<void>;
+  saveException(
+    categoryId: string,
+    exception: CategorySchedule['exceptions'][number],
+  ): Promise<void>;
+  bumpRevision(categoryId: string): Promise<void>;
   replaceRules(
     categoryId: string,
     rules: NormalizedReplacementCategoryRule[],
@@ -68,6 +78,9 @@ export interface CategoryConfigurationTransaction {
 }
 
 export interface CategoryConfigurationStore {
+  readPlan(
+    spaceId: string,
+  ): Promise<{ category: CategoryRecord; schedule: CategorySchedule }[]>;
   findInSpace(
     spaceId: string,
     categoryId: string,

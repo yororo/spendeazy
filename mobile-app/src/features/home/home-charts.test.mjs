@@ -17,7 +17,9 @@ const compiled = await build({
   },
   bundle: true, write: false, platform: 'node', format: 'cjs', packages: 'external', jsx: 'automatic',
   plugins: [{ name: 'native-boundaries', setup(builder) {
-    builder.onResolve({ filter: /^@\// }, ({ path }) => ({ path, external: true }));
+    builder.onResolve({ filter: /^@\// }, ({ path }) => path === '@/components/review-charts'
+      ? { path: fileURLToPath(new URL('../../components/review-charts.tsx', import.meta.url)) }
+      : { path, external: true });
   } }],
 });
 const button = ({ label, onPress, ...props }) => React.createElement('Action', { ...props, label, onPress });
@@ -31,7 +33,7 @@ new Function('require', 'module', compiled.outputFiles[0].text)((name) => {
   if (name === 'react-native-svg') return { __esModule: true, default: 'Svg', G: 'G', Line: 'Line', Polyline: 'Polyline', Rect: 'Rect', Circle: 'Circle', Path: 'Path', Polygon: 'Polygon' };
   if (name === 'lucide-react-native') return new Proxy({}, { get: (_, name) => name });
   if (name === '@/navigation/app-theme') return { useAppTheme: () => ({
-    palette: new Proxy({}, { get: () => '#123456' }), fonts: { regular: 'Outfit', medium: 'Outfit', semibold: 'Outfit' },
+    palette: new Proxy({}, { get: () => '#123456' }), fonts: { regular: 'Manrope', medium: 'Manrope', semibold: 'Manrope' },
   }) };
   if (name === '@/components/buttons') return { CompactAction: button, SecondaryButton: button };
   if (name === '@/components/choice-sheet') return { ChoiceSheet: ({ visible, children, ...props }) =>

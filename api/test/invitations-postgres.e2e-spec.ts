@@ -20,7 +20,6 @@ import { createAppModule } from '../src/app.module';
 import type { AppConfig } from '../src/config/app-config';
 import { BudgetEntity } from '../src/database/entities/budget.entity';
 import { CategoryEntity } from '../src/database/entities/category.entity';
-import { DEFAULT_CATEGORY_CATALOG } from '../src/categories/application/default-category-catalog';
 import { InMemoryInvitationAttemptLimiter } from '../src/invitations/application/invitation-attempt-limiter';
 import { CategoryRuleEntity } from '../src/database/entities/category-rule.entity';
 import { InvitationEntity } from '../src/database/entities/invitation.entity';
@@ -769,7 +768,7 @@ describeDatabase('Invite Codes with PostgreSQL', () => {
       await database.getRepository(CategoryEntity).countBy({
         spaceId: joinedBody.id,
       }),
-    ).toBe(DEFAULT_CATEGORY_CATALOG.length);
+    ).toBe(0);
     expect(
       await database.getRepository(BudgetEntity).countBy({
         categoryId: In(

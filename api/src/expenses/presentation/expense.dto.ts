@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
 import {
+  IsBoolean,
   IsIn,
   IsInt,
   IsString,
@@ -238,10 +239,19 @@ export class CreateManualExpenseDto {
   minProperties: 1,
 } as ApiSchemaOptionsWithAdditionalProperties)
 @requireAtLeastOneField(
-  ['expenseDate', 'description', 'amount', 'categoryId'],
+  ['expenseDate', 'description', 'amount', 'categoryId', 'exceptional'],
   'At least one expense field is required',
 )
 export class UpdateManualExpenseDto {
+  @ValidateIf((_, value) => value !== undefined)
+  @IsBoolean()
+  @ApiPropertyOptional({
+    description:
+      'Set or clear an explicit Exceptional Expense mark. Recorded spending is retained.',
+    type: Boolean,
+  })
+  exceptional?: boolean;
+
   @ValidateIf((_, value) => value !== undefined)
   @IsString()
   @Validate(IsDomainDateConstraint)

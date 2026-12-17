@@ -1,3 +1,12 @@
+import { SpendingHabitsService } from '../src/reporting/application/spending-habits.service';
+import { MonthlyReviewService } from '../src/reporting/application/monthly-review.service';
+import { MonthlyReviewAcknowledgementEntity } from '../src/database/entities/monthly-review-acknowledgement.entity';
+import { BudgetScheduleVersionEntity } from '../src/database/entities/budget-schedule.entity';
+import {
+  AccountImportEntity,
+  CoverageConfirmationEntity,
+  FinancialAccountEntity,
+} from '../src/database/entities/statement-coverage.entity';
 import { randomUUID } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
@@ -15,9 +24,11 @@ import {
   type ClerkSession,
   type ClerkTokenVerifier,
 } from '../src/authentication/authentication';
+import { ExpenseActivityEntity } from '../src/database/entities/expense-activity.entity';
 import { MANILA_CLOCK } from '../src/http/manila-clock';
 import { createAppModule } from '../src/app.module';
 import type { HomeReportResponse } from '../src/reporting/application/home-report.service';
+import type { MonthlyReviewDto } from '../src/reporting/presentation/monthly-review-response.dto';
 import {
   HOME_REPORT_STORE,
   type HomeReportStore,
@@ -101,6 +112,9 @@ describeDatabase(
           categoryId: In(categories.map((category) => category.id)),
         });
       }
+      await database.getRepository(ExpenseActivityEntity).delete({
+        spaceId: In(createdSpaceIds),
+      });
       await database.getRepository(ExpenseEntity).delete({
         spaceId: In(createdSpaceIds),
       });
@@ -514,7 +528,7 @@ describeDatabase(
       },
     );
 
-    it('re-evaluates historical planning and checks after current configuration commands without changing actuals', async () => {
+    it('re-evaluates historical planning and checks for legacy Budget fixtures and activation commands without changing actuals', async () => {
       const fixture = await createFixture('current-configuration');
       const category = await createCategory(
         fixture,
@@ -597,6 +611,16 @@ describeDatabase(
         },
       ];
       for (const step of steps) {
+        // Legacy yearly reports still read budgets. Public schedule writes never mutate these fixtures.
+        await database
+          .getRepository(BudgetEntity)
+          .delete({ categoryId: category.id });
+        if (step.amount !== null)
+          await createBudget(
+            category.id,
+            step.recurrence === 'monthly' ? 'monthly' : 'yearly',
+            step.amount,
+          );
         const saved = await http()
           .put(path)
           .set(...authorization(fixture.identity))
@@ -605,14 +629,7 @@ describeDatabase(
             iconKey: configuration.category.iconKey,
             colorKey: configuration.category.colorKey,
             isActive: step.active,
-            budget:
-              step.amount === null
-                ? null
-                : {
-                    amount: step.amount,
-                    currency: 'PHP',
-                    recurrence: step.recurrence,
-                  },
+            budget: null,
             rules: [],
             expectedRevision: configuration.category.revision,
             expectedRulesRevision: configuration.rulesRevision,
@@ -925,6 +942,403 @@ describeDatabase(
       ).toBe(true);
     });
 
+    it('preserves review history through late imports, corrections, coverage gaps and historical revisions', async () => {
+      const fixture = await createFixture('acknowledged-review');
+      const { spaceId, userId } = fixture;
+      const month = '2026-06';
+      const reviews = application.get(MonthlyReviewService);
+      const read = () => reviews.getReviewInSpace(spaceId, month);
+      const acknowledge = (expectedRevision?: string) =>
+        reviews.acknowledgeInSpace(spaceId, month, userId, expectedRevision);
+      const log = database.getRepository(MonthlyReviewAcknowledgementEntity);
+      const category = await createCategory(fixture, 'Food', true, 'azure');
+      const version = await database
+        .getRepository(BudgetScheduleVersionEntity)
+        .save({
+          spaceId,
+          categoryId: category.id,
+          effectiveMonth: month,
+          amount: '12000.00',
+          frequency: 'monthly',
+          months: [],
+        });
+      const account = await database
+        .getRepository(FinancialAccountEntity)
+        .save({
+          spaceId,
+          startMonth: month,
+          nickname: 'Card',
+          provider: 'test-provider',
+          statementType: 'credit_card',
+        });
+      const confirmations = database.getRepository(CoverageConfirmationEntity);
+      const confirmation = await confirmations.save({
+        spaceId,
+        accountId: account.id,
+        fromDate: '2026-06-01',
+        toDate: '2026-06-30',
+        reason: 'independently_checked',
+      });
+      await saveExpense(fixture, category.id, '2026-06-04', '12000.00');
+      const original = await read();
+      expect(original.status).toBe('unreviewed');
+      const reviewPath = `/api/v1/users/me/spaces/${spaceId}/reporting/monthly-review`;
+      const outsider = await createFixture('monthly-review-outsider');
+      const annualPath = `/api/v1/users/me/spaces/${spaceId}/reporting/annual`;
+      await http().get(annualPath).expect(401);
+      await http()
+        .get(annualPath)
+        .set(...authorization(outsider.identity))
+        .expect(404);
+      await http()
+        .get(annualPath)
+        .query({ year: '0000' })
+        .set(...authorization(fixture.identity))
+        .expect(400);
+      await http()
+        .get(annualPath)
+        .set(...authorization(fixture.identity))
+        .expect(200)
+        .expect(({ body }) => {
+          expect(body).toMatchObject({
+            year: '2026',
+            completeMonthCount: 1,
+            comparison: { actual: '12000.00', allocated: '12000.00' },
+            forecastAllocated: '84000.00',
+          });
+        });
+      await http().get(`${reviewPath}/${month}`).expect(401);
+      await http()
+        .get(`${reviewPath}/${month}`)
+        .set(...authorization(outsider.identity))
+        .expect(404);
+      await http()
+        .get(`${reviewPath}/months`)
+        .set(...authorization(fixture.identity))
+        .expect(200)
+        .expect({
+          currentMonth: '2026-07',
+          latestCompleteMonth: month,
+          months: [
+            { month: '2026-07', status: 'in_progress' },
+            { month, status: 'complete' },
+          ],
+        });
+      await http()
+        .get(`${reviewPath}/${month}/categories/${category.id}`)
+        .set(...authorization(fixture.identity))
+        .expect(200)
+        .expect(({ body }) => {
+          expect(body).toMatchObject({
+            month,
+            expenses: [{ amount: '12000.00' }],
+          });
+        });
+      const [first, retry] = await Promise.all([
+        acknowledge(original.revision),
+        acknowledge(original.revision),
+      ]);
+      expect(first.acknowledgement?.id).toBe(retry.acknowledgement?.id);
+      expect(await log.countBy({ spaceId, month })).toBe(1);
+      await http()
+        .put(`${reviewPath}/${month}/acknowledgement`)
+        .set(...authorization(fixture.identity))
+        .send({ revision: original.revision })
+        .expect(200)
+        .expect(({ body }) => {
+          expect(body).toMatchObject({ status: 'reviewed' });
+        });
+
+      const statement = await saveStatementImport(
+        fixture,
+        '2026-06-15',
+        now.toISOString(),
+      );
+      await database.getRepository(AccountImportEntity).save({
+        spaceId,
+        accountId: account.id,
+        importId: statement.id,
+        fromDate: '2026-06-01',
+        toDate: '2026-06-15',
+      });
+      expect((await read()).status).toBe('reviewed');
+      const expense = await saveExpense(
+        fixture,
+        category.id,
+        '2026-06-10',
+        '4000.00',
+        {
+          statementImportId: statement.id,
+          sourceRowId: '1',
+        },
+      );
+      expect(await read()).toMatchObject({
+        status: 'updated',
+        acknowledgement: { id: first.acknowledgement?.id },
+        changes: {
+          categories: [
+            {
+              categoryId: category.id,
+              before: { actual: '12000.00' },
+              after: { actual: '16000.00' },
+            },
+          ],
+          findings: { after: [{ categoryId: category.id, kind: 'overrun' }] },
+        },
+      });
+      await expect(acknowledge(original.revision)).rejects.toMatchObject({
+        code: 'STALE_EDIT',
+      });
+      await database
+        .getRepository(ExpenseEntity)
+        .update(expense.id, { amount: '3500.00' });
+      expect((await read()).changes?.totals?.after.actual).toBe('15500.00');
+
+      await confirmations.update(confirmation.id, { revokedAt: now });
+      expect(await read()).toMatchObject({
+        status: 'updated',
+        changes: { coverage: { after: { status: 'incomplete' } } },
+      });
+      await expect(acknowledge()).rejects.toMatchObject({ code: 'CONFLICT' });
+      await confirmations.update(confirmation.id, { revokedAt: null });
+      await database
+        .getRepository(BudgetScheduleVersionEntity)
+        .update(version.id, { amount: '16000.00' });
+      const revised = await read();
+      expect(revised.changes?.totals?.after).toEqual({
+        actual: '15500.00',
+        allocated: '16000.00',
+        variance: '-500.00',
+      });
+      await http()
+        .get(annualPath)
+        .query({ year: '2026' })
+        .set(...authorization(fixture.identity))
+        .expect(200)
+        .expect(({ body }) => {
+          expect(body).toMatchObject({
+            comparison: revised.changes?.totals?.after,
+            forecastAllocated: '112000.00',
+          });
+        });
+      expect((await acknowledge(revised.revision)).status).toBe('reviewed');
+      expect((await read()).changes).toBeNull();
+      const history = await log.find({
+        where: { spaceId, month },
+        order: { id: 'ASC' },
+      });
+      expect(history.map(({ snapshot }) => snapshot.totals.allocated)).toEqual([
+        '12000.00',
+        '16000.00',
+      ]);
+    });
+
+    it('lets two members investigate, review and re-review a catch-up without changing Personal or archived Spaces', async () => {
+      const owner = await createFixture('catchup-owner');
+      const member = await createFixture('catchup-member');
+      const personal = await createFixture('catchup-personal');
+      const { spaceId } = owner;
+      const month = '2026-06';
+      await database
+        .getRepository(SpaceEntity)
+        .update(spaceId, { kind: 'shared', personalOwnerUserId: null });
+      await database.getRepository(SpaceMembershipEntity).save({
+        spaceId,
+        userId: member.userId,
+        accessLevel: 'write',
+      });
+      const category = await createCategory(owner, 'Food', true, 'azure');
+      const schedules = database.getRepository(BudgetScheduleVersionEntity);
+      await schedules.save({
+        spaceId,
+        categoryId: category.id,
+        effectiveMonth: month,
+        amount: '100.00',
+        frequency: 'monthly',
+        months: [],
+      });
+      const account = await database
+        .getRepository(FinancialAccountEntity)
+        .save({
+          spaceId,
+          startMonth: month,
+          nickname: 'Example Card',
+          provider: 'test-provider',
+          statementType: 'credit_card',
+        });
+      await saveExpense(owner, category.id, '2026-06-05', '35.00');
+      await saveExpense(owner, category.id, '2026-06-10', '90.00');
+      const personalCategory = await createCategory(
+        member,
+        'Food',
+        true,
+        'azure',
+      );
+      await saveExpense(member, personalCategory.id, '2026-06-08', '999.00');
+      const spacePath = '/api/v1/users/me/spaces/' + spaceId;
+      const reviewPath = spacePath + '/reporting/monthly-review';
+      const monthPath = reviewPath + '/' + month;
+      const coveragePath =
+        spacePath +
+        '/financial-accounts/' +
+        account.id +
+        '/coverage-confirmations';
+      const budgetPath = spacePath + '/categories/' + category.id + '/budget';
+      const personalPath =
+        '/api/v1/users/me/spaces/' +
+        member.spaceId +
+        '/reporting/monthly-review/' +
+        month;
+      const read = (identity: TestIdentity) =>
+        http()
+          .get(monthPath)
+          .set(...authorization(identity));
+      const acknowledge = (identity: TestIdentity, revision: string) =>
+        http()
+          .put(monthPath + '/acknowledgement')
+          .set(...authorization(identity))
+          .send({ revision });
+      const readPersonal = () =>
+        http()
+          .get(personalPath)
+          .set(...authorization(member.identity))
+          .expect(200);
+      const initialPersonal = (await readPersonal()).body as object;
+      await read(personal.identity).expect(404);
+      await http()
+        .get(personalPath)
+        .set(...authorization(owner.identity))
+        .expect(404);
+
+      const partial = (await read(owner.identity).expect(200)).body as {
+        revision: string;
+      };
+      expect(partial).toMatchObject({
+        report: { coverage: { status: 'incomplete' } },
+      });
+      await acknowledge(owner.identity, partial.revision).expect(409);
+      await http()
+        .post(coveragePath)
+        .set(...authorization(member.identity))
+        .send({
+          fromDate: '2026-06-01',
+          toDate: '2026-06-30',
+          reason: 'independently_checked',
+        })
+        .expect(201);
+      await http()
+        .get(reviewPath + '/months')
+        .set(...authorization(owner.identity))
+        .expect(200)
+        .expect(({ body }) => {
+          expect(body).toMatchObject({ latestCompleteMonth: month });
+        });
+      const original = (await read(owner.identity).expect(200))
+        .body as MonthlyReviewDto;
+      expect(original).toMatchObject({
+        status: 'unreviewed',
+        report: {
+          coverage: { status: 'complete' },
+        },
+      });
+      expect(
+        original.report.findings.find(({ kind }) => kind === 'overrun'),
+      ).toMatchObject({ categoryIds: [category.id] });
+      await http()
+        .get(monthPath + '/categories/' + category.id)
+        .set(...authorization(member.identity))
+        .expect(200)
+        .expect(({ body }) => {
+          expect(body).toMatchObject({
+            expenses: [{ amount: '90.00' }, { amount: '35.00' }],
+          });
+        });
+      await acknowledge(owner.identity, original.revision).expect(200);
+      await read(member.identity)
+        .expect(200)
+        .expect(({ body }) => {
+          expect(body).toMatchObject({ status: 'reviewed', changes: null });
+        });
+
+      const budget = {
+        action: 'recurring',
+        budget: {
+          amount: '150.00',
+          currency: 'PHP',
+          frequency: 'monthly',
+          months: [],
+          effectiveMonth: month,
+        },
+      };
+      const preview = (
+        await http()
+          .post(budgetPath + '/preview')
+          .set(...authorization(member.identity))
+          .send(budget)
+          .expect(200)
+      ).body as { token: string };
+      const confirmation = {
+        ...budget,
+        token: preview.token,
+        confirmCombined: false,
+      };
+      const confirmBudget = () =>
+        http()
+          .put(budgetPath)
+          .set(...authorization(member.identity))
+          .send(confirmation);
+      await confirmBudget().expect(200);
+      const updated = (await read(owner.identity).expect(200)).body as {
+        revision: string;
+      };
+      expect(updated).toMatchObject({
+        status: 'updated',
+        changes: {
+          totals: {
+            before: {
+              actual: '125.00',
+              allocated: '100.00',
+              variance: '25.00',
+            },
+            after: {
+              actual: '125.00',
+              allocated: '150.00',
+              variance: '-25.00',
+            },
+          },
+        },
+      });
+      await acknowledge(owner.identity, original.revision).expect(409);
+      await acknowledge(member.identity, updated.revision).expect(200);
+      const reviewed = (await read(owner.identity).expect(200)).body as object;
+      expect(reviewed).toMatchObject({ status: 'reviewed', changes: null });
+      expect((await readPersonal()).body).toEqual(initialPersonal);
+      const acknowledgements = database.getRepository(
+        MonthlyReviewAcknowledgementEntity,
+      );
+      const history = await acknowledgements.find({
+        where: { spaceId, month },
+        order: { id: 'ASC' },
+      });
+      expect(history.map(({ snapshot }) => snapshot.totals.allocated)).toEqual([
+        '100.00',
+        '150.00',
+      ]);
+      expect(history.map(({ actorUserId }) => actorUserId)).toEqual([
+        owner.userId,
+        member.userId,
+      ]);
+
+      await database
+        .getRepository(SpaceEntity)
+        .update(spaceId, { status: 'archived' });
+      await read(member.identity).expect(200).expect(reviewed);
+      await acknowledge(owner.identity, updated.revision).expect(403);
+      await confirmBudget().expect(403);
+      expect(await acknowledgements.countBy({ spaceId, month })).toBe(2);
+      await read(owner.identity).expect(200).expect(reviewed);
+    });
+
     function reportPath(fixture: { spaceId: string }) {
       return `/api/v1/users/me/spaces/${fixture.spaceId}/reporting/home`;
     }
@@ -945,6 +1359,306 @@ describeDatabase(
         .expect(200);
       return response.body as HomeReportResponse;
     }
+
+    it.each(['manual', 'imported'] as const)(
+      'recalculates habit evidence after marking a %s Expense without changing recorded spending',
+      async (source) => {
+        const fixture = await createFixture('exceptional-expense');
+        const outsider = await createFixture('exceptional-expense-outsider');
+        const { spaceId } = fixture;
+        const { id: categoryId } = await createCategory(
+          fixture,
+          'Medical',
+          true,
+          'azure',
+        );
+        await database.getRepository(BudgetScheduleVersionEntity).save({
+          spaceId,
+          categoryId,
+          effectiveMonth: '2026-05',
+          amount: '100.00',
+          frequency: 'monthly',
+          months: [],
+        });
+        const account = await database
+          .getRepository(FinancialAccountEntity)
+          .save({
+            spaceId,
+            startMonth: '2026-05',
+            nickname: 'Card',
+            provider: 'test-provider',
+            statementType: 'credit_card',
+          });
+        await database.getRepository(CoverageConfirmationEntity).save({
+          spaceId,
+          accountId: account.id,
+          fromDate: '2026-05-01',
+          toDate: '2026-06-30',
+          reason: 'independently_checked',
+        });
+        await saveExpense(fixture, categoryId, '2026-05-04', '120.00');
+        await saveExpense(fixture, categoryId, '2026-06-02', '90.00');
+        const statement =
+          source === 'imported'
+            ? await saveStatementImport(
+                fixture,
+                '2026-06-30',
+                '2026-07-01T00:00:00Z',
+              )
+            : null;
+        const expense = await saveExpense(
+          fixture,
+          categoryId,
+          '2026-06-04',
+          '30.00',
+          statement
+            ? { statementImportId: statement.id, sourceRowId: 'row-1' }
+            : {},
+        );
+        const spacePath = '/api/v1/users/me/spaces/' + spaceId;
+        const expensePath = spacePath + '/expenses/' + expense.id;
+        const reviewPath = spacePath + '/reporting/monthly-review';
+        const readHabits = () =>
+          http()
+            .get(reviewPath + '/habits')
+            .set(...authorization(fixture.identity))
+            .expect(200);
+        const readJune = () =>
+          http()
+            .get(reviewPath + '/2026-06')
+            .set(...authorization(fixture.identity))
+            .expect(200);
+        const mark = (exceptional: boolean, expectedRevision: string) =>
+          http()
+            .patch(expensePath)
+            .set(...authorization(fixture.identity))
+            .send({ exceptional, expectedRevision });
+        await readHabits().expect(({ body }) => {
+          expect(body).toMatchObject({
+            suggestions: [{ categoryId, firstIdentifiedMonth: '2026-06' }],
+          });
+        });
+        await http()
+          .patch(expensePath)
+          .set(...authorization(outsider.identity))
+          .send({ exceptional: true, expectedRevision: '1' })
+          .expect(404);
+        await http()
+          .patch(expensePath)
+          .set(...authorization(fixture.identity))
+          .send({ exceptional: 'true', expectedRevision: '1' })
+          .expect(400);
+        await mark(true, '1')
+          .expect(200)
+          .expect(({ body }) => {
+            expect(body).toMatchObject({
+              exceptional: true,
+              amount: '30.00',
+              revision: '2',
+            });
+          });
+        await mark(true, '2')
+          .expect(200)
+          .expect(({ body }) => {
+            expect(body).toMatchObject({ exceptional: true, revision: '2' });
+          });
+        await mark(false, '1').expect(409);
+        await readHabits().expect(({ body }) => {
+          expect(body).toMatchObject({ suggestions: [] });
+        });
+        await readJune().expect(({ body }) => {
+          expect(body).toMatchObject({
+            report: {
+              actual: '120.00',
+              variance: '20.00',
+              categories: [
+                {
+                  categoryId,
+                  actual: '120.00',
+                  patternActual: '90.00',
+                  exceptionalActual: '30.00',
+                },
+              ],
+              findings: [{ kind: 'overrun', categoryIds: [categoryId] }],
+            },
+          });
+        });
+        await http()
+          .get(reviewPath + '/2026-06/categories/' + categoryId)
+          .set(...authorization(fixture.identity))
+          .expect(200)
+          .expect(({ body }) => {
+            const { expenses } = body as { expenses: unknown[] };
+            expect(expenses).toContainEqual(
+              expect.objectContaining({
+                id: expense.id,
+                amount: '30.00',
+                exceptional: true,
+              }),
+            );
+          });
+        await mark(false, '2')
+          .expect(200)
+          .expect(({ body }) => {
+            expect(body).toMatchObject({ exceptional: false, revision: '3' });
+          });
+        await readHabits().expect(({ body }) => {
+          expect(body).toMatchObject({
+            suggestions: [{ categoryId, firstIdentifiedMonth: '2026-06' }],
+          });
+        });
+      },
+    );
+
+    it('shares one spending habit under concurrent acceptance and suppresses a dismissed suggestion for one Complete Month', async () => {
+      const fixture = await createFixture('habit-lifecycle');
+      const other = await createFixture('habit-other-member');
+      const { spaceId, userId } = fixture;
+      await database
+        .getRepository(SpaceEntity)
+        .update(spaceId, { kind: 'shared', personalOwnerUserId: null });
+      await database.getRepository(SpaceMembershipEntity).save({
+        spaceId,
+        userId: other.userId,
+        accessLevel: 'write',
+      });
+      const service = application.get(SpendingHabitsService);
+      const category = await createCategory(fixture, 'Food', true, 'azure');
+      const categoryId = category.id;
+      await database.getRepository(BudgetScheduleVersionEntity).save({
+        spaceId,
+        categoryId,
+        effectiveMonth: '2026-05',
+        amount: '100.00',
+        frequency: 'monthly',
+        months: [],
+      });
+      const account = await database
+        .getRepository(FinancialAccountEntity)
+        .save({
+          spaceId,
+          startMonth: '2026-05',
+          nickname: 'Card',
+          provider: 'test-provider',
+          statementType: 'credit_card',
+        });
+      const cover = (fromDate: string, toDate: string) =>
+        database.getRepository(CoverageConfirmationEntity).save({
+          spaceId,
+          accountId: account.id,
+          fromDate,
+          toDate,
+          reason: 'independently_checked',
+        });
+      for (const month of ['05', '06', '07', '08']) {
+        await saveExpense(fixture, categoryId, `2026-${month}-04`, '150.00');
+      }
+      await cover('2026-05-01', '2026-06-30');
+      const identified = await service.getHabitsInSpace(spaceId);
+      expect(identified.suggestions).toMatchObject([
+        {
+          categoryId,
+          firstIdentifiedMonth: '2026-06',
+          reason: 'consecutive_overruns',
+        },
+      ]);
+      await service.dismissInSpace(spaceId, userId, categoryId, '2026-06');
+      expect((await service.getHabitsInSpace(spaceId)).suggestions).toEqual([]);
+
+      now = new Date('2026-09-03T00:30:00.000+08:00');
+      await cover('2026-08-01', '2026-08-31');
+      expect((await service.getHabitsInSpace(spaceId)).suggestions).toEqual([]);
+      await cover('2026-07-01', '2026-07-31');
+      expect(
+        (await service.getHabitsInSpace(spaceId)).suggestions,
+      ).toMatchObject([{ categoryId, firstIdentifiedMonth: '2026-08' }]);
+
+      const [first, second] = await Promise.all([
+        service.acceptInSpace(spaceId, userId, categoryId, '2026-08'),
+        service.acceptInSpace(spaceId, other.userId, categoryId, '2026-08'),
+      ]);
+      expect(first.id).toBe(second.id);
+      expect(first.baseline).toEqual({
+        month: '2026-08',
+        actual: '150.00',
+        patternActual: '150.00',
+        allocated: '100.00',
+      });
+      expect((await service.getHabitsInSpace(spaceId)).ongoing).toHaveLength(1);
+      expect((await service.getHabitsInSpace(other.spaceId)).ongoing).toEqual(
+        [],
+      );
+
+      await service.discontinueInSpace(spaceId, other.userId, first.id);
+      expect(await service.getHabitsInSpace(spaceId)).toMatchObject({
+        ongoing: [],
+        suggestions: [],
+        history: [
+          { id: first.id, outcome: 'discontinued', endedMonth: '2026-08' },
+        ],
+        dismissals: [{ categoryId, throughMonth: '2026-06' }],
+      });
+
+      const initiated = await service.initiateInSpace(
+        spaceId,
+        userId,
+        categoryId,
+        '2026-08',
+      );
+      expect(initiated).toMatchObject({
+        origin: 'finding',
+        sourceMonth: '2026-08',
+      });
+      expect(initiated.id).not.toBe(first.id);
+
+      await saveExpense(fixture, categoryId, '2026-09-04', '90.00');
+      await cover('2026-09-01', '2026-11-30');
+      now = new Date('2026-12-03T00:30:00.000+08:00');
+      for (const month of ['10', '11']) {
+        await saveExpense(fixture, categoryId, `2026-${month}-04`, '150.00');
+      }
+      const [evaluated, repeated] = await Promise.all([
+        service.getHabitsInSpace(spaceId),
+        service.getHabitsInSpace(spaceId),
+      ]);
+      expect(repeated).toEqual(evaluated);
+      expect(evaluated).toMatchObject({
+        ongoing: [],
+        suggestions: [{ categoryId, firstIdentifiedMonth: '2026-11' }],
+        history: [
+          {
+            id: initiated.id,
+            outcome: 'resolved',
+            endedMonth: '2026-09',
+            progress: {
+              months: [
+                {
+                  month: '2026-09',
+                  previousMonth: '2026-08',
+                  changeFromBaseline: '-60.00',
+                },
+              ],
+            },
+          },
+          { id: first.id, outcome: 'discontinued' },
+        ],
+      });
+      const recurrence = await service.acceptInSpace(
+        spaceId,
+        other.userId,
+        categoryId,
+        '2026-11',
+      );
+      expect(recurrence.id).not.toBe(initiated.id);
+      await cover('2026-12-01', '2026-12-31');
+      now = new Date('2027-01-03T00:30:00.000+08:00');
+      await database
+        .getRepository(SpaceEntity)
+        .update(spaceId, { status: 'archived' });
+      expect(await service.getHabitsInSpace(spaceId)).toMatchObject({
+        ongoing: [{ id: recurrence.id, outcome: null }],
+      });
+    });
 
     async function createFixture(label: string) {
       const identity = createIdentity(label);

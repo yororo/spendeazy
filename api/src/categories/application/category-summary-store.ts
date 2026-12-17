@@ -14,6 +14,7 @@ export interface CategorySummaryRow {
   categoryIsActive: boolean;
   totalAmount: string;
   expenseCount: string;
+  allocationStatus: 'funded' | 'skipped' | 'unscheduled' | 'unconfigured';
   budgetAmount: string | null;
   budgetPeriod: BudgetPeriod | null;
 }

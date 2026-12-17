@@ -17,7 +17,6 @@ import { AccountDeletionOperationEntity } from '../src/database/entities/account
 import { TypeOrmCategoryStore } from '../src/categories/infrastructure/typeorm-category-store';
 import { TypeOrmCategorySummaryStore } from '../src/categories/infrastructure/typeorm-category-summary-store';
 import { DefaultCategoriesService } from '../src/categories/application/default-categories.service';
-import { DEFAULT_CATEGORY_CATALOG } from '../src/categories/application/default-category-catalog';
 import { TypeOrmSpaceStore } from '../src/spaces/infrastructure/typeorm-space-store';
 import { SpaceAccessService } from '../src/spaces/application/space-access.service';
 import { ExpensesService } from '../src/expenses/application/expenses.service';
@@ -65,7 +64,7 @@ describeDatabase('Spaces with PostgreSQL', () => {
     if (database?.isInitialized) await database.destroy();
   });
 
-  it('provisions one idempotent Personal Space and default Categories for a new User', async () => {
+  it('provisions one idempotent Personal Space without automatic Categories for a new User', async () => {
     const unique = randomUUID();
     const profileService = new FixedProfileService({
       fullName: 'New Space User',
@@ -114,10 +113,7 @@ describeDatabase('Spaces with PostgreSQL', () => {
         ],
       }),
     ]);
-    expect(persistedCategories).toHaveLength(DEFAULT_CATEGORY_CATALOG.length);
-    expect(
-      new Set(persistedCategories.map((category) => category.spaceId)),
-    ).toEqual(new Set([spaces[0].id]));
+    expect(persistedCategories).toHaveLength(0);
   });
 
   it('does not grant a different User read access to a Personal Space', async () => {

@@ -1,6 +1,6 @@
 import { Text } from 'react-native';
 
-import { typeScale } from '@/constants/theme';
+import { numericText, typeScale } from '@/constants/theme';
 import { displayMoneyAmount } from '@/navigation/money-amount';
 import { useAppTheme } from '@/navigation/app-theme';
 
@@ -13,10 +13,11 @@ export function MoneyAmount({ amount, variant = 'body' }: { amount: string; vari
       accessibilityLabel={`${shown} Philippine pesos`}
       style={{
         color: palette.textPrimary,
+        flexShrink: 1,
         fontFamily: variant === 'total' ? fonts.semibold : fonts.medium,
-        fontSize: variant === 'total' ? 42 : variant === 'row' ? 15 : typeScale.body,
+        fontSize: variant === 'total' ? typeScale.budgetTotal : variant === 'row' ? 15 : typeScale.body,
         letterSpacing: variant === 'total' ? -2 : 0,
-        fontVariant: ['tabular-nums'],
+        ...numericText,
       }}>
       {shown}
     </Text>

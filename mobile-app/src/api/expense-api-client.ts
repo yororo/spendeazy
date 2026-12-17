@@ -47,6 +47,7 @@ export interface CreateManualExpenseInput {
 }
 
 export type UpdateExpenseInput = Partial<CreateManualExpenseInput> & {
+  exceptional?: boolean;
   expectedRevision: string;
 };
 

@@ -8,7 +8,7 @@ import { SecondaryButton } from "@/components/buttons";
 import { CanvasBackground, DesignSurface } from "@/components/design-surface";
 import { BodyText, StackGap, SupportingText } from "@/components/screen";
 import { ScreenHeader } from "@/components/screen-header";
-import { space } from "@/constants/theme";
+import { space, typeScale } from "@/constants/theme";
 import { useAppTheme } from "@/navigation/app-theme";
 import { spaceIdentityLabel } from "@/application/spaces/active-space";
 import type { useStatementImportDetail } from "./use-statement-import-detail";
@@ -35,7 +35,7 @@ export function StatementImportDetailView({
       style={{
         color: palette.textPrimary,
         fontFamily: fonts.semibold,
-        fontSize: 15,
+        fontSize: typeScale.sectionTitle,
       }}
     >
       {label}
@@ -92,7 +92,7 @@ export function StatementImportDetailView({
                     remain available.
                   </SupportingText>
                 ) : null}
-                <DesignSurface style={{ padding: 22, gap: 10 }}>
+                <DesignSurface style={{ padding: space.screenHorizontal, gap: space.fieldLabelGap }}>
                   {heading(
                     (
                       {
@@ -114,7 +114,7 @@ export function StatementImportDetailView({
                   </View>
                   <BodyText>{`Destination: ${spaceIdentityLabel(c.active)} · Space ${c.active.id}`}</BodyText>
                 </DesignSurface>
-                <DesignSurface style={{ padding: 22, gap: 10 }}>
+                <DesignSurface style={{ padding: space.screenHorizontal, gap: space.fieldLabelGap }}>
                   {heading("Originally confirmed Expenses")}
                   <BodyText>
                     {confirmation
@@ -125,7 +125,7 @@ export function StatementImportDetailView({
                     <SupportingText>{`${confirmation.includedCount} included · ${confirmation.excludedCount} excluded`}</SupportingText>
                   ) : null}
                 </DesignSurface>
-                <DesignSurface style={{ padding: 22, gap: 10 }}>
+                <DesignSurface style={{ padding: space.screenHorizontal, gap: space.fieldLabelGap }}>
                   {heading("Current Expenses")}
                   <BodyText>{`${d.currentExpenses.count} nondeleted Expenses · ₱${d.currentExpenses.totalAmount}`}</BodyText>
                   <SecondaryButton
@@ -199,7 +199,7 @@ export function StatementImportDetailView({
           </StackGap>
         }
         renderItem={({ item: row }) => (
-          <DesignSurface style={{ padding: 22, gap: 10 }}>
+          <DesignSurface style={{ padding: space.screenHorizontal, gap: space.fieldLabelGap }}>
             {heading(
               `${row.disposition === "included" ? "Included" : "Excluded"} · Row ${row.originalEvidence.sourceOrder + 1} · Page ${row.originalEvidence.pageIndex + 1}`,
             )}

@@ -1,0 +1,57 @@
+# EAS reads this file from the git repository root. When it exists, .gitignore is not used.
+# Patterns here are the only extra exclusions besides the default .git and node_modules rules.
+# The native build only needs mobile-app source. EAS generates ios/ and android/ on the builder.
+
+.git/
+
+# Other project. Not part of the Expo build.
+/api/
+/docs/
+/openspec/
+/scripts/
+/local-test/
+/nv-captures/
+
+# Agent and editor metadata.
+.agents/
+.grok/
+.github/
+.cursor/
+.idea/
+.vscode/
+
+# Local native projects and their build output (android/app/build is about 1.3 GB).
+/mobile-app/android/
+/mobile-app/ios/
+/mobile-app/.expo/
+/mobile-app/dist/
+/mobile-app/web-build/
+/mobile-app/.kotlin/
+/mobile-app/design/
+
+# Rebuilt on EAS by the eas-build-post-install script.
+/mobile-app/src/features/statement-import/generated/
+
+# Secrets and signing material.
+.env
+.env.*
+!.env.example
+*.pem
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# Logs, caches, and local tooling output.
+*.log
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+.metro-health-check*
+*.tsbuildinfo
+*.orig.*
+*.hprof
+*.jsbundle
+.DS_Store
+expo-env.d.ts

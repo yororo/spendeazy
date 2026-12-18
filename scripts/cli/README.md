@@ -76,6 +76,27 @@ Run `node scripts/cli.mjs verify --only cli:unit` for isolated tests. For a live
 | `node scripts/cli.mjs stack down` twice | Both calls exit 0. |
 | `node scripts/cli.mjs stack status --json` | `ready` is false, `stateFile` is null and all four services are stopped. |
 
+## Native UI fixtures
+
+Use fixtures to review production mobile views with fictional data and a fixed initial state. The CLI can list scenarios offline. Preview and capture require the mobile development dependencies, Android Debug Bridge (ADB) on `PATH`, a booted Android emulator and an installed Spendeazy development build. See [Android development build setup](../../docs/testing/LOCAL_TESTING.md#4-metro-and-app). The fixture session uses its own Metro port and runs independently of PostgreSQL, the API and Clerk.
+
+```bash
+node scripts/cli.mjs ui list --json
+node scripts/cli.mjs ui preview --scenario annual-report.spending --theme dark
+node scripts/cli.mjs ui capture --scenario annual-report.spending --scenario annual-report.categories --theme both --width 360 --font-scale 1.3 --json
+node scripts/cli.mjs ui restore --serial emulator-5554
+```
+
+Use `--serial` to select a booted emulator when several are available. Preview stays interactive until Ctrl+C. Capture preserves scenario order and runs light before dark when you select `both`. The default theme is light. Omit `--width` and `--font-scale` to keep the emulator's current settings. Width is in dp and a font scale of `1.3` means 130% text.
+
+Preview and capture force-stop the running Spendeazy app on the selected emulator before opening the fixture session. Save any in-progress work first, since a force-stop discards unsaved in-memory state. After the fixture session ends, use `node scripts/cli.mjs stack relaunch` if the normal stack is running, or follow [daily startup](../../docs/testing/LOCAL_TESTING.md#daily-startup) to start it.
+
+Open the labeled `contact-sheet.png` in the reported `.local/ui/<run-id>/` directory to compare verified frames. Inspect the full PNG for labels, totals and text wrapping. `manifest.json` and `--json` output report request IDs, device and effective settings, outcomes, artifact paths relative to the run directory, and cleanup status. Successful images remain available when a later request fails. Capture exits nonzero if a frame, artifact or cleanup fails. Git ignores the evidence directory.
+
+After a forced termination or failed cleanup, run `ui restore --serial <serial>` on the same emulator. A successful restore can be repeated. If the CLI reports an ownership or emulator-setting conflict, review the identified state before retrying. The recovery record is kept until cleanup succeeds.
+
+To register an Annual Report scenario, add a stable ID and description to [catalog.json](../../mobile-app/src/dev/fixtures/catalog.json) and a matching typed factory to [scenarios.ts](../../mobile-app/src/dev/fixtures/scenarios.ts). Use fixed fictional data and local callbacks, and cover the initial state and replay in the fixture tests. Simulated navigation exercises local interactions and callback wiring. Use a signed-in development session to test real destinations and authenticated journeys.
+
 ## Project checks
 
 The `verify` command runs each project check. Each check writes a log under `.local/verify/runs/`.

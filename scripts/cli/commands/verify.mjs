@@ -41,7 +41,7 @@ export const CHECK_DEFINITIONS = [
     dependsOn: [],
     cwd: '.',
     command: 'node',
-    args: ['--test', 'scripts/cli/cli.test.mjs'],
+    args: ['--test', 'scripts/cli/*.test.mjs'],
   },
   {
     id: 'api:lint',

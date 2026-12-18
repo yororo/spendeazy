@@ -4,12 +4,12 @@ import { useRouter } from 'expo-router';
 import { loadAnnualReport } from '@/api/monthly-review-api-client';
 import { useAuthorizedClient } from '@/application/authorized-client';
 import { useSpaces } from '@/application/spaces/provider';
-import { SecondaryButton } from '@/components/buttons';
 import { Screen, SupportingText } from '@/components/screen';
 import { useFocusedReviewData } from '@/features/home/use-focused-review-data';
 
 import { type ReportMode } from './annual-report-model';
 import { AnnualReportView } from './annual-report-view';
+import { AnnualReportStatus } from './annual-report-status';
 
 type EntryProps = {
   mode: ReportMode;
@@ -57,9 +57,6 @@ function ScopedAnnualReport({ mode: entryMode, initialYear, initialCategoryId, h
           router.push({ pathname: '/category-investigation', params: { ...params, categoryId: selectedCategoryId } });
         } else router.push({ pathname: '/review-findings', params: { ...params, mode: 'report' } });
       }} />
-    {!report ? data.failed && !data.refreshing ? <>
-      <SupportingText>Annual report could not be loaded.</SupportingText>
-      <SecondaryButton label="Retry" onPress={data.refresh} />
-    </> : <SupportingText>Loading annual report…</SupportingText> : null}
+    {!report && <AnnualReportStatus failed={data.failed && !data.refreshing} onRetry={data.refresh} />}
   </Screen>;
 }

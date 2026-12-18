@@ -99,6 +99,7 @@ export function runAsync(command, args = [], options = {}) {
       cwd: options.cwd,
       env: options.env ?? process.env,
       stdio,
+      signal: options.signal,
       windowsHide: true,
     });
 

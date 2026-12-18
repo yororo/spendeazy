@@ -9,7 +9,8 @@ import { Text, View } from 'react-native';
 import { SignInTransitionProvider, useSignInTransition } from '@/features/auth/sign-in-transition';
 
 import { palette, typeScale } from '@/constants/theme';
-import { AppearanceGate, useAppTheme } from '@/navigation/app-theme';
+import { useAppTheme } from '@/navigation/app-theme';
+import { AppearanceGate } from '@/navigation/appearance-gate';
 import { observeAuthUser, useSessionSnapshot, session as sessionOwner } from '@/application/session-runtime';
 import { SecondaryButton } from '@/components/buttons';
 import { BodyText, Screen } from '@/components/screen';

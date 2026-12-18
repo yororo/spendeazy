@@ -1,0 +1,8 @@
+[
+  { "id": "annual-report.spending", "description": "Annual Report Spending with recorded Expenses and coverage gaps" },
+  { "id": "annual-report.categories", "description": "Annual Report Categories with sortable Budget comparisons" },
+  { "id": "annual-report.forecast", "description": "Annual Report Forecast with Scheduled Allocations" },
+  { "id": "annual-report.loading", "description": "Annual Report while loading" },
+  { "id": "annual-report.empty", "description": "Annual Report with no complete months" },
+  { "id": "annual-report.error", "description": "Annual Report load error with Retry" }
+]

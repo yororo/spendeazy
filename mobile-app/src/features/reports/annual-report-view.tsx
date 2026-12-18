@@ -30,6 +30,8 @@ function AnnualBars({ months, forecast, onMonth }: {
   onMonth: (month: ReportMonth) => void;
 }) {
   const { palette } = useAppTheme();
+  const { width, fontScale } = useWindowDimensions();
+  const compact = width / fontScale < 340;
   const scale = barScale(months, forecast);
   return <ReviewCard>
     <ReviewText kind="title">{forecast ? 'Monthly allocations' : 'Actual vs planned'}</ReviewText>
@@ -44,14 +46,14 @@ function AnnualBars({ months, forecast, onMonth }: {
       const enabled = !forecast && month.coverageStatus !== 'future';
       const row = <>
         <View style={{ flex: 1 }}><ReviewText>{name.slice(0, 3)}</ReviewText></View>
-        <View style={{ flex: 2.5, paddingHorizontal: space.rowGap }}>
+        <View style={{ flex: compact ? 2 : 2.5, paddingHorizontal: space.rowGap }}>
           <View style={{ height: space.fieldLabelGap, borderRadius: radius.control, flexDirection: 'row', backgroundColor: palette.meterTrack }}>
             <View style={{ width: `${fill}%`, backgroundColor: palette.chartBar, borderTopLeftRadius: radius.control, borderBottomLeftRadius: radius.control }} />
             <View style={{ width: `${excess}%`, backgroundColor: palette.meterExcess }} />
             {marker > 0 ? <View style={{ position: 'absolute', right: `${100 - marker}%`, width: space.rowGap / 2, top: -space.rowGap, bottom: -space.rowGap, backgroundColor: palette.textSecondary }} /> : null}
           </View>
         </View>
-        <View style={{ flex: 2.5, alignItems: 'flex-end' }}>
+        <View style={{ flex: compact ? 3 : 2.5, alignItems: 'flex-end' }}>
           <ReviewText numeric tone={excess > 0 ? 'negative' : undefined}>{label}</ReviewText>
           {annotation ? <ReviewText kind="support" numeric>{annotation}</ReviewText> : null}
         </View>

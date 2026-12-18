@@ -13,6 +13,7 @@ export function rootUsage() {
     'Commands:',
     '  doctor   Validate local tools, .env.local settings, and port availability',
     '  stack    Manage local PostgreSQL, API, Android emulator, and Metro/Expo',
+    '  ui       List, preview, and capture Android UI fixtures',
     '  verify   Run deterministic CI-parity verification checks with isolated Postgres',
     '  cloud    Validate a Linux cloud checkout or install Android tools',
     '  ci       Run GitHub Actions release and deployment tasks',
@@ -39,6 +40,8 @@ export async function runCli(argv) {
       return (await import('./cli/commands/doctor.mjs')).runDoctorCommand(rest);
     case 'stack':
       return (await import('./cli/commands/stack.mjs')).runStackCommand(rest);
+    case 'ui':
+      return (await import('./cli/commands/ui.mjs')).runUiCommand(rest);
     case 'verify':
       return (await import('./cli/commands/verify.mjs')).runVerifyCommand(rest);
     case 'ci':

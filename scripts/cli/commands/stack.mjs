@@ -103,7 +103,7 @@ export function parseAdbDevices(output) {
   return devices;
 }
 
-function listEmulators() {
+export function listEmulators() {
   if (!commandExists('adb')) return { adbAvailable: false, emulators: [] };
   const res = queryAdbDevices();
   if (!res.ok) return { adbAvailable: false, emulators: [] };
@@ -111,7 +111,7 @@ function listEmulators() {
   return { adbAvailable: true, emulators };
 }
 
-function isEmulatorBooted(serial) {
+export function isEmulatorBooted(serial) {
   const res = runSync('adb', ['-s', serial, 'shell', 'getprop', 'sys.boot_completed'], { timeoutMs: 10_000 });
   return res.ok && res.stdout.replace(/\r/g, '').trim() === '1';
 }

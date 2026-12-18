@@ -45,6 +45,23 @@ For automation, use `node scripts/cli.mjs stack status --json` and check `ready`
 
 For an interactive session, start with `node scripts/cli.mjs stack up --attach` from a stopped stack. With `--attach`, Ctrl+C stops Expo and the CLI cleans up its API and emulator, while PostgreSQL stays running. After finishing local tests, run `node scripts/cli.mjs stack down` again as part of cleanup (or before restarting the environment) to stop the entire stack, including PostgreSQL.
 
+## Review native UI fixtures
+
+Use an installed Android development build on a booted emulator with ADB on `PATH` and mobile development dependencies installed. Follow [Metro and app](#4-metro-and-app) to build the app if needed. The fixture CLI starts a separate Metro session and provides fictional data without signing in or starting the API.
+
+```sh
+node scripts/cli.mjs ui list
+node scripts/cli.mjs ui preview --scenario annual-report.spending --theme dark
+node scripts/cli.mjs ui capture --scenario annual-report.spending --scenario annual-report.categories --theme both --json
+node scripts/cli.mjs ui capture --scenario annual-report.spending --scenario annual-report.categories --theme both --width 360 --font-scale 1.3 --json
+```
+
+Stop preview with Ctrl+C before starting capture. Add `--serial <serial>` if several emulators are running. The first capture uses the emulator's current display settings. The second targets 360 dp and 130% text. In the contact sheet, compare light and dark at each size. Open the full PNGs to check label wrapping, alignment and totals. Read `manifest.json` in each reported `.local/ui/<run-id>/` directory to confirm effective settings and cleanup, and to identify failed requests in a partial run.
+
+Save any in-progress work in Spendeazy before launching a fixture. The CLI force-stops the running app on the selected emulator and discards unsaved in-memory state. After the fixture session ends, run `node scripts/cli.mjs stack relaunch` to reopen the normal app if the stack is running. If it is stopped, follow [daily startup](#daily-startup).
+
+If a run was forcibly terminated or cleanup failed, run `node scripts/cli.mjs ui restore --serial <serial>` against the same emulator. If the command reports a conflict, inspect the reported state before retrying. Use the [CLI fixture guide](../../scripts/cli/README.md#native-ui-fixtures) to register a scenario and interpret the artifacts. Fixtures simulate navigation with local callbacks. Test signed-in destinations and live data flows through [daily startup](#daily-startup).
+
 ## Manual troubleshooting only
 
 Use the steps below to isolate a failed service. Close manually started services yourself before returning to CLI startup.

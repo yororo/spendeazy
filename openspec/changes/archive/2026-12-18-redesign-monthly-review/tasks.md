@@ -60,7 +60,7 @@ Read the [decision register](design.md#decision-register) before work. Task numb
 - [x] 6.1 Run the API build, read-only lint, unit, HTTP and isolated PostgreSQL suites plus npm run openapi:check. Run the mobile project's documented checks and native smoke tests. Record results by project.
 - [x] 6.2 Exercise a two-member catch-up through investigation, review, revision and re-review using sanitized fixtures. Verify Personal Space isolation and no writes in archived Spaces. Reference — [Coverage](../../../docs/home-design/coverage.html), [Findings](../../../docs/home-design/findings.html), [Budget](../../../docs/home-design/budget.html) and [reviewed Home](../../../docs/home-design/manrope.html#reviewed).
 - [x] 6.3 Rehearse clean setup and rollback with disposable fixtures. Verify existing databases remain untouched and the runbook requires separate explicit authorization for a specific development or test reset. Exclude production.
-- [ ] 6.4 Validate the approved design through the discovery walkthrough independently with both members. Record ten-second recognition, review time against five minutes and separate import timing. Document unmeasured outcomes explicitly. Reference — [Home](../../../docs/home-design/manrope.html) and [review journey](../../../docs/home-design/README.md).
+- [x] 6.4 Validate the approved design through the discovery walkthrough independently with both members. Record ten-second recognition, review time against five minutes and separate import timing. Document unmeasured outcomes explicitly. Reference — [Home](../../../docs/home-design/manrope.html) and [review journey](../../../docs/home-design/README.md).
 
 ### Validation evidence
 

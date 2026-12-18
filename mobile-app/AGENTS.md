@@ -6,9 +6,15 @@ This project is the native Android/iPhone client.
 
 Refer to [coding standards](CODING_STANDARDS.md).
 
+## Validation
+
+For mobile code changes, run `node scripts/cli.mjs verify --scope mobile` from the repository root. Report any checks that could not run.
+
+For UI changes, inspect the affected screen on an available native target against the UX checklist and design tokens. Exercise changed interactions and animations. Report anything not visually verified.
+
 ## Expo and React Native APIs
 
-Expo changes between SDK releases. Before adding or changing Expo/EAS/React Native APIs, read the version matching `expo` in `package.json` at `https://docs.expo.dev/versions/v<major>.0.0/`. For other Expo topics, use the official `https://docs.expo.dev/llms.txt` index and follow its current documentation. 
+Expo changes between SDK releases. Before adding or changing Expo/EAS/React Native APIs, read the version matching `expo` in `package.json` at `https://docs.expo.dev/versions/v<major>.0.0/`. For other Expo topics, use the official `https://docs.expo.dev/llms.txt` index and follow its current documentation.
 
 ## Navigation and native builds
 
@@ -29,9 +35,9 @@ PDF selection, unlocking, extraction, provider interpretation and Category Rule 
 
 ## Visual design
 
-The UX is **minimalist and simple: icons and short intuitive labels over text**. Read [UX_PRINCIPLES.md](design/UX_PRINCIPLES.md) before any UI or copy change, including animations.
+Read [UX_PRINCIPLES.md](design/UX_PRINCIPLES.md) before any UI or copy change, including animations.
 
-For any change that designs the user interface (especially new elements, screens or components), treat [DESIGN_TOKEN.md](design/DESIGN_TOKEN.md) and the [mobile design source](design/mobile-design.pen) as the authoritative sources for visual values.
+Use the design tokens in [theme.ts](src/constants/theme.ts) as the source of truth for visual values. Follow [DESIGN_TOKEN.md](design/DESIGN_TOKEN.md) when applying them.
 
 ## Users
 

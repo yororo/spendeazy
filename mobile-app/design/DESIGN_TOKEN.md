@@ -4,19 +4,16 @@ How to execute [UX_PRINCIPLES.md](UX_PRINCIPLES.md) visually. The principles dec
 
 This file is generic. It holds rules, token roles and recipes only. Do not add per-screen, per-component or per-feature notes, node-ID maps, status/acceptance records or product copy here.
 
-## Sources of truth (in priority order)
+## Source of truth
 
-1. [`src/constants/theme.ts`](../src/constants/theme.ts): **all values** (colors per theme, fonts, type scale, spacing, radius, control sizes, gradient/canvas recipes). Read it; never copy values from memory or from this file.
-2. [`mobile-design.pen`](mobile-design.pen): visual reference for layout and composition. This is only to provide visual ideas, inspiration, and direction; not to be treated as the actual state. `.pen` files are encrypted; read only via the Pencil MCP tools. Sample data in it is illustrative. 
-3. Existing shared components in `src/components/`: the implementation of the recipes below.
-4. This file: rules for anything the above do not answer.
+The design tokens in [theme.ts](../src/constants/theme.ts) define visual values for both themes. Read them directly for colors, typography, spacing, radii, control sizes and surface recipes.
 
-The approved [Manrope gallery](../../docs/home-design/manrope.html) and its [shared styles](../../docs/home-design/home.css) define the common light and dark visual system. Use the gallery when it differs from the earlier Pencil boards.
+Use this guide to choose token roles and reuse [shared components](../src/components/) that implement these recipes. The [Manrope gallery](../../docs/home-design/manrope.html) illustrates the visual system. If it differs from the tokens, follow the tokens.
 
 ## Workflow
 
 1. Search `src/components/` and `theme.ts` for an existing component/token that fits. Reuse it (ux-principles rule 6).
-2. If none fits, compose from existing tokens. Look at the closest design-source screen for composition only.
+2. If none fits, compose from existing tokens.
 3. Add a new token only when a value is used in 2+ places or must differ per theme. Add it to `theme.ts` with a semantic name, with both themes.
 4. Verify: light and dark, 320-wide screen, large text, keyboard, safe areas, screen reader.
 5. If a design decision is missing, say so in the change summary. Do not invent a value and present it as design-derived.
@@ -29,7 +26,7 @@ The approved [Manrope gallery](../../docs/home-design/manrope.html) and its [sha
 - Never use a `state*` color for data encoding, or a data/category color for status.
 - Never convey meaning by color alone (pair with icon, text or shape).
 - Do not round values to a 4/8 grid; intermediate values (5, 7, 14, 22) are intentional. Use existing tokens.
-- Do not render a simulated phone frame, device indicators or absolute canvas coordinates. Design-source `fill_container` means "available space".
+- Do not render a simulated phone frame, device indicators or absolute canvas coordinates.
 - Layout must flex: reference width is 390, not fixed. Heights grow with content and text scaling.
 
 ## Token map (roles, not values)
@@ -113,7 +110,7 @@ Reuse the shared `DesignSurface` variants.
 
 ## States and motion
 
-The design source does not define focus, pressed, loading, disabled or motion tokens. Treat these as implementation decisions:
+The theme does not define focus, pressed, loading, disabled or motion tokens. Treat these as implementation decisions:
 
 - Reuse existing semantic colors; do not label new values as design-derived.
 - Loading: use the shared skeleton component with existing track colors; keep loaded content visible during refresh.

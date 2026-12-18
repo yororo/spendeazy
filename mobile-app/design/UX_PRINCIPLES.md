@@ -13,7 +13,7 @@ Show the least UI that lets the user finish the task. Prefer icons and short, in
 3. **Explanations on demand.** Don't add subtitles, helper text, or descriptions for things the layout already shows. Put useful secondary explanations, such as calculation methods, chart interpretation, and exceptions, behind an accessible info button near the relevant heading. Keep errors, warnings, empty states with a next step, and destructive confirmations visible where needed.
 4. **Fewer elements.** Don't add a visible control, heading, or card when one tap or an existing element covers it. Put secondary options behind a popover or sheet.
 5. **Accessibility is not optional.** Icon-only controls still need an accessible label, a 48-unit minimum target, and no meaning conveyed by color alone (DESIGN_TOKEN.md "Controls and sizes", "Accessibility checklist").
-6. **Reuse before inventing.** Use existing shared components and the matching node in the design source. Don't add new patterns, colors or sizes without need.
+6. **Reuse before inventing.** Use existing shared components and design tokens. Don't add new patterns, colors or sizes without need.
 7. **Subtle, purposeful motion.** Animate to make the app feel alive and to explain what changed, never as decoration. See "Motion" below.
 8. **Minimal popovers.** Omit titles and close buttons when the trigger provides context; dismiss by selection or tapping outside.
 

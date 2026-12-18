@@ -4,7 +4,6 @@ Apply to API code changes and reviews. Follow established local conventions for 
 
 ## Implementation
 
-- Give functions/classes/modules one responsibility and abstraction level; use intent-revealing names and guard clauses.
 - Replace unexplained business literals with named constants; put environment settings in the existing configuration module. Add abstractions/dependencies to enforce a dependency boundary or test application rules independently; keep changes scoped.
 - Inject dependencies explicitly; minimize shared mutable state.
 - Expose only operations current callers need. Remove unused/commented-out code; comments explain rationale or constraints.

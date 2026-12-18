@@ -10,7 +10,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const require = createRequire(import.meta.url);
 const built = await build({
   stdin: {
-    contents: "export { MonthlyHomeView } from './monthly-home-view'; export { MonthPickerSheet } from '../coverage/month-picker-sheet'; export { selectReviewMonth } from './monthly-review-model';",
+    contents: "export { useMonthlyHome } from './use-monthly-home'; export { MonthlyHomeView } from './monthly-home-view'; export { MonthPickerSheet } from '../coverage/month-picker-sheet'; export { selectReviewMonth } from './monthly-review-model';",
     resolveDir: fileURLToPath(new URL('.', import.meta.url)),
   },
   bundle: true, write: false, platform: 'node', format: 'cjs', jsx: 'automatic', packages: 'external',
@@ -22,7 +22,12 @@ const built = await build({
   } }],
 
 });
+const client = { isCurrent: () => true };
+const reviewApi = {};
 const mocks = {
+  'expo-router': { useFocusEffect: effect => React.useEffect(effect, [effect]) },
+  '@/application/authorized-client': { useAuthorizedClient: () => client },
+  '@/api/monthly-review-api-client': reviewApi,
   'react-native': { View: 'View', Text: 'Text', Pressable: 'Pressable' },
   'react-native-svg': { default: 'Svg', Circle: 'Circle', __esModule: true },
   'lucide-react-native': new Proxy({}, { get: () => 'Icon' }),
@@ -153,4 +158,33 @@ test('an updated review shows the previous acknowledgement and changed totals be
   await home.press('Mark November as reviewed');
   assert.deepEqual(home.calls, [['acknowledge', november]]);
   assert.equal(home.action('Mark November as reviewed'), undefined);
+});
+
+test('Home saves the selected revision once and refreshes after acknowledgement', async t => {
+  const saves = [];
+  let revision = 'original';
+  Object.assign(reviewApi, {
+    loadReviewMonths: async () => ({ currentMonth: december, latestCompleteMonth: november, months: [] }),
+    loadSpendingHabits: async () => { throw Error('Habits unavailable'); },
+    loadMonthlyReview: async (_, space, month) => ({
+      revision, report: { month, assessment: 'findings', coverage: { status: 'complete' } },
+    }),
+    acknowledgeMonthlyReview: async (_, ...args) => {
+      saves.push(args);
+      revision = 'updated';
+    },
+  });
+  let home;
+  function Home() {
+    home = module.exports.useMonthlyHome('7', true);
+    return null;
+  }
+  let tree;
+  await act(async () => { tree = create(React.createElement(Home)); });
+  t.after(async () => { await act(async () => tree.unmount()); });
+  await act(async () => home.requestAcknowledgement());
+  await act(async () => Promise.all([home.confirmation.confirm(), home.confirmation.confirm()]));
+  assert.deepEqual(saves, [['7', november, 'original']]);
+  assert.equal(home.confirmation, undefined);
+  assert.equal(home.value.review.revision, 'updated');
 });

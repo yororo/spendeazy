@@ -12,6 +12,18 @@ export default tseslint.config(
   ...tseslint.configs.recommendedTypeChecked,
   eslintPluginPrettierRecommended,
   {
+    files: ['src/**/application/**/*.ts'],
+    ignores: ['**/*.spec.ts'],
+    rules: {
+      'no-restricted-imports': ['error', {
+        patterns: [{
+          group: ['**/http/**', '**/presentation/**', '**/infrastructure/**', 'typeorm', 'typeorm/**', '@nestjs/typeorm'],
+          message: 'Keep application rules independent of HTTP and persistence adapters.',
+        }],
+      }],
+    },
+  },
+  {
     languageOptions: {
       globals: {
         ...globals.node,

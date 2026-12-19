@@ -4,7 +4,7 @@ import type { SpaceAccessService } from '../../spaces/application/space-access.s
 import type { CategoryRecord } from '../application/category-store';
 import type { CategoryConfigurationsService } from '../application/category-configurations.service';
 import type { CategoriesService } from '../application/categories.service';
-import { RequestValidationError } from '../../http/request-validation-error';
+import { RequestValidationError } from '../../errors/request-validation-error';
 import { SpaceCategoriesController } from './space-categories.controller';
 
 describe('SpaceCategoriesController', () => {

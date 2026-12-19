@@ -28,7 +28,7 @@ import {
   type AuthenticatedRequest,
 } from '../../authentication/authentication';
 import { ApiStandardErrorResponses } from '../../http/api-error.dto';
-import { POSITIVE_INTEGER_ID_PATTERN } from '../../http/validation-patterns';
+import { POSITIVE_INTEGER_ID_PATTERN } from '../../normalization/validation-patterns';
 import { SpaceAccessService } from '../../spaces/application/space-access.service';
 import { SpaceCategoryParamsDto } from './space-category.dto';
 

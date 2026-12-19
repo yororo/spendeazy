@@ -1,8 +1,5 @@
-import {
-  ApplicationError,
-  type ErrorDetail,
-} from '../errors/application-error';
-import { VALIDATION_FAILED_CODE } from '../errors/application-error-codes';
+import { ApplicationError, type ErrorDetail } from './application-error';
+import { VALIDATION_FAILED_CODE } from './application-error-codes';
 
 export class RequestValidationError extends ApplicationError {
   constructor(details: ErrorDetail[]) {

@@ -3,7 +3,7 @@ import { BUDGET_PERIODS, type BudgetPeriod } from '../application/budget-store';
 import {
   POSITIVE_INTEGER_ID_PATTERN,
   POSITIVE_TWO_DECIMAL_AMOUNT_PATTERN,
-} from '../../http/validation-patterns';
+} from '../../normalization/validation-patterns';
 
 type ApiSchemaOptionsWithAdditionalProperties = {
   name?: string;

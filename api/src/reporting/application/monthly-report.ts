@@ -10,7 +10,7 @@ import {
   formatCents,
   toCents,
 } from '../../categories/application/money-arithmetic';
-import { daysInMonth } from '../../http/domain-date';
+import { daysInMonth } from '../../calendar/domain-date';
 import { calculateMonthCoverage } from '../../statement-imports/application/month-coverage';
 import type {
   MonthlyReportCategory,

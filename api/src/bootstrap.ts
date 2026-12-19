@@ -3,7 +3,7 @@ import { json, raw, urlencoded } from 'express';
 import { MAX_REQUEST_BODY_SIZE } from './config/app-config';
 import { ApiExceptionFilter } from './http/api-exception.filter';
 import { JsonContractGuard } from './http/json-contract.guard';
-import { RequestValidationError } from './http/request-validation-error';
+import { RequestValidationError } from './errors/request-validation-error';
 import { toValidationDetails } from './http/validation-details';
 import { configureApiRouting } from './http/api-routing';
 import { ClerkAuthenticationGuard } from './authentication/clerk-authentication.guard';

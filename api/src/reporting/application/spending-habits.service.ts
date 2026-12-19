@@ -5,12 +5,12 @@ import {
   RESOURCE_NOT_FOUND_CODE,
   VALIDATION_FAILED_CODE,
 } from '../../errors/application-error-codes';
-import { isValidDomainDate } from '../../http/domain-date';
+import { isValidDomainDate } from '../../calendar/domain-date';
 import {
   MANILA_CLOCK,
   todayInManila,
   type ManilaClock,
-} from '../../http/manila-clock';
+} from '../../calendar/manila-clock';
 import { habitMonth, nextReportMonth, suggestHabit } from './habit-suggestions';
 import { evaluateHabit, type HabitProgress } from './habit-progress';
 import { calculateMonthlyReports } from './monthly-report';

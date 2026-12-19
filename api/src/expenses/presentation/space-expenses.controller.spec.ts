@@ -117,7 +117,7 @@ describe('SpaceExpensesController', () => {
   it('passes expectedRevision for updates and If-Match for retained deletes', async () => {
     const expense = expenseRecord();
     const service = {
-      updateSharedExpenseInSpace: jest.fn().mockResolvedValue(expense),
+      updateExpenseInSpace: jest.fn().mockResolvedValue(expense),
       deleteExpenseInSpace: jest.fn().mockResolvedValue({
         ...expense,
         deletedAt: new Date('2026-09-20T00:00:00.000Z'),
@@ -142,7 +142,7 @@ describe('SpaceExpensesController', () => {
       { spaceId: '10', expenseId: '100' },
       'W/"1"',
     );
-    expect(service.updateSharedExpenseInSpace).toHaveBeenCalledWith(
+    expect(service.updateExpenseInSpace).toHaveBeenCalledWith(
       '7',
       '10',
       '100',
@@ -158,7 +158,7 @@ describe('SpaceExpensesController', () => {
 
   it('rejects writes without a revision precondition', async () => {
     const service = {
-      updateSharedExpenseInSpace: jest.fn(),
+      updateExpenseInSpace: jest.fn(),
       deleteExpenseInSpace: jest.fn(),
     };
     const controller = new SpaceExpensesController(
@@ -197,7 +197,7 @@ describe('SpaceExpensesController', () => {
         }),
       ],
     });
-    expect(service.updateSharedExpenseInSpace).not.toHaveBeenCalled();
+    expect(service.updateExpenseInSpace).not.toHaveBeenCalled();
     expect(service.deleteExpenseInSpace).not.toHaveBeenCalled();
   });
 

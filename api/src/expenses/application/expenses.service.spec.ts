@@ -31,6 +31,7 @@ describe('ExpensesService', () => {
       categoryStore,
       expenseStore,
       expenseStore,
+      { create: jest.fn(), findByExpenseInSpace: jest.fn() },
     );
 
     const createdExpense = await service.createManualExpenseInSpace(
@@ -82,9 +83,11 @@ describe('ExpensesService', () => {
       categoryStore,
       expenseStore,
       expenseStore,
+      { create: jest.fn(), findByExpenseInSpace: jest.fn() },
     );
 
-    const updatedExpense = await service.updateManualExpenseInSpace(
+    const lookup = jest.spyOn(expenseStore, 'findByIdInHistoryInSpace');
+    const updatedExpense = await service.updateExpenseInSpace(
       'member-2',
       'space-7',
       '1',
@@ -95,6 +98,7 @@ describe('ExpensesService', () => {
       },
     );
 
+    expect(lookup).toHaveBeenCalledTimes(1);
     expect(expenseStore.spaceUpdatedInput).toEqual({
       categoryId: '43',
       description: 'Shared dinner',
@@ -104,13 +108,13 @@ describe('ExpensesService', () => {
     expect(updatedExpense.addedByUserId).toBe('member-1');
 
     await expect(
-      service.updateManualExpenseInSpace('member-2', 'space-7', '1', {
+      service.updateExpenseInSpace('member-2', 'space-7', '1', {
         description: 'Conflicting edit',
         expectedRevision: '1',
       }),
     ).rejects.toBeInstanceOf(StaleEditError);
     await expect(
-      service.deleteManualExpenseInSpace('member-2', 'space-7', '1', '1'),
+      service.deleteExpenseInSpace('member-2', 'space-7', '1', '1'),
     ).rejects.toBeInstanceOf(StaleEditError);
   });
 
@@ -122,9 +126,10 @@ describe('ExpensesService', () => {
       new ExpenseCategoryStoreFake(),
       expenseStore,
       expenseStore,
+      { create: jest.fn(), findByExpenseInSpace: jest.fn() },
     );
 
-    await service.deleteManualExpenseInSpace(
+    await service.deleteExpenseInSpace(
       'member-2',
       'space-7',
       '1',
@@ -165,6 +170,7 @@ describe('ExpensesService', () => {
       new ExpenseCategoryStoreFake(),
       new ExpenseStoreFake(),
       importedStore,
+      { create: jest.fn(), findByExpenseInSpace: jest.fn() },
     );
 
     await expect(
@@ -188,6 +194,7 @@ describe('ExpensesService', () => {
       new ExpenseCategoryStoreFake(),
       expenseStore,
       expenseStore,
+      { create: jest.fn(), findByExpenseInSpace: jest.fn() },
     );
 
     await expect(
@@ -247,6 +254,7 @@ describe('ExpensesService', () => {
       new ExpenseCategoryStoreFake(),
       expenseStore,
       expenseStore,
+      { create: jest.fn(), findByExpenseInSpace: jest.fn() },
     );
 
     await expect(

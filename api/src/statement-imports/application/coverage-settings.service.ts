@@ -1,23 +1,25 @@
 import { Injectable, Inject, Optional } from '@nestjs/common';
 import { ApplicationError } from '../../errors/application-error';
-import { isValidDomainDate } from '../../http/domain-date';
+import { isValidDomainDate } from '../../calendar/domain-date';
 import {
   MANILA_CLOCK,
   todayInManila,
   systemManilaClock,
   type ManilaClock,
-} from '../../http/manila-clock';
-import { TypeOrmCoverageStore } from '../infrastructure/typeorm-coverage-store';
-import type {
-  CoverageConfirmationEntity,
-  FinancialAccountEntity,
-} from '../../database/entities/statement-coverage.entity';
+} from '../../calendar/manila-clock';
+import {
+  COVERAGE_STORE,
+  type CoverageStore,
+  type CoverageConfirmation,
+  type FinancialAccount,
+  type CoverageGap,
+} from './coverage-store';
 import { calculateMonthCoverage } from './month-coverage';
 
 @Injectable()
 export class CoverageSettingsService {
   constructor(
-    private readonly store: TypeOrmCoverageStore,
+    @Inject(COVERAGE_STORE) private readonly store: CoverageStore,
     @Optional()
     @Inject(MANILA_CLOCK)
     private readonly clock: ManilaClock = systemManilaClock,
@@ -94,11 +96,7 @@ export class CoverageSettingsService {
     userId: string,
     spaceId: string,
     accountId: string,
-    gap: {
-      fromDate: string;
-      toDate: string;
-      reason: 'no_activity' | 'already_recorded' | 'independently_checked';
-    },
+    gap: CoverageGap,
   ) {
     return this.store.write(userId, spaceId, async (writer) => {
       await writer.findAccount(accountId);
@@ -175,7 +173,7 @@ function confirmationResponse({
   toDate,
   reason,
   confirmedAt,
-}: CoverageConfirmationEntity) {
+}: CoverageConfirmation) {
   return { id, accountId, fromDate, toDate, reason, confirmedAt };
 }
 
@@ -188,7 +186,7 @@ function accountResponse({
   lastFour,
   startMonth,
   endMonth,
-}: FinancialAccountEntity) {
+}: FinancialAccount) {
   return {
     id,
     provider,

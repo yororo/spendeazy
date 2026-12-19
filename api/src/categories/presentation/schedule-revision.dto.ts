@@ -9,7 +9,7 @@ import {
   IsString,
   ValidateNested,
 } from 'class-validator';
-import { POSITIVE_TWO_DECIMAL_AMOUNT_PATTERN } from '../../http/validation-patterns';
+import { POSITIVE_TWO_DECIMAL_AMOUNT_PATTERN } from '../../normalization/validation-patterns';
 import { CategoryConfigurationBudgetDto } from './category-configuration.dto';
 const actions = ['recurring', 'move', 'adjust', 'skip', 'restore'] as const;
 const month = /^\d{4}-(0[1-9]|1[0-2])$/;

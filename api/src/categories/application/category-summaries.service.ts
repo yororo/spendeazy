@@ -3,7 +3,7 @@ import {
   ApplicationError,
   type ErrorDetail,
 } from '../../errors/application-error';
-import { daysInMonth } from '../../http/domain-date';
+import { daysInMonth } from '../../calendar/domain-date';
 import type { BudgetPeriod } from './budget-store';
 import {
   isCategorySummaryPeriod,

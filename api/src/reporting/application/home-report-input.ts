@@ -2,8 +2,8 @@ import {
   ApplicationError,
   type ErrorDetail,
 } from '../../errors/application-error';
-import { daysInMonth } from '../../http/domain-date';
-import { todayInManila } from '../../http/manila-clock';
+import { daysInMonth } from '../../calendar/domain-date';
+import { todayInManila } from '../../calendar/manila-clock';
 import { MONTHS_PER_YEAR } from './home-report-constants';
 
 export type HomeView = 'monthly' | 'yearly';

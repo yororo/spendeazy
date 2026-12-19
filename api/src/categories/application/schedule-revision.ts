@@ -3,7 +3,7 @@ import {
   ApplicationError,
   StaleEditError,
 } from '../../errors/application-error';
-import { POSITIVE_TWO_DECIMAL_AMOUNT_PATTERN as positive } from '../../http/validation-patterns';
+import { POSITIVE_TWO_DECIMAL_AMOUNT_PATTERN as positive } from '../../normalization/validation-patterns';
 import type {
   CategoryConfigurationBudget as Budget,
   CategoryConfigurationTransaction,

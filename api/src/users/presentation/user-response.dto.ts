@@ -1,5 +1,5 @@
 import { ApiProperty, ApiSchema } from '@nestjs/swagger';
-import { POSITIVE_INTEGER_ID_PATTERN } from '../../http/validation-patterns';
+import { POSITIVE_INTEGER_ID_PATTERN } from '../../normalization/validation-patterns';
 import {
   USER_EMAIL_MAX_LENGTH,
   USER_NAME_MAX_LENGTH,

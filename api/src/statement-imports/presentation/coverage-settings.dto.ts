@@ -7,7 +7,7 @@ import {
   MaxLength,
   ValidateIf,
 } from 'class-validator';
-import { POSITIVE_INTEGER_ID_PATTERN } from '../../http/validation-patterns';
+import { POSITIVE_INTEGER_ID_PATTERN } from '../../normalization/validation-patterns';
 import { SpaceParamsDto } from '../../spaces/presentation/space.dto';
 
 const MONTH = /^(?!0000)[0-9]{4}-(0[1-9]|1[0-2])$/u;

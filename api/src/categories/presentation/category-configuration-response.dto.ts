@@ -1,5 +1,5 @@
 import { ApiProperty, ApiSchema } from '@nestjs/swagger';
-import { POSITIVE_TWO_DECIMAL_AMOUNT_PATTERN } from '../../http/validation-patterns';
+import { POSITIVE_TWO_DECIMAL_AMOUNT_PATTERN } from '../../normalization/validation-patterns';
 
 import { CategoryResponseDto } from './category-response.dto';
 import { CategoryRuleResponseDto } from '../../category-rules/presentation/category-rule-response.dto';

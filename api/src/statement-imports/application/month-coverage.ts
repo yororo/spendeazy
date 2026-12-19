@@ -1,4 +1,4 @@
-import { daysInMonth, isValidDomainDate } from '../../http/domain-date';
+import { daysInMonth, isValidDomainDate } from '../../calendar/domain-date';
 
 type DateRange = { fromDate: string; toDate: string };
 type MonthCoverageStatus =

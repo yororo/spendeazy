@@ -1,5 +1,5 @@
 import { ApiProperty, ApiSchema, getSchemaPath } from '@nestjs/swagger';
-import { POSITIVE_INTEGER_ID_PATTERN } from '../../http/validation-patterns';
+import { POSITIVE_INTEGER_ID_PATTERN } from '../../normalization/validation-patterns';
 import { CATEGORY_NAME_MAX_LENGTH } from '../application/category-store';
 import { type BudgetPeriod } from '../application/budget-store';
 import {

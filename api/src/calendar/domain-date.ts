@@ -1,4 +1,4 @@
-import { DOMAIN_DATE_PATTERN } from './validation-patterns';
+import { DOMAIN_DATE_PATTERN } from '../normalization/validation-patterns';
 
 export function isValidDomainDate(value: unknown): value is string {
   if (typeof value !== 'string' || !DOMAIN_DATE_PATTERN.test(value)) {

@@ -1,3 +1,8 @@
+import type {
+  CoverageStore,
+  CoverageSettingsWriter,
+  FinancialAccount,
+} from '../application/coverage-store';
 import { Injectable } from '@nestjs/common';
 import { InjectEntityManager } from '@nestjs/typeorm';
 import { ApplicationError } from '../../errors/application-error';
@@ -14,7 +19,7 @@ import { TypeOrmSpaceStore } from '../../spaces/infrastructure/typeorm-space-sto
 import { TypeOrmStatementImportStore } from './typeorm-statement-import-store';
 
 @Injectable()
-export class TypeOrmCoverageStore {
+export class TypeOrmCoverageStore implements CoverageStore {
   constructor(
     @InjectEntityManager() private readonly baseManager: EntityManager,
   ) {}
@@ -46,7 +51,7 @@ export class TypeOrmCoverageStore {
 }
 
 // Use the existing transaction after locking the Space during reviewed import.
-export class CoverageWriter {
+export class CoverageWriter implements CoverageSettingsWriter {
   constructor(
     private readonly manager: EntityManager,
     private readonly spaceId: string,
@@ -100,7 +105,7 @@ export class CoverageWriter {
     return account;
   }
 
-  async updateAccount(account: FinancialAccountEntity) {
+  async updateAccount(account: FinancialAccount) {
     await this.manager.update(
       FinancialAccountEntity,
       {

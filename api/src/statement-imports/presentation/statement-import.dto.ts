@@ -12,11 +12,11 @@ import {
   type ValidationArguments,
   type ValidatorConstraintInterface,
 } from 'class-validator';
-import { isValidDomainDate } from '../../http/domain-date';
+import { isValidDomainDate } from '../../calendar/domain-date';
 import {
   DOMAIN_DATE_PATTERN,
   POSITIVE_INTEGER_ID_PATTERN,
-} from '../../http/validation-patterns';
+} from '../../normalization/validation-patterns';
 import {
   DEFAULT_STATEMENT_IMPORT_PAGE_SIZE,
   MAX_STATEMENT_IMPORT_PAGE_SIZE,

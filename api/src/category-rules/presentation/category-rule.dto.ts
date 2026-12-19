@@ -12,7 +12,7 @@ import {
   ValidateNested,
   IsISO8601,
 } from 'class-validator';
-import { POSITIVE_INTEGER_ID_PATTERN } from '../../http/validation-patterns';
+import { POSITIVE_INTEGER_ID_PATTERN } from '../../normalization/validation-patterns';
 import { requireAtLeastOneField } from '../../http/require-at-least-one-field';
 import { CATEGORY_RULE_MATCH_TYPE_DESCRIPTION } from './category-rule-match-type-description';
 import {

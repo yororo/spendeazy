@@ -13,7 +13,7 @@ import {
   MANILA_CLOCK,
   todayInManila,
   type ManilaClock,
-} from '../../http/manila-clock';
+} from '../../calendar/manila-clock';
 import { canonicalJson } from '../../statement-imports/application/confirmation-canonicalization';
 import { endOfMonth } from './home-report-input';
 import { nextReportMonth } from './habit-suggestions';

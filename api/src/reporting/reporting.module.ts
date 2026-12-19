@@ -1,7 +1,7 @@
 import { DynamicModule, Module } from '@nestjs/common';
 import { AnnualReportService } from './application/annual-report.service';
 import { SpaceAnnualReportController } from './presentation/space-annual-report.controller';
-import { MANILA_CLOCK, systemManilaClock } from '../http/manila-clock';
+import { MANILA_CLOCK, systemManilaClock } from '../calendar/manila-clock';
 import { SpacesModule } from '../spaces/spaces.module';
 import { HomeReportService } from './application/home-report.service';
 import { HOME_REPORT_STORE } from './application/home-report-store';

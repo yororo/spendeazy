@@ -17,12 +17,29 @@ import type { SpaceExpenseStore } from './expense-store';
 import { ExpensesService } from './expenses.service';
 
 describe('ExpensesService imported Expenses', () => {
+  it('reads an imported Expense once and skips a no-op write', async () => {
+    const record = importedRecord();
+    const store = new ImportedExpenseStoreFake(record);
+    const lookup = jest.spyOn(store, 'findByIdInHistoryInSpace');
+    await createService(store, []).updateExpenseInSpace(
+      'member-2',
+      'space-7',
+      '1',
+      {
+        description: record.description,
+        expectedRevision: record.revision,
+      },
+    );
+    expect(lookup).toHaveBeenCalledTimes(1);
+    expect(store.updatedInput).toBeUndefined();
+  });
+
   it('edits imported financial fields while preserving immutable provenance', async () => {
     const store = new ImportedExpenseStoreFake(importedRecord());
     const service = createService(store, [categoryRecord({ id: '43' })]);
 
     await expect(
-      service.updateSharedExpenseInSpace('member-2', 'space-7', '1', {
+      service.updateExpenseInSpace('member-2', 'space-7', '1', {
         categoryId: '43',
         expenseDate: '2026-08-02',
         description: 'Dinner',
@@ -119,7 +136,10 @@ function createService(
     findByIdInSpace: () => Promise.resolve(null),
     findByIdInHistoryInSpace: () => Promise.resolve(null),
   } as unknown as SpaceExpenseStore;
-  return new ExpensesService(categoryStore, manualStore, imported);
+  return new ExpensesService(categoryStore, manualStore, imported, {
+    create: jest.fn(),
+    findByExpenseInSpace: jest.fn(),
+  });
 }
 
 class ImportedExpenseStoreFake implements SpaceImportedExpenseStore {

@@ -1,4 +1,4 @@
-import { isValidDomainDate } from '../../http/domain-date';
+import { isValidDomainDate } from '../../calendar/domain-date';
 import {
   ApplicationError,
   type ErrorDetail,

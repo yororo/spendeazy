@@ -1,4 +1,4 @@
-import { RequestValidationError } from './request-validation-error';
+import { RequestValidationError } from '../errors/request-validation-error';
 
 export function normalizeIfMatch(
   value: string | undefined,

@@ -2,7 +2,7 @@ import { ApiProperty, ApiSchema, getSchemaPath } from '@nestjs/swagger';
 import {
   DOMAIN_DATE_PATTERN,
   POSITIVE_INTEGER_ID_PATTERN,
-} from '../../http/validation-patterns';
+} from '../../normalization/validation-patterns';
 import {
   STATEMENT_TYPES,
   type StatementType,

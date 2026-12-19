@@ -8,7 +8,7 @@ import {
   DOMAIN_DATE_PATTERN,
   POSITIVE_INTEGER_ID_PATTERN,
   POSITIVE_TWO_DECIMAL_AMOUNT_PATTERN,
-} from '../../http/validation-patterns';
+} from '../../normalization/validation-patterns';
 import { EXPENSE_DESCRIPTION_MAX_LENGTH } from '../application/expense-store';
 
 const EXPENSE_ADDED_BY_DESCRIPTION =

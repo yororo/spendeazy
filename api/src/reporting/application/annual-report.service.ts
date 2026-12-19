@@ -7,7 +7,7 @@ import {
   MANILA_CLOCK,
   todayInManila,
   type ManilaClock,
-} from '../../http/manila-clock';
+} from '../../calendar/manila-clock';
 import { calculateMonthlyReports, type MonthlyReport } from './monthly-report';
 import {
   MONTHLY_REPORT_STORE,

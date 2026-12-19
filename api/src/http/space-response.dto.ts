@@ -1,5 +1,5 @@
 import { ApiProperty, ApiSchema } from '@nestjs/swagger';
-import { POSITIVE_INTEGER_ID_PATTERN } from './validation-patterns';
+import { POSITIVE_INTEGER_ID_PATTERN } from '../normalization/validation-patterns';
 import type { AccessibleSpaceRecord } from '../spaces/application/space-store';
 
 @ApiSchema({

@@ -23,7 +23,7 @@ import {
   type CategoryColor,
 } from '../application/category-color';
 import { requireAtLeastOneField } from '../../http/require-at-least-one-field';
-import { POSITIVE_INTEGER_ID_PATTERN } from '../../http/validation-patterns';
+import { POSITIVE_INTEGER_ID_PATTERN } from '../../normalization/validation-patterns';
 
 type ApiSchemaOptionsWithAdditionalProperties = {
   name?: string;

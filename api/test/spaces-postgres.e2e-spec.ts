@@ -261,7 +261,7 @@ describeDatabase('Spaces with PostgreSQL', () => {
       nextCursor: null,
     });
 
-    const updated = await expenses.updateManualExpenseInSpace(
+    const updated = await expenses.updateExpenseInSpace(
       owner.id,
       sharedSpace.id,
       created.id,
@@ -300,18 +300,13 @@ describeDatabase('Spaces with PostgreSQL', () => {
       ]),
     );
     await expect(
-      expenses.updateManualExpenseInSpace(
-        owner.id,
-        sharedSpace.id,
-        created.id,
-        {
-          description: 'Stale edit',
-          expectedRevision: created.revision,
-        },
-      ),
+      expenses.updateExpenseInSpace(owner.id, sharedSpace.id, created.id, {
+        description: 'Stale edit',
+        expectedRevision: created.revision,
+      }),
     ).rejects.toMatchObject({ code: 'STALE_EDIT' });
 
-    const deletedExpense = await expenses.deleteManualExpenseInSpace(
+    const deletedExpense = await expenses.deleteExpenseInSpace(
       owner.id,
       sharedSpace.id,
       created.id,

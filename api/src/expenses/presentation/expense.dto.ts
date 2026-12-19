@@ -20,8 +20,8 @@ import {
   DOMAIN_DATE_PATTERN,
   POSITIVE_INTEGER_ID_PATTERN,
   POSITIVE_TWO_DECIMAL_AMOUNT_PATTERN,
-} from '../../http/validation-patterns';
-import { isValidDomainDate } from '../../http/domain-date';
+} from '../../normalization/validation-patterns';
+import { isValidDomainDate } from '../../calendar/domain-date';
 import type { ExpenseSource } from '../application/expense-store';
 import { EXPENSE_DESCRIPTION_MAX_LENGTH } from '../application/expense-store';
 import {
@@ -29,7 +29,7 @@ import {
   MAX_EXPENSE_PAGE_SIZE,
 } from '../application/expenses.service';
 
-export { isValidDomainDate } from '../../http/domain-date';
+export { isValidDomainDate } from '../../calendar/domain-date';
 
 @ValidatorConstraint({ name: 'domainDate', async: false })
 class IsDomainDateConstraint implements ValidatorConstraintInterface {

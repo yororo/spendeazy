@@ -8,7 +8,11 @@ Start in the owning feature under `src/`. These responsibilities cross naming or
 
 | Task | Owner |
 | --- | --- |
-| Reviewed import coordination across Expenses, Categories, and Rules | `src/statement-imports/application/` |
+| Reviewed import preview, operation execution, and recovery | `src/statement-imports/application/reviewed-import.service.ts` |
+| Statement Import history and direct commit | `src/statement-imports/application/statement-imports.service.ts` and `reviewed-statement-input.ts` |
+| Expense edits, deletion, and replay for both sources | `src/expenses/application/expenses.service.ts` |
+| Home report data loading, projections, and exact arithmetic | `src/reporting/application/home-report.service.ts`, `home-report.ts`, and `exact-value.ts` |
+| Calendar dates and Manila time | `src/calendar/` |
 | Space authorization and archive lifecycle | `src/spaces/application/` |
 | Combined Category, Budget, and Rule configuration; calendar summaries | `src/categories/application/` |
 | Account deletion, recovery, and identity fencing | `src/users/` |

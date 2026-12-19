@@ -25,9 +25,9 @@ import {
   type ClerkTokenVerifier,
 } from '../src/authentication/authentication';
 import { ExpenseActivityEntity } from '../src/database/entities/expense-activity.entity';
-import { MANILA_CLOCK } from '../src/http/manila-clock';
+import { MANILA_CLOCK } from '../src/calendar/manila-clock';
 import { createAppModule } from '../src/app.module';
-import type { HomeReportResponse } from '../src/reporting/application/home-report.service';
+import type { HomeReportResponse } from '../src/reporting/application/home-report';
 import type { MonthlyReviewDto } from '../src/reporting/presentation/monthly-review-response.dto';
 import {
   HOME_REPORT_STORE,

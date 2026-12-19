@@ -1,3 +1,4 @@
+import { computeImportFingerprint } from '../src/statement-imports/application/import-fingerprint';
 import { createHash, randomUUID } from 'node:crypto';
 import { DataSource } from 'typeorm';
 
@@ -12,10 +13,7 @@ import { StatementImportEntity } from '../src/database/entities/statement-import
 import { ExpenseEntity } from '../src/database/entities/expense.entity';
 import { ExpenseActivityEntity } from '../src/database/entities/expense-activity.entity';
 import { UserEntity } from '../src/database/entities/user.entity';
-import {
-  computeImportFingerprint,
-  StatementImportsService,
-} from '../src/statement-imports/application/statement-imports.service';
+import { StatementImportsService } from '../src/statement-imports/application/statement-imports.service';
 import { TypeOrmStatementImportConfirmationUnitOfWork } from '../src/database/unit-of-work';
 import { TypeOrmStatementImportStore } from '../src/statement-imports/infrastructure/typeorm-statement-import-store';
 import { NodeGCashReferenceHasher } from '../src/statement-imports/infrastructure/node-gcash-reference-hasher';

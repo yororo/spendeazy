@@ -1,3 +1,4 @@
+import { type CommitReviewedStatementImportInput } from '../src/statement-imports/application/reviewed-statement-input';
 import { createHash, randomUUID } from 'node:crypto';
 import { DataSource, type QueryRunner } from 'typeorm';
 
@@ -13,10 +14,7 @@ import { UserEntity } from '../src/database/entities/user.entity';
 import { CategoriesService } from '../src/categories/application/categories.service';
 import { TypeOrmCategoryStore } from '../src/categories/infrastructure/typeorm-category-store';
 import { TypeOrmStatementImportConfirmationUnitOfWork } from '../src/database/unit-of-work';
-import {
-  StatementImportsService,
-  type CommitReviewedStatementImportInput,
-} from '../src/statement-imports/application/statement-imports.service';
+import { StatementImportsService } from '../src/statement-imports/application/statement-imports.service';
 import { TypeOrmStatementImportStore } from '../src/statement-imports/infrastructure/typeorm-statement-import-store';
 import { TypeOrmSpaceStore } from '../src/spaces/infrastructure/typeorm-space-store';
 

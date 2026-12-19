@@ -29,8 +29,8 @@ import {
   type AuthenticatedRequest,
 } from '../../authentication/authentication';
 import { ApiStandardErrorResponses } from '../../http/api-error.dto';
-import { RequestValidationError } from '../../http/request-validation-error';
-import { POSITIVE_INTEGER_ID_PATTERN } from '../../http/validation-patterns';
+import { RequestValidationError } from '../../errors/request-validation-error';
+import { POSITIVE_INTEGER_ID_PATTERN } from '../../normalization/validation-patterns';
 import { SpaceAccessService } from '../../spaces/application/space-access.service';
 import { ExpensesService } from '../application/expenses.service';
 import {
@@ -355,13 +355,12 @@ export class SpaceExpensesController {
       '/expectedRevision',
     );
     const changes = { ...toExpenseUpdate(input), expectedRevision };
-    const updatedExpense =
-      await this.expensesService.updateSharedExpenseInSpace(
-        userId,
-        params.spaceId,
-        params.expenseId,
-        changes,
-      );
+    const updatedExpense = await this.expensesService.updateExpenseInSpace(
+      userId,
+      params.spaceId,
+      params.expenseId,
+      changes,
+    );
     return toExpenseResponse(updatedExpense);
   }
 
@@ -429,7 +428,7 @@ export class SpaceExpensesController {
 
 function toExpenseUpdate(
   input: UpdateSpaceExpenseDto,
-): Parameters<ExpensesService['updateSharedExpenseInSpace']>[3] {
+): Parameters<ExpensesService['updateExpenseInSpace']>[3] {
   const { expectedRevision, ...changes } = input;
   return {
     ...changes,

@@ -73,7 +73,7 @@ const expensesService = {
   ]),
   createManualExpenseInSpace: jest.fn().mockResolvedValue(expense),
   getExpenseInSpace: jest.fn().mockResolvedValue(expense),
-  updateSharedExpenseInSpace: jest.fn().mockResolvedValue(expense),
+  updateExpenseInSpace: jest.fn().mockResolvedValue(expense),
   deleteExpenseInSpace: jest.fn().mockResolvedValue({
     ...expense,
     deletedAt: new Date(EXPENSE_TIMESTAMP),
@@ -281,7 +281,7 @@ describe('Space Expense API routes', () => {
       .set('Authorization', 'Bearer token-a')
       .send({ description: '   ', expectedRevision: '1' });
     expect(response.status).toBe(200);
-    expect(expensesService.updateSharedExpenseInSpace).toHaveBeenLastCalledWith(
+    expect(expensesService.updateExpenseInSpace).toHaveBeenLastCalledWith(
       '42',
       '10',
       '100',
@@ -326,7 +326,7 @@ describe('Space Expense API routes', () => {
       .send({ description: 'Dinner', expectedRevision: '1' });
 
     expect(updateResponse.status).toBe(200);
-    expect(expensesService.updateSharedExpenseInSpace).toHaveBeenCalledWith(
+    expect(expensesService.updateExpenseInSpace).toHaveBeenCalledWith(
       '42',
       '10',
       '100',

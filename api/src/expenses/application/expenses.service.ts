@@ -5,13 +5,13 @@ import {
 } from '../../categories/application/category-errors';
 import { StaleEditError } from '../../errors/application-error';
 import { normalizeAmount } from '../../normalization/amount';
-import { RequestValidationError } from '../../http/request-validation-error';
+import { RequestValidationError } from '../../errors/request-validation-error';
 import {
   isFutureManilaDate,
   MANILA_CLOCK,
   systemManilaClock,
   type ManilaClock,
-} from '../../http/manila-clock';
+} from '../../calendar/manila-clock';
 import {
   EXPENSE_CATEGORY_STORE,
   type ExpenseCategoryStore,
@@ -43,42 +43,6 @@ import {
 export const DEFAULT_EXPENSE_PAGE_SIZE = 20;
 export const MAX_EXPENSE_PAGE_SIZE = 100;
 
-const SPACE_STORE_NOT_CONFIGURED =
-  'Space expense persistence is not configured';
-
-const EMPTY_SPACE_EXPENSE_STORE: SpaceExpenseStore = {
-  findByIdInSpace: () => Promise.reject(new Error(SPACE_STORE_NOT_CONFIGURED)),
-  findByIdInHistoryInSpace: () =>
-    Promise.reject(new Error(SPACE_STORE_NOT_CONFIGURED)),
-  findPageInSpace: () => Promise.reject(new Error(SPACE_STORE_NOT_CONFIGURED)),
-  countInSpace: () => Promise.reject(new Error(SPACE_STORE_NOT_CONFIGURED)),
-  sumAmountInSpace: () => Promise.reject(new Error(SPACE_STORE_NOT_CONFIGURED)),
-  createInSpace: () => Promise.reject(new Error(SPACE_STORE_NOT_CONFIGURED)),
-  updateInSpace: () => Promise.reject(new Error(SPACE_STORE_NOT_CONFIGURED)),
-  deleteInSpace: () => Promise.reject(new Error(SPACE_STORE_NOT_CONFIGURED)),
-};
-
-const EMPTY_SPACE_IMPORTED_EXPENSE_STORE: SpaceImportedExpenseStore = {
-  create: () => Promise.reject(new Error(SPACE_STORE_NOT_CONFIGURED)),
-  findByFingerprintInSpace: () =>
-    Promise.reject(new Error(SPACE_STORE_NOT_CONFIGURED)),
-  findByReferenceHashInSpace: () =>
-    Promise.reject(new Error(SPACE_STORE_NOT_CONFIGURED)),
-  findByIdInSpace: () => Promise.reject(new Error(SPACE_STORE_NOT_CONFIGURED)),
-  findByIdInHistoryInSpace: () =>
-    Promise.reject(new Error(SPACE_STORE_NOT_CONFIGURED)),
-  updateCategoryInSpace: () =>
-    Promise.reject(new Error(SPACE_STORE_NOT_CONFIGURED)),
-  updateInSpace: () => Promise.reject(new Error(SPACE_STORE_NOT_CONFIGURED)),
-  deleteInSpace: () => Promise.reject(new Error(SPACE_STORE_NOT_CONFIGURED)),
-};
-
-const EMPTY_EXPENSE_ACTIVITY_STORE: ExpenseActivityStore = {
-  create: () => Promise.reject(new Error(SPACE_STORE_NOT_CONFIGURED)),
-  findByExpenseInSpace: () =>
-    Promise.reject(new Error(SPACE_STORE_NOT_CONFIGURED)),
-};
-
 export interface ListExpensesInput extends ExpenseFilters {
   cursor?: string;
   pageSize?: number;
@@ -102,11 +66,11 @@ export class ExpensesService {
     @Inject(EXPENSE_CATEGORY_STORE)
     private readonly categoryStore: ExpenseCategoryStore,
     @Inject(SPACE_EXPENSE_STORE)
-    private readonly spaceExpenseStore: SpaceExpenseStore = EMPTY_SPACE_EXPENSE_STORE,
+    private readonly spaceExpenseStore: SpaceExpenseStore,
     @Inject(SPACE_IMPORTED_EXPENSE_STORE)
-    private readonly spaceImportedExpenseStore: SpaceImportedExpenseStore = EMPTY_SPACE_IMPORTED_EXPENSE_STORE,
+    private readonly spaceImportedExpenseStore: SpaceImportedExpenseStore,
     @Inject(EXPENSE_ACTIVITY_STORE)
-    private readonly expenseActivityStore: ExpenseActivityStore = EMPTY_EXPENSE_ACTIVITY_STORE,
+    private readonly expenseActivityStore: ExpenseActivityStore,
     @Optional()
     @Inject(MANILA_CLOCK)
     private readonly clock: ManilaClock = systemManilaClock,
@@ -165,11 +129,7 @@ export class ExpensesService {
     spaceId: string,
     expenseId: string,
   ): Promise<ExpenseActivityRecord[]> {
-    const expense = await this.findExpenseInHistoryInSpace(spaceId, expenseId);
-    if (!expense) {
-      throw new ExpenseNotFoundError();
-    }
-
+    await this.getExpenseInSpace(spaceId, expenseId);
     return this.expenseActivityStore.findByExpenseInSpace(spaceId, expenseId);
   }
 
@@ -187,15 +147,13 @@ export class ExpensesService {
     return this.listExpensesPageInSpace(spaceId, input, true);
   }
 
-  async updateManualExpenseInSpace(
+  async updateExpenseInSpace(
     actorUserId: string,
     spaceId: string,
     id: string,
     input: UpdateManualExpense,
-  ): Promise<ManualExpenseRecord> {
-    const currentExpense =
-      await this.spaceExpenseStore.findByIdInHistoryInSpace(spaceId, id);
-    if (!currentExpense) throw new ExpenseNotFoundError();
+  ): Promise<ManualExpenseRecord | ImportedExpenseRecord> {
+    const currentExpense = await this.getExpenseInSpace(spaceId, id);
     if (currentExpense.deletedAt != null) throw new StaleEditError();
     const changes = normalizeUpdate(input);
     if (changes.expenseDate !== undefined) {
@@ -214,7 +172,11 @@ export class ExpensesService {
       return currentExpense;
     }
 
-    const updatedExpense = await this.spaceExpenseStore.updateInSpace(
+    const store =
+      currentExpense.source === 'manual'
+        ? this.spaceExpenseStore
+        : this.spaceImportedExpenseStore;
+    const updatedExpense = await store.updateInSpace(
       spaceId,
       id,
       changes,
@@ -227,104 +189,13 @@ export class ExpensesService {
     return updatedExpense;
   }
 
-  async updateExpenseInSpace(
-    actorUserId: string,
-    spaceId: string,
-    id: string,
-    input: UpdateManualExpense,
-  ): Promise<ManualExpenseRecord | ImportedExpenseRecord> {
-    const manualExpense = await this.spaceExpenseStore.findByIdInHistoryInSpace(
-      spaceId,
-      id,
-    );
-    if (manualExpense) {
-      return this.updateManualExpenseInSpace(actorUserId, spaceId, id, input);
-    }
-
-    const importedExpense =
-      await this.spaceImportedExpenseStore.findByIdInHistoryInSpace(
-        spaceId,
-        id,
-      );
-    if (!importedExpense) {
-      throw new ExpenseNotFoundError();
-    }
-
-    return this.updateImportedExpenseInSpace(actorUserId, spaceId, id, input);
-  }
-
-  async updateSharedExpenseInSpace(
-    actorUserId: string,
-    spaceId: string,
-    id: string,
-    input: UpdateManualExpense,
-  ): Promise<ManualExpenseRecord | ImportedExpenseRecord> {
-    const manualExpense = await this.spaceExpenseStore.findByIdInHistoryInSpace(
-      spaceId,
-      id,
-    );
-    if (manualExpense) {
-      return this.updateManualExpenseInSpace(actorUserId, spaceId, id, input);
-    }
-
-    return this.updateImportedExpenseInSpace(actorUserId, spaceId, id, input);
-  }
-
-  async updateImportedExpenseInSpace(
-    actorUserId: string,
-    spaceId: string,
-    id: string,
-    input: UpdateManualExpense,
-  ): Promise<ImportedExpenseRecord> {
-    const importedExpense =
-      await this.spaceImportedExpenseStore.findByIdInHistoryInSpace(
-        spaceId,
-        id,
-      );
-    if (!importedExpense) {
-      throw new ExpenseNotFoundError();
-    }
-    if (importedExpense.deletedAt != null) throw new StaleEditError();
-
-    const changes = normalizeUpdate(input);
-    if (changes.expenseDate !== undefined) {
-      assertExpenseDateNotFuture(changes.expenseDate, this.clock());
-    }
-    assertCurrentVersion(importedExpense.revision, changes.expectedRevision);
-
-    if (
-      changes.categoryId !== undefined &&
-      changes.categoryId !== importedExpense.categoryId
-    ) {
-      await this.ensureActiveCategoryInSpace(spaceId, changes.categoryId);
-    }
-
-    if (isNoOp(importedExpense, changes)) {
-      return importedExpense;
-    }
-
-    const updatedExpense = await this.spaceImportedExpenseStore.updateInSpace(
-      spaceId,
-      id,
-      changes,
-      actorUserId,
-    );
-    if (!updatedExpense) {
-      throw new ExpenseNotFoundError();
-    }
-
-    return updatedExpense;
-  }
-
-  async deleteManualExpenseInSpace(
+  async deleteExpenseInSpace(
     actorUserId: string,
     spaceId: string,
     id: string,
     expectedRevision: string,
-  ): Promise<ManualExpenseRecord> {
-    const currentExpense =
-      await this.spaceExpenseStore.findByIdInHistoryInSpace(spaceId, id);
-    if (!currentExpense) throw new ExpenseNotFoundError();
+  ): Promise<ManualExpenseRecord | ImportedExpenseRecord> {
+    const currentExpense = await this.getExpenseInSpace(spaceId, id);
     if (currentExpense.deletedAt != null) {
       if (
         matchesExpenseDeletionReplay(
@@ -339,7 +210,11 @@ export class ExpensesService {
     }
     assertCurrentVersion(currentExpense.revision, expectedRevision);
 
-    const deleted = await this.spaceExpenseStore.deleteInSpace(
+    const store =
+      currentExpense.source === 'manual'
+        ? this.spaceExpenseStore
+        : this.spaceImportedExpenseStore;
+    const deleted = await store.deleteInSpace(
       spaceId,
       id,
       actorUserId,
@@ -348,60 +223,9 @@ export class ExpensesService {
     if (!deleted) {
       throw new ExpenseNotFoundError();
     }
-    return this.getManualExpenseInSpaceHistory(spaceId, id);
-  }
-
-  async deleteExpenseInSpace(
-    actorUserId: string,
-    spaceId: string,
-    id: string,
-    expectedRevision: string,
-  ): Promise<ManualExpenseRecord | ImportedExpenseRecord> {
-    const manualExpense = await this.spaceExpenseStore.findByIdInHistoryInSpace(
-      spaceId,
-      id,
-    );
-    if (manualExpense) {
-      return this.deleteManualExpenseInSpace(
-        actorUserId,
-        spaceId,
-        id,
-        expectedRevision,
-      );
-    }
-
-    const importedExpense =
-      await this.spaceImportedExpenseStore.findByIdInHistoryInSpace(
-        spaceId,
-        id,
-      );
-    if (!importedExpense) {
-      throw new ExpenseNotFoundError();
-    }
-    if (importedExpense.deletedAt != null) {
-      if (
-        matchesExpenseDeletionReplay(
-          importedExpense,
-          actorUserId,
-          expectedRevision,
-        )
-      ) {
-        return importedExpense;
-      }
-      throw new StaleEditError();
-    }
-    assertCurrentVersion(importedExpense.revision, expectedRevision);
-
-    const deleted = await this.spaceImportedExpenseStore.deleteInSpace(
-      spaceId,
-      id,
-      actorUserId,
-      expectedRevision,
-    );
-    if (!deleted) {
-      throw new ExpenseNotFoundError();
-    }
-    return this.getExpenseInSpace(spaceId, id);
+    const result = await store.findByIdInHistoryInSpace(spaceId, id);
+    if (!result) throw new ExpenseNotFoundError();
+    return result;
   }
 
   async updateImportedExpenseCategoryInSpace(
@@ -441,18 +265,6 @@ export class ExpensesService {
     }
 
     return updatedExpense;
-  }
-
-  private async getManualExpenseInSpaceHistory(
-    spaceId: string,
-    id: string,
-  ): Promise<ManualExpenseRecord> {
-    const expense = await this.spaceExpenseStore.findByIdInHistoryInSpace(
-      spaceId,
-      id,
-    );
-    if (!expense) throw new ExpenseNotFoundError();
-    return expense;
   }
 
   private async ensureActiveCategoryInSpace(
@@ -506,24 +318,6 @@ export class ExpensesService {
       totalCount: String(totalCount),
       totalAmount,
     };
-  }
-
-  private async findExpenseInHistoryInSpace(
-    spaceId: string,
-    expenseId: string,
-  ): Promise<ManualExpenseRecord | ImportedExpenseRecord | null> {
-    const manualExpense = await this.spaceExpenseStore.findByIdInHistoryInSpace(
-      spaceId,
-      expenseId,
-    );
-    if (manualExpense) {
-      return manualExpense;
-    }
-
-    return this.spaceImportedExpenseStore.findByIdInHistoryInSpace(
-      spaceId,
-      expenseId,
-    );
   }
 }
 

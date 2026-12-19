@@ -7,7 +7,7 @@ import {
   ValidateIf,
 } from 'class-validator';
 import { BUDGET_PERIODS, type BudgetPeriod } from '../application/budget-store';
-import { POSITIVE_TWO_DECIMAL_AMOUNT_PATTERN } from '../../http/validation-patterns';
+import { POSITIVE_TWO_DECIMAL_AMOUNT_PATTERN } from '../../normalization/validation-patterns';
 
 type ApiSchemaOptionsWithAdditionalProperties = {
   name?: string;

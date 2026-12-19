@@ -1,3 +1,4 @@
+import { COVERAGE_STORE } from './application/coverage-store';
 import { CoverageSettingsController } from './presentation/coverage-settings.controller';
 import { CoverageSettingsService } from './application/coverage-settings.service';
 import { TypeOrmCoverageStore } from './infrastructure/typeorm-coverage-store';
@@ -58,7 +59,7 @@ export class StatementImportsModule {
       providers: [
         ReviewedImportService,
         CoverageSettingsService,
-        TypeOrmCoverageStore,
+        { provide: COVERAGE_STORE, useClass: TypeOrmCoverageStore },
         TypeOrmReviewedImportUnitOfWork,
         {
           provide: REVIEWED_IMPORT_UNIT_OF_WORK,

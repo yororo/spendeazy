@@ -1,35 +1,40 @@
 ---
 name: suggest-ux-improvements
-description: Review and suggest improvements in the user experience/interface or design against the project's UX principles and design tokens. Use for UX or UI reviews, not routine UI implementation.
+description: Propose evidence-based before-and-after improvements for Spendeazy screens, flows or components. Use for UX recommendations and selective approval. For a scored mobile audit use review-mobile-ui.
 ---
 
-# Suggest UX Improvements
+# Review Spendeazy UX
 
-Review the requested user interface/s for concrete improvements to the user's experience. Do not implement improvements until the user approves the presented proposals.
+Review the requested elements for concrete improvements to the user's experience. Do not implement improvements until the user approves the presented proposals.
 
 ## Scope and evidence
 
-Be creative, innovative, and unique when coming up with design/UX improvements! Challenge existing design. Follow the `mobile-app/design/UX_PRINCIPLES.md` as the guiding design philosophy. 
+Work from the active Spendeazy checkout. Resolve these paths from its repository root and read their current contents on every review:
 
-If the checkout or required documents cannot be found, request their location rather than substitute generic design advice.
+- `mobile-app/design/UX_PRINCIPLES.md`: what to show and how to keep the experience simple.
+- `mobile-app/design/DESIGN_TOKEN.md`: visual values, component recipes, source mappings, and approved adaptations.
 
-Identify the requested screens/components and the user task each supports. Inspect the current implementation, relevant shared components, theme values, and supplied screenshots or design evidence. If the guidance documents conflict, identify the conflict and ask the user before recommending the affected choice.
+Read applicable `AGENTS.md` guidance. Keep these documents as the maintained source of truth rather than copying them into this skill. If the checkout or required documents cannot be found, request their location rather than substitute generic design advice.
 
-Do not invent observations from screenshots or code paths you have not inspected. Ask for missing scope only when it cannot reasonably be inferred.
+Identify the requested screens/components and the user task each supports. Inspect the current implementation, relevant shared components, theme values, and supplied screenshots or design evidence. Use supplied design files or approved prototypes when available. Check applicable active specifications before making visual claims. Respect documented approved adaptations and explicit superseding refinements instead of recommending a return to older mockups. If the two guidance documents conflict, identify the conflict and ask the user before recommending the affected choice.
 
-If the ask is unclear or some critical details are missing, ask the user for confirmation rather than assuming.
+Use available native visual/interaction evidence when practical, with fictional or sanitized data. Source inspection supports code-based findings but does not establish rendered appearance, contrast, focus behavior, or native accessibility acceptance. State the evidence used and material limitations. Do not invent observations from screenshots or code paths you have not inspected. Ask for missing scope only when it cannot reasonably be inferred.
 
-## Categorize Proposals
+## Judge improvements
 
-Distinguish usability issues from personal aesthetic preferences. Do not manufacture findings, fill a quota, broaden the assignment. A documented pending native check alone is not a confirmed defect. Put material unanswered verification questions outside the recommendation table.
+Evaluate the relevant journey and states, including loading, empty, error, disabled, and destructive states where applicable. Consider next-action clarity, unnecessary decisions or taps, hierarchy, recovery, accessibility, and consistency with shared patterns. Assess light/dark themes, narrow screens, text scaling, keyboard/safe-area clearance, and modal focus/dismissal when relevant.
+
+Explore alternatives that simplify the user task. Follow the current UX principles, accessibility requirements and semantic tokens. Preserve necessary warnings, confirmations and accessible names.
+
+Recommend a change only when evidence connects the current behavior to a meaningful user benefit and the proposed treatment improves the tradeoff. Distinguish usability issues from personal aesthetic preferences. Do not manufacture findings, fill a quota, broaden the assignment, or propose extra controls/copy without a clear need. A documented pending native check alone is not a confirmed defect. Put material unanswered verification questions outside the recommendation table.
 
 Rate impact by user benefit, not implementation effort:
 
 - **High:** removes a task blocker, serious misunderstanding, inaccessible essential action, or substantial risk of an unintended action.
 - **Med:** meaningfully improves a recurring interaction, discoverability, comprehension, or recovery while the task remains possible.
-- **Low:** a smaller, evidenced improvement to scanning, clarity, or consistency with limited effect on task completion; but still useful. 
+- **Low:** a smaller, evidenced improvement to scanning, clarity, or consistency with limited effect on task completion.
 
-## Output
+## Present for approval
 
 Briefly identify the reviewed scope and evidence, then present only justified recommendations ordered by impact. Give proposals stable IDs for selective approval. Use this table:
 

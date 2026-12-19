@@ -108,6 +108,7 @@ export const typeScale = {
   button: 15,
   body: 16,
   metadata: 12,
+  supporting: 14,
   summaryMetric: 23,
   budgetAmount: 34,
   budgetTotal: 42,
@@ -118,6 +119,7 @@ export const space = {
   screenHorizontal: 16,
   screenBottom: 16,
   cardGap: 14,
+  contentGap: 10,
   cardInset: 16,
   dialogInset: 24,
   dialogGap: 24,
@@ -144,16 +146,20 @@ export const controlSize = {
   minimumTarget: 48,
 } as const;
 
+export const profileAvatarSize = 84;
+
+export const comparisonChart = {
+  trackHeight: 12,
+  markerWidth: 2,
+  labelWidth: 34,
+  amountWidth: 108,
+} as const;
+
 export const browseList = {
   summary: {
     alignItems: 'center',
     gap: space.rowGap,
-    paddingTop: space.rowGap,
-    paddingBottom: space.fieldLabelGap,
-  },
-  summaryLabel: {
-    minHeight: controlSize.minimumTarget,
-    justifyContent: 'center',
+    padding: space.cardInset,
   },
   row: {
     minHeight: 67,

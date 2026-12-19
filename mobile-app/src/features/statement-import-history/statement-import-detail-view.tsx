@@ -1,4 +1,5 @@
 import { PullRefreshControl } from '@/components/pull-refresh-control';
+import { displayMoneyAmount } from '../../navigation/money-amount';
 import { PersonAvatar } from '@/components/person-avatar';
 import { useState } from "react";
 import { FlatList, Text, View } from "react-native";
@@ -62,7 +63,7 @@ export function StatementImportDetailView({
         }
         ListHeaderComponent={
           <StackGap>
-            <ScreenHeader title="Statement Import" onBack={onBack} />
+            <ScreenHeader title="Statement import" onBack={onBack} />
             {c.contextUnavailable ? (
               <SupportingText>
                 {c.spacesLoading
@@ -118,7 +119,7 @@ export function StatementImportDetailView({
                   {heading("Originally confirmed Expenses")}
                   <BodyText>
                     {confirmation
-                      ? `${confirmation.originalExpenseCount} Expenses · ₱${confirmation.originalExpenseTotal}`
+                      ? `${confirmation.originalExpenseCount} ${confirmation.originalExpenseCount === "1" ? "Expense" : "Expenses"} · ₱${displayMoneyAmount(confirmation.originalExpenseTotal)}`
                       : "Original confirmation result unavailable for this legacy import."}
                   </BodyText>
                   {confirmation ? (
@@ -126,8 +127,8 @@ export function StatementImportDetailView({
                   ) : null}
                 </DesignSurface>
                 <DesignSurface style={{ padding: space.screenHorizontal, gap: space.fieldLabelGap }}>
-                  {heading("Current Expenses")}
-                  <BodyText>{`${d.currentExpenses.count} nondeleted Expenses · ₱${d.currentExpenses.totalAmount}`}</BodyText>
+                  {heading("Expenses")}
+                  <BodyText>{`${d.currentExpenses.count} current ${d.currentExpenses.count === "1" ? "Expense" : "Expenses"} · ₱${displayMoneyAmount(d.currentExpenses.totalAmount)}`}</BodyText>
                   <SecondaryButton
                     label="Current"
                     onPress={() => onExpenses("active")}
@@ -137,7 +138,7 @@ export function StatementImportDetailView({
                     onPress={() => onExpenses("deleted")}
                   />
                 </DesignSurface>
-                {heading("Original statement evidence")}
+                {heading("Statement evidence")}
                 {!confirmation ? (
                   <SupportingText>
                     Original controls, reconciliation and extraction diagnostics

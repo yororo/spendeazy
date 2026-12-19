@@ -14,7 +14,7 @@ import { useAppTheme } from '@/navigation/app-theme';
 
 const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const rowStyle = { flexDirection: 'row', alignItems: 'center', gap: space.fieldLabelGap } as const;
-const cardStyle = { paddingHorizontal: space.screenHorizontal, paddingVertical: 12, gap: 5 };
+const cardStyle = { paddingHorizontal: space.screenHorizontal, paddingVertical: space.sheetPaddingTop, gap: space.fieldLabelGap };
 const schedules = { monthly: 'Every month', annual: 'Once a year', selected: 'Selected months' } as const;
 
 export const validBudgetMonth = (value: string) => /^\d{4}-(0[1-9]|1[0-2])$/.test(value);
@@ -154,12 +154,11 @@ export function BudgetPlanView({ rows, month, onMonth, loading, error, onRetry, 
       <View style={{ ...rowStyle, flexWrap: 'wrap' }}>
         <CompactAction label="This month" selected={!all} onPress={() => { setAll(false); setUpcomingOpen(false); }} />
         <CompactAction label="All categories" selected={all} onPress={() => { setAll(true); setUpcomingOpen(true); }} />
-        {onCreate ? <CompactAction label="Add" accessibilityLabel="Add Category" icon={<Plus size={17} color={palette.brandPrimary} />} onPress={onCreate} /> : null}
       </View>
       {section('Monthly', monthly)}
       {section('Scheduled this month', scheduled)}
       {section('Moved or skipped', exceptions)}
-      <DesignSurface style={cardStyle}>
+      {upcoming.length > 0 ? <DesignSurface style={cardStyle}>
         <Pressable accessibilityRole="button" accessibilityState={{ expanded: upcomingOpen }} onPress={() => setUpcomingOpen(!upcomingOpen)}
           style={{ ...rowStyle, minHeight: controlSize.minimumTarget }}>
           {upcomingOpen ? <ChevronDown size={17} color={palette.textSecondary} /> : <ChevronRight size={17} color={palette.textSecondary} />}
@@ -169,7 +168,7 @@ export function BudgetPlanView({ rows, month, onMonth, loading, error, onRetry, 
           <BudgetText kind="muted">Excluded from this month’s total</BudgetText>
           {upcoming.map(item => category(item, item.upcoming!))}
         </> : null}
-      </DesignSurface>
+      </DesignSurface> : null}
       {all ? section('Other categories', other) : null}
       {onCreate ? <PrimaryButton label="Add category" icon={Plus} onPress={onCreate} /> : null}
     </> : null}
@@ -389,4 +388,3 @@ export async function previewNewCategory(
   }));
   return { affectedMonths, requiresCombinedConfirmation: false };
 }
-

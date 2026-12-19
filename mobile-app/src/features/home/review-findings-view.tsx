@@ -26,7 +26,7 @@ export function FindingsView({ report, initialFilter = 'all', onCategory, onStar
   const visible = filterFindings(report.findings, filter);
   const categories = new Map(report.categories.map(category => [category.categoryId, category]));
   return <>
-    <ReviewText kind="support">{monthTitle(report.month)} · {report.findings.length} findings{critical ? ' · ' + critical + ' critical' : ''}</ReviewText>
+    <ReviewText kind="support">{monthTitle(report.month)} · {report.findings.length} {report.findings.length === 1 ? 'finding' : 'findings'}{critical ? ' · ' + critical + ' critical' : ''}</ReviewText>
     <View style={{ ...reviewRow, flexWrap: 'wrap', gap: 5 }}>
       {(['all', ...severities] as const).map(severity =>
         <CompactAction key={severity} label={labels[severity]} selected={severity === filter} onPress={() => setFilter(severity)} />,
@@ -37,7 +37,7 @@ export function FindingsView({ report, initialFilter = 'all', onCategory, onStar
       const rows = filterFindings(visible, severity);
       if (!rows.length) return null;
       return <View key={severity} style={{ gap: 8 }}>
-        <ReviewText kind="title" tone={tones[severity]}>{labels[severity]}  {rows.length}</ReviewText>
+        <ReviewText kind="title" tone={tones[severity]}>{labels[severity]} · {rows.length}</ReviewText>
         <ReviewCard>{rows.map((finding, index) => {
           const ids = finding.categoryIds;
           const key = [finding.kind, ...ids].join(':');

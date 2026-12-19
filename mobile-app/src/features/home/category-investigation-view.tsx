@@ -26,13 +26,13 @@ export function CategoryInvestigationView({ data, window, onWindow, onExpense, a
 
   return <>
     <ReviewText kind="support">{monthTitle(month)}{currentCoverage ? ' · ' + coverageLabels[currentCoverage] : ''}</ReviewText>
-    <ReviewCard>
+    <ReviewCard highlighted>
       <View style={{ ...reviewSplit, flexWrap: 'wrap' }}>
         <ReviewText kind="metric" tone={over ? 'negative' : 'brand'} numeric>
           {category.allocationStatus === 'funded' ? Number(variance) === 0 ? 'On budget' : absolutePeso(variance) + (over ? ' over' : ' under')
             : category.allocationStatus === 'skipped' ? 'Budget skipped' : category.allocationStatus === 'unscheduled' ? 'No scheduled budget' : 'No budget set'}
         </ReviewText>
-        {category.utilizationPercent !== null ? <ReviewText tone="brand" numeric>{Math.round(Number(category.utilizationPercent))}% spent</ReviewText> : null}
+        {category.utilizationPercent !== null ? <ReviewText tone={over ? 'negative' : 'brand'} numeric>{Math.round(Number(category.utilizationPercent))}% spent</ReviewText> : null}
       </View>
       <ReviewText numeric>{peso(category.actual)} spent of {peso(category.allocated)}</ReviewText>
       {Number(category.exceptionalActual) > 0 ? <ReviewText kind="support">{peso(category.exceptionalActual)} marked exceptional</ReviewText> : null}
@@ -50,7 +50,7 @@ export function CategoryInvestigationView({ data, window, onWindow, onExpense, a
             <ReviewText numeric>{peso(expense.amount)}</ReviewText>
           </ReviewLink>
         </View>) : <ReviewText kind="support">No recorded purchases.</ReviewText>}
-        {expenses.length > 3 ? <ReviewLink label={showMore ? 'Show fewer purchases' : 'Show ' + (expenses.length - 3) + ' more purchases'}
+        {expenses.length > 3 ? <ReviewLink label={showMore ? 'Show fewer purchases' : 'Show ' + (expenses.length - 3) + (expenses.length === 4 ? ' more purchase' : ' more purchases')}
           onPress={() => setShowMore(open => !open)} /> : null}
       </ReviewCard>
     </View>
@@ -75,7 +75,7 @@ export function CategoryInvestigationView({ data, window, onWindow, onExpense, a
     <View style={{ gap: 8 }}>
       <ReviewText kind="title">Monthly spending</ReviewText>
       <ReviewCard>
-        <ReviewText kind="support">Line marks the monthly budget · <ReviewText tone="negative" kind="support">Over budget</ReviewText></ReviewText>
+        <ReviewText kind="caption">Line marks the monthly budget · <ReviewText tone="negative" kind="caption">Over budget</ReviewText></ReviewText>
         <View style={{ ...reviewRow, flexWrap: 'wrap', gap: 5 }}>
           {(['6', '12', 'ytd'] as const).map(item => <CompactAction key={item} label={windows[item]} selected={window === item} onPress={() => onWindow(item)} />)}
         </View>

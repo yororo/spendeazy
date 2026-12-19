@@ -100,7 +100,7 @@ AVD creation does not establish successful boot or sign-in. Hardware acceleratio
 requires virtualization support and `/dev/kvm` supplied by the host; packages inside
 the container cannot provide it. Native tools may require sandbox access to their
 standard home-directory state. The tested host lacked KVM, and full native
-compilation hit a Google Maven HTTP 503. See [the validation report](local-testing-cloud-validation-2026-11-11.md).
+compilation hit a Google Maven HTTP 503. See [the validation report](testing-logs/local-testing-cloud-validation-2026-11-11.md).
 
 For a headless software-emulation attempt after `--avd` setup:
 

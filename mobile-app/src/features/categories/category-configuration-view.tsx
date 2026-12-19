@@ -246,9 +246,9 @@ export function CategoryConfigurationView({
             })} />
           </> : null}
         </DesignSurface>
-        {state.isNew ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          <CompactAction variant="quiet" label="Suggestions" disabled={!editable} onPress={() => setSuggestionsVisible(true)} />
-          <CompactAction variant="quiet" label="Matching rules" selected={rulesExpanded}
+        {state.isNew ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.fieldLabelGap }}>
+          <CompactAction label="Suggestions" disabled={!editable} onPress={() => setSuggestionsVisible(true)} />
+          <CompactAction label="Matching rules" selected={rulesExpanded}
             onPress={() => setRulesExpanded(!rulesExpanded)} />
         </View> : null}
         {(!state.isNew || rulesExpanded) ? <View style={{ gap: space.fieldLabelGap }}>

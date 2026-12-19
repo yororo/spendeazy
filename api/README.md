@@ -51,6 +51,19 @@ exact gap dates and a reason to `/financial-accounts/:accountId/coverage-confirm
 The reasons are `no_activity`, `already_recorded`, and
 `independently_checked`. Delete the confirmation by its ID to revoke it.
 
+## OpenAPI contract
+
+Nest controller and DTO metadata and the shared document factory generate the HTTP contract. The committed [canonical YAML](docs/openapi.yaml) and [JSON artifact](docs/openapi.json) come from the same document as runtime `/docs`, `/docs-json`, and `/docs-yaml`.
+
+After changing a route, DTO, or contract annotation, run these commands from `api/`:
+
+```bash
+npm run openapi:generate
+npm run openapi:check
+```
+
+Review both generated diffs, including affected paths and referenced schemas. The check compares both files with deterministic regeneration and fails when either artifact is missing or differs. CI runs the same check. Update affected contract tests and mobile adapters.
+
 ## Test
 
 `npm test -- --runInBand` runs unit tests. `npm run test:postgres` runs all required HTTP/PostgreSQL integration suites and fails when any required `TEST_*_DATABASE_URL` is unset or two suites share a database. Use the root [CLI](../scripts/cli/README.md#project-checks) command `node scripts/cli.mjs verify --only api:postgres` to provision one disposable database per suite. The historical ownership migration suite also receives its own empty pre-Space database. Automated suites use Clerk test doubles; [real Clerk testing](docs/LOCAL_TESTING.md) is separate.

@@ -47,6 +47,9 @@ lerna-debug.log*
 .tmp
 /.local/
 
+# Token-bearing Plan preview links are local only.
+.plan-url
+
 # Runtime data
 pids
 *.pid

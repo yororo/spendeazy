@@ -7,7 +7,7 @@ Help members agree on Category spending changes and evaluate progress between mo
 ## Requirements
 
 ### Requirement: Fidelity to approved spending habits prototypes
-The mobile UI SHALL follow the latest approved Manrope [habit management](../../../../../docs/home-design/findings.html?manage#habits) and [progress](../../../../../docs/home-design/findings.html?habit=Food) prototypes in both light and dark mode, preserving layout, typography, spacing, colors, component hierarchy and interactions. Necessary native and accessibility adaptations SHALL preserve design intent.
+The mobile UI SHALL follow the latest approved Manrope [habit management](../../../docs/home-design/findings.html?manage#habits) and [progress](../../../docs/home-design/findings.html?habit=Food) prototypes in both light and dark mode, preserving layout, typography, spacing, colors, component hierarchy and interactions. Necessary native and accessibility adaptations SHALL preserve design intent.
 
 #### Scenario: Review the native experience in both themes
 - **WHEN** a member inspects progress or acts on a suggestion

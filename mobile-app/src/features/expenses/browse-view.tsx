@@ -112,7 +112,7 @@ export function ExpenseBrowse({
         style={{
           ...browseList.row,
           borderTopWidth: 1,
-          borderColor: palette.fieldBorder,
+          borderColor: palette.divider,
         }}
       >
         <CategoryIconMark iconKey={category?.iconKey ?? 'shapes'} colorKey={category?.colorKey ?? 'slate'} size={browseList.categoryIconSize} />
@@ -193,10 +193,8 @@ export function ExpenseBrowse({
               />
               {scopeLabel ? <SupportingText>{scopeLabel}</SupportingText> : null}
               {loaded && issues.length === 0 ? (
-                <DesignSurface style={browseList.summary}>
-                  <View style={browseList.summaryLabel}>
-                    <Text style={metadataStyle}>{deletedOnly ? 'Deleted total' : 'Total spent'}</Text>
-                  </View>
+                <DesignSurface style={{ ...browseList.summary, backgroundColor: palette.selectedSpace, borderColor: palette.selectedSpaceBorder }}>
+                  <Text style={{ ...metadataStyle, fontSize: typeScale.supporting }}>{deletedOnly ? 'Deleted total' : 'Total spent'}</Text>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
                     <Text accessible={false} style={{ color: palette.textPrimary, fontFamily: fonts.semibold, fontSize: typeScale.budgetTotal, letterSpacing: -2 }}>₱</Text>
                     <MoneyAmount amount={loaded.totalAmount} variant="total" />

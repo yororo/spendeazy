@@ -1,6 +1,8 @@
 # Spendeazy home screen UX proposal
 
-13 December 2026 · Mobile · Proposed product requirements
+13 December 2026 · Mobile · Historical discovery proposal
+
+For current requirements, see the [Monthly Review specification](../openspec/specs/monthly-review/spec.md). Use the [approved prototypes](home-design/README.md) for visual intent.
 
 **When I come back after several weeks, what should we change about our spending?**
 

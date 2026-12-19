@@ -1,6 +1,6 @@
 ---
 name: review-mobile-ui
-description: Review mobile app screenshots, mockups, prototypes, or running interfaces. Use a weighted scorecard, findings supported by evidence, and prioritized recommendations. Use for mobile UI critiques. Do not substitute this review for usability testing or accessibility certification.
+description: Score mobile screenshots, prototypes or running interfaces with a weighted usability and accessibility rubric. Use for scored audits or benchmarking. For unscored Spendeazy improvement proposals use suggest-ux-improvements.
 ---
 
 # Review Mobile UI
@@ -133,5 +133,3 @@ Keep the report proportional to the evidence and requested scope. Use this order
 5. **Limitations:** List unprovided flows/states, unsupported device/settings coverage, uncertain measurements, and untested accessibility/behavior. For UX validation, propose task completion rate, time on task, and error/confusion frequency as measurements. Report results only if you actually measured them.
 
 Report observed strengths as well as problems. Avoid universal “users will” claims and unsupported aesthetic verdicts. Do not invent readiness thresholds. Do not declare an app accessible or ready for production from the score alone.
-
-

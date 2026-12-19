@@ -1,6 +1,6 @@
 # Cloud validation setup — November 11, 2026
 
-Historical evidence from the initial environment setup. For the portable follow-up workflow, see [reusable cloud setup](LOCAL_TESTING_CLOUD.md).
+Historical evidence from the initial environment setup. For the portable follow-up workflow, see [reusable cloud setup](../LOCAL_TESTING_CLOUD.md).
 
 Baseline: `8f3615a`, with an API lockfile repair adding the two missing optional transitive entries `@emnapi/core@1.11.3` and `@emnapi/runtime@1.11.3`. No application behavior was changed.
 

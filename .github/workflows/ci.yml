@@ -81,6 +81,10 @@ jobs:
           done
         env:
           PGPASSWORD: spendeazy_test_password
+      - name: Check documentation and skills
+        run: |
+          npm ci --ignore-scripts
+          node scripts/cli.mjs verify --only docs:links,docs:skills,cli:unit
       - name: Verify release gates and planner
         run: |
           node scripts/cli.mjs ci release-gates

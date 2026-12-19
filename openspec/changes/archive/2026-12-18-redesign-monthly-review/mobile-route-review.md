@@ -4,7 +4,7 @@ The existing Expenses and Statement Import workflows retain their screens and ac
 
 ## Route inventory and visual comparison
 
-The comparison uses sanitized production views on Android Pixel 10 at 411 dp in Light and Dark. Evidence lives under `.local/monthly-review/` as `routes-<state>-light.png` and `routes-<state>-dark.png`. Where the references illustrate components without an exact workflow mockup, compare their scale, spacing, surface, typography, actions and hierarchy. [Manrope theme gallery](../../../docs/home-design/manrope.html), [Coverage scenarios](../../../docs/home-design/coverage.html).
+The comparison uses sanitized production views on Android Pixel 10 at 411 dp in Light and Dark. Evidence lives under `.local/monthly-review/` as `routes-<state>-light.png` and `routes-<state>-dark.png`. Where the references illustrate components without an exact workflow mockup, compare their scale, spacing, surface, typography, actions and hierarchy. [Manrope theme gallery](../../../../docs/home-design/manrope.html), [Coverage scenarios](../../../../docs/home-design/coverage.html).
 
 | Route or state | Closest approved component | Comparison |
 | --- | --- | --- |

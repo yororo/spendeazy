@@ -1,3 +1,8 @@
+import { Pencil } from 'lucide-react-native';
+import { View } from 'react-native';
+import { space, typeScale } from '@/constants/theme';
+import { useAppTheme } from '@/navigation/app-theme';
+import { Divider, ReviewLink, ReviewText, reviewSplit } from '@/features/home/monthly-review-ui';
 import { useState } from 'react';
 import { financialAccountLabel, financialAccountMonth, type FinancialAccount, type loadCoverageSettings } from '@/api/financial-accounts-api-client';
 import { CompactAction, PrimaryButton, SecondaryButton } from '@/components/buttons';
@@ -14,18 +19,22 @@ export function AccountSettingsRows({ data, onCoverage, onEdit, onImport }: {
   onEdit?: (account: FinancialAccount) => void;
   onImport(importId: string): void;
 }) {
+  const { palette } = useAppTheme();
   return <>
     {data.accounts.length === 0 ? <SupportingText>Import a statement to add your first Financial Account.</SupportingText> : null}
     {onCoverage ? <SecondaryButton label="Statement coverage" onPress={() => onCoverage?.()} /> : null}
     {data.accounts.map(account => {
       const imports = data.imports.filter(item => item.accountId === account.id).reverse();
-      return <DesignSurface key={account.id} style={{ padding: 16, gap: 8 }}>
-        <BodyText>{financialAccountLabel(account)}</BodyText>
+      return <DesignSurface key={account.id} style={{ padding: space.cardInset, gap: space.fieldLabelGap }}>
+        <View style={reviewSplit}>
+          <ReviewText kind="title" grow>{financialAccountLabel(account)}</ReviewText>
+          {onEdit ? <CompactAction label={'Edit ' + financialAccountLabel(account)} variant="icon"
+            icon={<Pencil size={typeScale.sectionTitle} color={palette.brandPrimary} />} onPress={() => onEdit(account)} /> : null}
+        </View>
         <SupportingText>{'Coverage starts ' + monthTitle(account.startMonth)}</SupportingText>
         {account.endMonth ? <SupportingText>{'Coverage ends ' + monthTitle(account.endMonth)}</SupportingText> : null}
-        {onEdit ? <CompactAction label="Edit account" variant="quiet" onPress={() => onEdit?.(account)} /> : null}
-        {imports.length ? <BodyText>Linked imports</BodyText> : null}
-        {imports.map(item => <CompactAction key={item.importId} variant="quiet"
+        {imports.length ? <><Divider /><ReviewText kind="emphasis">Linked imports</ReviewText></> : null}
+        {imports.map(item => <ReviewLink key={item.importId}
           label={item.fromDate && item.toDate ? coverageDates({ fromDate: item.fromDate, toDate: item.toDate }) + ', ' + item.fromDate.slice(0, 4) : 'Statement dates unavailable'}
           onPress={() => onImport(item.importId)} />)}
       </DesignSurface>;

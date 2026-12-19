@@ -1,6 +1,6 @@
 # Spendeazy monthly review — product design specification
 
-The household should be able to explain the most important overrun, its cause and a possible response in under five minutes after importing statements. The decisions here refine the [original discovery proposal](../home-screen-ux-proposal.md). They describe the target experience. The native app and API have not been migrated.
+The household should be able to explain the most important overrun, its cause and a possible response in under five minutes after importing statements. The decisions here refine the [original discovery proposal](../home-screen-ux-proposal.md). Use these prototypes for visual intent. The [active Monthly Review specification](../../openspec/specs/monthly-review/spec.md) and [related specifications](../../openspec/specs/) govern current requirements. See the [HTTP contract](../../api/docs/openapi.yaml) for shipped endpoints.
 
 ## Review journey
 

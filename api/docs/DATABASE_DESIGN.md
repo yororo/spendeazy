@@ -1,6 +1,6 @@
 # Database design
 
-This describes the current API schema. [Migrations](../src/database/migrations/) define the authoritative constraints and indexes; [entities](../src/database/entities/) define TypeORM mappings. The accepted [mobile Expense contract](../../docs/specifications/mobile-expense-domain-api.md) also describes behavior beyond the currently implemented API surface.
+This describes the current API schema. [Migrations](../src/database/migrations/) define the authoritative constraints and indexes, and [entities](../src/database/entities/) define TypeORM mappings. See the generated [OpenAPI contract](openapi.yaml) for the HTTP surface and the [glossary](../../GLOSSARY.md) for terminology.
 
 ## Relationships and ownership
 
@@ -11,7 +11,9 @@ This describes the current API schema. [Migrations](../src/database/migrations/)
 | `spaces` | Personal or Shared financial context with active/archived lifecycle. Personal Spaces have one private owner; Shared Space membership is created atomically when an Invite Code is accepted. |
 | `space_memberships` | User access to a Space, with read or write capability. |
 | `categories` | Space-owned classifications with optional description/color, a shared-catalog icon key, an aggregate configuration revision and active/inactive status. Names are unique per Space. |
-| `budgets` | At most one monthly or yearly Budget per Category. Ownership derives through the Category. |
+| `budgets` | Legacy current Budget records, with at most one monthly or yearly record per Category. Ownership derives through the Category. |
+| `budget_schedule_versions` | Positive, effective-dated Budget amounts and recurrence for a Category in its Space. |
+| `budget_occurrence_exceptions` | At most one amount adjustment, move or skip record per Category and original occurrence month. |
 | `category_rules` | Space-owned Exact/Contains patterns related to a Category; normalized pattern and match type are unique per Space. |
 | `statement_imports` | Committed Statement Import provenance with Space, immutable importer attribution, file hash, provider/account format, statement type/date or optional history bounds, and import timestamp. File hashes are indexed but not unique. |
 | `statement_import_rows` | Immutable original row, included/excluded disposition and optional confirmed values; unique import/source-row identity and same-Space import/Category relationships. |
@@ -51,10 +53,12 @@ Complete confirmations store parser/engine versions, original controls/reconcili
 
 New imported Expenses reference an included snapshot through snapshot/import/Space/source identity. Database constraints reject excluded snapshots and changed provenance. Editing or soft-deleting an Expense cannot mutate its snapshot or original import totals. Detail returns `confirmation` (null for legacy imports) and privacy-projected `rows`; history's `expenseCount` remains a current nondeleted count.
 
-Operation identity is unique per authenticated actor, original Space and UUID, with at most one successful import per operation. Identity/hash and terminal state are immutable. A successful key remains retained with its import; identical replay returns the stored result even after Expense edits/deletion, Category changes or archive, subject to read authority and actor binding. Terminal failures store safe codes/details and, for review refresh, typed warning metadata. Pending does not imply failure. Operation GET can reconcile a known pending record to a stable safe failure only while holding the same User → Space → operation locks as execution, acquired without waiting. Lock contention remains pending; unknown IDs remain absent. Delayed PUT execution must reread terminal state under those locks. No timestamp, expiry or lease determines failure, and no replay payload is retained. #155 owns full history/detail presentation.
+Operation identity is unique per authenticated actor, original Space and UUID, with at most one successful import per operation. Identity/hash and terminal state are immutable. A successful key remains retained with its import; identical replay returns the stored result even after Expense edits/deletion, Category changes or archive, subject to read authority and actor binding. Terminal failures store safe codes/details and, for review refresh, typed warning metadata. Pending does not imply failure. Operation GET can reconcile a known pending record to a stable safe failure only while holding the same User → Space → operation locks as execution, acquired without waiting. Lock contention remains pending; unknown IDs remain absent. Delayed PUT execution must reread terminal state under those locks. No timestamp, expiry or lease determines failure, and no replay payload is retained. The [HTTP contract](openapi.yaml) documents the Space-scoped Statement Import history and detail routes.
 
 Personal physical cleanup removes Activity → Expenses → operations → imports (cascading snapshots) → Categories/Space/User. Shared retention continues preserving financial history. Financial execution, evidence, Activity, appended Rules/revisions and operation success use one transaction; admission persists no financial payload. Duplicate lookup includes retained deleted imported Expenses.
 
 ## Category Rules and reporting
 
-The API stores Space-scoped Category Rules; matching remains on-device. Current Category summaries aggregate Expenses and Budgets. `POST /categories` and `PUT /categories/{categoryId}/configuration` save a Category, its optional Budget and its complete Rule set in one transaction under the Space write lock. Category revision advances once for a changed configuration; the Space Rule revision advances once only when the Rule set changes. Equivalent normalized Rule replacements retain existing Rule IDs and create no revisions. The full Home contract remains unimplemented. See [API architecture](../ARCHITECTURE.md) and [ADR 0004](../../docs/adr/0004-mobile-expense-domain-and-contract.md) for the implementation boundary.
+The API stores Space-scoped Category Rules, and matching remains on-device. Category creation saves the Category, its required Scheduled Budget and the complete Rule set atomically. The configuration endpoint saves edits under the Space write lock. The Category revision advances once per changed configuration. The Space Rule revision advances only when the Rule set changes. Equivalent normalized Rule replacements retain Rule IDs and create no revisions.
+
+The [OpenAPI contract](openapi.yaml) documents the Space-scoped Budget Plan, Home, Monthly Review and Annual Report routes. The [Scheduled Budgets specification](../../openspec/specs/scheduled-budgets/spec.md) defines effective dates and occurrence exceptions.

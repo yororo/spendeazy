@@ -18,7 +18,21 @@ import { runAsync, runSync } from '../lib/proc.mjs';
 const CHECK_TIMEOUT_MS = 20 * 60 * 1000;
 const DEFAULT_CONCURRENCY = 3;
 
+const documentationChecks = ['links', 'skills'].map((kind) => ({
+  id: 'docs:' + kind,
+  cloudName: 'docs-' + kind,
+  scope: 'root',
+  fast: true,
+  optional: false,
+  docker: false,
+  dependsOn: [],
+  cwd: '.',
+  command: 'node',
+  args: ['scripts/cli/ci/verify-docs.mjs', kind],
+}));
+
 export const CHECK_DEFINITIONS = [
+  ...documentationChecks,
   {
     id: 'release-gates',
     cloudName: 'release-gates',
@@ -247,10 +261,10 @@ export function selectCheckIdsForChangedFiles(changedFiles) {
     return { checkIds: [], reason: 'no_changes' };
   }
   if (normalized.every((filePath) => isDocumentationPath(filePath))) {
-    return { checkIds: [], reason: 'docs_only' };
+    return { checkIds: documentationChecks.map((check) => check.id), reason: 'docs_only' };
   }
 
-  const selected = new Set();
+  const selected = new Set(documentationChecks.map((check) => check.id));
   const addScope = (scope) => {
     for (const check of CHECK_DEFINITIONS) {
       if (!check.optional && check.scope === scope) selected.add(check.id);
@@ -258,7 +272,7 @@ export function selectCheckIdsForChangedFiles(changedFiles) {
   };
 
   for (const filePath of normalized) {
-    if (isDocumentationPath(filePath)) continue;
+    if (isDocumentationPath(filePath) || /^(mobile-app\/)?skills-lock\.json$/.test(filePath)) continue;
     if (filePath.startsWith('api/')) {
       addScope('api');
     } else if (filePath.startsWith('mobile-app/')) {

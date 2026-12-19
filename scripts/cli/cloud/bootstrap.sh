@@ -25,6 +25,7 @@ if [[ ! -x "$SPENDEAZY_CLOUD_STATE/node-v24.11.1-linux-x64/bin/node" || ! -x "$S
 fi
 [[ $(node -v) == v24.11.1 ]] || { echo 'Pinned Node was not selected.' >&2; exit 1; }
 # No Clerk/Google secrets or running Docker daemon are needed for setup.
+npm ci --include=dev --ignore-scripts --prefix "$SPENDEAZY_REPO_ROOT"
 npm ci --include=dev --prefix "$SPENDEAZY_REPO_ROOT/api"
 npm ci --include=dev --prefix "$SPENDEAZY_REPO_ROOT/mobile-app"
 npm --prefix "$SPENDEAZY_REPO_ROOT/mobile-app" run statement-import:prepare

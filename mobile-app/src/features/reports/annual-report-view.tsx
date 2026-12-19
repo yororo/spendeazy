@@ -6,7 +6,7 @@ import type { AnnualReport } from '@/api/monthly-review-api-client';
 import { CompactAction } from '@/components/buttons';
 import { ChoiceSheet } from '@/components/choice-sheet';
 import { DesignSurface } from '@/components/design-surface';
-import { controlSize, numericText, radius, space, typeScale } from '@/constants/theme';
+import { comparisonChart, controlSize, numericText, radius, space, typeScale } from '@/constants/theme';
 import { monthTitle } from '@/features/coverage/month-picker-sheet';
 import { absolutePeso, Divider, peso, ReviewCard, ReviewLink, ReviewText, reviewSplit } from '@/features/home/monthly-review-ui';
 import { useAppTheme } from '@/navigation/app-theme';
@@ -20,8 +20,8 @@ function varianceLabel(amount: string, empty: boolean) {
   return empty ? 'No allocation due' : delta === 0 ? 'At budget' : absolutePeso(amount) + (delta > 0 ? ' over' : ' under');
 }
 
-function Variance({ amount, empty = false }: { amount: string; empty?: boolean }) {
-  return <ReviewText kind="support" tone={Number(amount) > 0 ? 'negative' : undefined} numeric>{varianceLabel(amount, empty)}</ReviewText>;
+function Variance({ amount, empty = false, prominent = false }: { amount: string; prominent?: boolean; empty?: boolean }) {
+  return <ReviewText kind={prominent ? 'emphasis' : 'caption'} tone={Number(amount) > 0 ? 'negative' : undefined} numeric>{varianceLabel(amount, empty)}</ReviewText>;
 }
 
 function AnnualBars({ months, forecast, onMonth }: {
@@ -35,7 +35,7 @@ function AnnualBars({ months, forecast, onMonth }: {
   const scale = barScale(months, forecast);
   return <ReviewCard>
     <ReviewText kind="title">{forecast ? 'Monthly allocations' : 'Actual vs planned'}</ReviewText>
-    {!forecast ? <ReviewText kind="support">Marker shows plan · <ReviewText kind="support" tone="negative">Red shows excess</ReviewText></ReviewText> : null}
+    {!forecast ? <ReviewText kind="caption">Marker shows plan · <ReviewText kind="caption" tone="negative">Red shows excess</ReviewText></ReviewText> : null}
     {months.map(month => {
       const { comparison } = month;
       const plan = peso(forecast ? month.forecastAllocated : comparison?.allocated ?? month.forecastAllocated);
@@ -44,21 +44,30 @@ function AnnualBars({ months, forecast, onMonth }: {
       const { fill, excess, marker } = barSegments(month, scale, forecast);
       const name = monthTitle(month.month);
       const enabled = !forecast && month.coverageStatus !== 'future';
+      const bar = <View style={{ height: comparisonChart.trackHeight, backgroundColor: palette.meterTrack, borderRadius: radius.control }}>
+        <View style={{ flex: 1, flexDirection: 'row', overflow: 'hidden', borderRadius: radius.control }}>
+          <View style={{ width: `${fill}%`, backgroundColor: palette.chartBar, borderRadius: radius.control,
+            ...(excess > 0 ? { borderTopRightRadius: 0, borderBottomRightRadius: 0 } : {}) }} />
+          <View style={{ width: `${excess}%`, backgroundColor: palette.meterExcess, borderTopRightRadius: radius.control, borderBottomRightRadius: radius.control }} />
+        </View>
+        {marker > 0 ? <View style={{ position: 'absolute', right: `${100 - marker}%`, width: comparisonChart.markerWidth,
+          top: -space.rowGap, bottom: -space.rowGap, backgroundColor: palette.textPrimary }} /> : null}
+      </View>;
       const row = <>
-        <View style={{ flex: 1 }}><ReviewText>{name.slice(0, 3)}</ReviewText></View>
-        <View style={{ flex: compact ? 2 : 2.5, paddingHorizontal: space.rowGap }}>
-          <View style={{ height: space.fieldLabelGap, borderRadius: radius.control, flexDirection: 'row', backgroundColor: palette.meterTrack }}>
-            <View style={{ width: `${fill}%`, backgroundColor: palette.chartBar, borderTopLeftRadius: radius.control, borderBottomLeftRadius: radius.control }} />
-            <View style={{ width: `${excess}%`, backgroundColor: palette.meterExcess }} />
-            {marker > 0 ? <View style={{ position: 'absolute', right: `${100 - marker}%`, width: space.rowGap / 2, top: -space.rowGap, bottom: -space.rowGap, backgroundColor: palette.textSecondary }} /> : null}
+        <View style={reviewSplit}>
+          <View style={{ minWidth: comparisonChart.labelWidth * fontScale }}>
+            <ReviewText kind="emphasis">{name.slice(0, 3)}</ReviewText>
+          </View>
+          {!compact && <View style={{ flex: 1 }}>{bar}</View>}
+          <View style={{ width: compact ? undefined : comparisonChart.amountWidth * fontScale, flexShrink: 1, alignItems: 'flex-end' }}>
+            <ReviewText kind={forecast || comparison ? 'emphasis' : 'support'} numeric tone={excess > 0 ? 'negative' : undefined}>{label}</ReviewText>
+            {annotation ? <ReviewText kind="caption" numeric>{annotation}</ReviewText> : null}
           </View>
         </View>
-        <View style={{ flex: compact ? 3 : 2.5, alignItems: 'flex-end' }}>
-          <ReviewText numeric tone={excess > 0 ? 'negative' : undefined}>{label}</ReviewText>
-          {annotation ? <ReviewText kind="support" numeric>{annotation}</ReviewText> : null}
-        </View>
+        {compact && bar}
       </>;
-      const style = { ...reviewSplit, gap: space.rowGap, minHeight: controlSize.minimumTarget };
+      const style = { justifyContent: 'center', gap: space.fieldLabelGap, minHeight: controlSize.minimumTarget,
+        paddingVertical: compact ? space.fieldLabelGap : space.rowGap } as const;
       return enabled
         ? <Pressable key={month.month} style={style} accessibilityRole="button"
             accessibilityLabel={[name, label, annotation, excess > 0 ? 'Over budget' : ''].filter(Boolean).join(', ')}
@@ -85,10 +94,10 @@ function CategoryBreakdown({ report, order, onCategory }: {
         <Divider />
         <Pressable accessibilityRole="button" accessibilityLabel={category.name + ', actual ' + peso(actual) + ', budget ' + peso(allocated) + ', ' + varianceLabel(variance, empty)}
           onPress={() => onCategory(category.categoryId)}
-          style={{ minHeight: controlSize.minimumTarget, paddingVertical: space.rowGap }}>
-          {stacked && <ReviewText>{category.name}</ReviewText>}
+          style={{ minHeight: controlSize.minimumTarget, paddingVertical: space.fieldLabelGap, gap: space.rowGap }}>
+          {stacked && <ReviewText kind="emphasis">{category.name}</ReviewText>}
           <View style={reviewSplit}>
-            {!stacked && <ReviewText grow>{category.name}</ReviewText>}
+            {!stacked && <ReviewText kind="emphasis" grow>{category.name}</ReviewText>}
             <View style={{ flex: 1, alignItems: 'flex-end' }}><ReviewText numeric>{peso(actual)}</ReviewText></View>
             <View style={{ flex: 1, alignItems: 'flex-end' }}><ReviewText numeric>{peso(allocated)}</ReviewText></View>
           </View>
@@ -113,6 +122,8 @@ export function AnnualReportView({ mode, year, report, categoryId, onMode, onYea
   onMonth: (month: ReportMonth, categoryId?: string) => void;
 }) {
   const { palette, fonts } = useAppTheme();
+  const { width, fontScale } = useWindowDimensions();
+  const stackTabs = width / fontScale < 300;
   const [order, setOrder] = useState<CategoryOrder>('Highest spending');
   const [choice, setChoice] = useState<'category' | 'sort'>();
   const category = report?.categories.find(row => row.categoryId === categoryId);
@@ -129,10 +140,10 @@ export function AnnualReportView({ mode, year, report, categoryId, onMode, onYea
   const choices = choice === 'sort' ? categoryOrders.map(label => ({ id: label, label, selected: label === order }))
     : [{ id: '', label: 'All categories', selected: !category }, ...(report?.categories ?? []).map(row => ({ id: row.categoryId, label: row.name, selected: row === category }))];
   return <>
-    <View style={{ flexDirection: 'row', backgroundColor: palette.segmentedTrack, borderRadius: radius.control, padding: space.rowGap }}>
+    <View style={{ flexDirection: stackTabs ? 'column' : 'row', backgroundColor: palette.segmentedTrack, borderRadius: radius.control, padding: space.rowGap }}>
       {reportModes.map(item => <Pressable key={item} accessibilityRole="tab" accessibilityState={{ selected: mode === item }}
         onPress={() => onMode(item)}
-        style={{ flex: 1, justifyContent: 'center', minHeight: controlSize.minimumTarget, borderRadius: radius.control,
+        style={{ flex: stackTabs ? undefined : 1, justifyContent: 'center', minHeight: controlSize.minimumTarget, borderRadius: radius.control - space.rowGap,
           backgroundColor: mode === item ? palette.segmentedSelected : undefined }}>
         <Text style={{ textAlign: 'center', fontFamily: mode === item ? fonts.semibold : fonts.medium, fontSize: typeScale.button, color: mode === item ? palette.textPrimary : palette.textSecondary }}>{item}</Text>
       </Pressable>)}
@@ -157,9 +168,9 @@ export function AnnualReportView({ mode, year, report, categoryId, onMode, onYea
           {report.completeMonthCount > 0 ? <>
             <Text style={{ color: palette.textPrimary, fontFamily: fonts.semibold, fontSize: typeScale.budgetAmount, ...numericText }}>{peso(summary.comparison.actual)}</Text>
             <ReviewText numeric>of {peso(summary.comparison.allocated)} planned</ReviewText>
-            {!showCategories ? <><Divider /><Variance amount={summary.comparison.variance} /><ReviewText kind="support">Only complete months counted on both sides.</ReviewText></> : null}
+            {!showCategories ? <><Divider /><Variance prominent amount={summary.comparison.variance} /><ReviewText kind="caption">Only complete months counted on both sides.</ReviewText></> : null}
           </> : null}
-          {gaps ? <ReviewText kind="support">{gaps}</ReviewText> : null}
+          {gaps ? <ReviewText kind="support" tone="warning">{gaps}</ReviewText> : null}
         </>}
       </DesignSurface>
       {showCategories ? report.completeMonthCount > 0 ? <>

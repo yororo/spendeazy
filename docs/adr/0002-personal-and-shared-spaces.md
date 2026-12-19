@@ -1,6 +1,6 @@
 # Separate financial ownership into Personal and Shared Spaces
 
-The accepted [mobile Expense target decision](0004-mobile-expense-domain-and-contract.md) supersedes this document's conflicting terminology, Personal imported-Expense restrictions, compatibility-window and development-data-preservation requirements for the planned replacement. It also specifies complete account-deletion cleanup. Implementation is pending; the existing runtime and historical rationale below are preserved. Space privacy, equal Shared authority, permanent archives and immutable attribution remain required.
+The [mobile Expense decision](0004-mobile-expense-domain-and-contract.md) supersedes this ADR’s saved Transaction terminology, Personal imported-Expense restrictions, compatibility window and development-data preservation. That decision also extends account deletion to complete cleanup. Space privacy, equal Shared authority, permanent archives and immutable attribution remain in effect. The original design is recorded below.
 
 The email invitation and archival email notification decisions in this ADR are superseded by [Invite Codes for Shared Space Invitations](0003-invite-codes-for-shared-space-invitations.md). The remaining Space ownership and lifecycle decisions still apply.
 
@@ -40,8 +40,8 @@ Stale edits to Transactions, Categories, Budgets, and Category Rules are rejecte
 
 At rollout, existing Categories, Budgets, Transactions, Rules, and Committed Statement Imports move into their owner's Personal Space while preserving identifiers and relationships. Existing Transactions are attributed to that User. Detailed change history starts at rollout, without fabricated historical edits.
 
-All financial HTTP operations in the current API runtime resolve an authorized Space. Personal routes resolve the authenticated User's Personal Space before invoking the same Space-scoped application methods. Historical migration tests cover Personal Space backfill, relationships, actor attribution, duplicate boundaries, and removal of financial `user_id` columns. Database compatibility triggers and User-scoped persistence methods have been retired. Category Rule storage and replacement follow the superseding [API Category Rule ADR](../../api/docs/adr/0003-category-rule-storage-and-replacement.md): rule mutations are Space-scoped and detect stale edits. This decision preserves independent session identities and centralized authentication. The browser authentication boundary is retired; the accepted [mobile Expense contract](../specifications/mobile-expense-domain-api.md) and [mobile API ADR](0004-mobile-expense-domain-and-contract.md) own the replacement client boundary.
+Historical migration tests cover Personal Space backfill, relationships, actor attribution, duplicate boundaries and removal of financial `user_id` columns. The current [OpenAPI contract](../../api/docs/openapi.yaml) requires an explicit authorized Space on financial routes. The [API Category Rule ADR](../../api/docs/adr/0003-category-rule-storage-and-replacement.md) records the Space-scoped Rule invariants.
 
 ## Personal route compatibility lifecycle
 
-The lifecycle policy in this historical decision is superseded by the accepted [mobile Expense contract](../specifications/mobile-expense-domain-api.md), which intentionally replaces the current Transaction-oriented API and Personal financial aliases without an old-client compatibility window. No browser adapter inventory is maintained.
+The original Personal financial aliases were retired when the breaking [mobile Expense decision](0004-mobile-expense-domain-and-contract.md) replaced the Transaction-oriented HTTP surface.

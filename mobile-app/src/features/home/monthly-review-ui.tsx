@@ -1,6 +1,7 @@
 import { ChevronRight } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import { controlSize, numericText, space, typeScale } from '@/constants/theme';
 import { CategoryIconMark } from '@/components/category-mark';
 import { DesignSurface } from '@/components/design-surface';
 import { CATEGORY_COLOR_VALUES, CATEGORY_ICON_COMPONENTS } from '@/features/categories/category-catalog';
@@ -8,7 +9,7 @@ import { useAppTheme } from '@/navigation/app-theme';
 import type { Category } from './monthly-review-model';
 import { formatPhp } from './home-format';
 
-export const reviewRow = { flexDirection: 'row', alignItems: 'center', gap: 10 } as const;
+export const reviewRow = { flexDirection: 'row', alignItems: 'center', gap: space.contentGap } as const;
 export const reviewSplit = { ...reviewRow, justifyContent: 'space-between' } as const;
 
 export function peso(value: string) {
@@ -25,7 +26,7 @@ export function absolutePeso(value: string) {
 
 export function ReviewText({ children, kind = 'body', tone, grow = false, numeric = false }: {
   children: ReactNode;
-  kind?: 'body' | 'support' | 'title' | 'metric';
+  kind?: 'caption' | 'emphasis' | 'body' | 'support' | 'title' | 'metric';
   tone?: 'warning' | 'negative' | 'positive' | 'brand';
   grow?: boolean;
   numeric?: boolean;
@@ -35,22 +36,26 @@ export function ReviewText({ children, kind = 'body', tone, grow = false, numeri
   return <Text accessibilityRole={kind === 'title' ? 'header' : undefined}
     style={{
       ...(grow ? { flex: 1 } : {}),
-      color: tone ? colors[tone] : kind === 'support' ? palette.textSecondary : palette.textPrimary,
-      fontFamily: kind === 'support' || kind === 'body' ? fonts.medium : fonts.semibold,
-      fontVariant: numeric ? ['tabular-nums'] : undefined,
-      fontSize: { support: 14, body: 15, title: 18, metric: 24 }[kind],
+      color: tone ? colors[tone] : kind === 'caption' || kind === 'support' ? palette.textSecondary : palette.textPrimary,
+      fontFamily: kind === 'caption' || kind === 'support' || kind === 'body' ? fonts.medium : fonts.semibold,
+      ...(numeric ? numericText : {}),
+      fontSize: { caption: typeScale.metadata, support: typeScale.supporting, body: typeScale.button, emphasis: typeScale.button, title: typeScale.sectionTitle, metric: typeScale.summaryMetric }[kind],
     }}>{children}</Text>;
 }
 
-export function ReviewCard({ children }: { children: ReactNode }) {
-  return <DesignSurface style={{ padding: 16, gap: 10 }}>{children}</DesignSurface>;
+export function ReviewCard({ children, highlighted = false }: { children: ReactNode; highlighted?: boolean }) {
+  const { palette } = useAppTheme();
+  return <DesignSurface style={{
+    padding: space.cardInset, gap: space.contentGap,
+    ...(highlighted ? { backgroundColor: palette.selectedSpace, borderColor: palette.selectedSpaceBorder } : {}),
+  }}>{children}</DesignSurface>;
 }
 
 export function ReviewLink({ label, onPress, children }: { label: string; onPress(): void; children?: ReactNode }) {
   const { palette } = useAppTheme();
-  return <Pressable accessibilityRole="button" onPress={onPress} style={{ ...reviewSplit, minHeight: 48 }}>
+  return <Pressable accessibilityRole="button" onPress={onPress} style={{ ...reviewSplit, minHeight: controlSize.minimumTarget }}>
     {children ?? <ReviewText grow tone="brand">{label}</ReviewText>}
-    <ChevronRight accessible={false} size={16} color={palette.brandPrimary} />
+    <ChevronRight accessible={false} size={typeScale.body} color={palette.brandPrimary} />
   </Pressable>;
 }
 

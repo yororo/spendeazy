@@ -99,7 +99,7 @@ To register an Annual Report scenario, add a stable ID and description to [catal
 
 ## Project checks
 
-The `verify` command runs each project check. Each check writes a log under `.local/verify/runs/`.
+Install root development dependencies with `npm ci --ignore-scripts` for documentation checks and CLI tests. The `verify` command runs each project check. Each check writes a log under `.local/verify/runs/`.
 
 ```bash
 node scripts/cli.mjs verify
@@ -120,6 +120,13 @@ node scripts/cli.mjs verify --list
 `<ids>` is a comma-separated list of check names. `verify --list` prints those names.
 
 The `api:postgres` check starts a temporary PostgreSQL container. The command deletes that container when the check ends. This check does not use the manual database.
+
+### Documentation and skills
+
+Run `node scripts/cli.mjs verify --only docs:links,docs:skills` from the repository root. Both checks run in CI, including documentation-only changes, and in `--scope changed` when paths change. They include tracked and non-ignored new files. Stage new targets before committing.
+
+- `docs:links` checks relative Markdown links and images, Markdown heading fragments and documented npm scripts. Historical transcripts and skill examples are exempt from script checks. External URLs and HTML application fragments are outside this check.
+- `docs:skills` checks skill metadata, local resources, mirrored OpenSpec content and installation records. Lockfile checks validate provenance fields only. See [skill ownership and updates](../../docs/agents/SKILLS.md) for local adaptations and generated files.
 
 ## Cloud and CI
 

@@ -2,7 +2,7 @@
 
 ## Context
 
-See [proposal](proposal.md) and [approved review flows](../../../docs/home-design/README.md). The TypeORM Budget entity has a unique Category index and monthly or yearly period. The mobile Home contract accepts nullable Budgets and reports annual limits separately. The current provider and statement format cannot distinguish two cards reliably. These assumptions conflict with historical monthly assessments.
+See [proposal](proposal.md) and [approved review flows](../../../../docs/home-design/README.md). The TypeORM Budget entity has a unique Category index and monthly or yearly period. The mobile Home contract accepts nullable Budgets and reports annual limits separately. The current provider and statement format cannot distinguish two cards reliably. These assumptions conflict with historical monthly assessments.
 
 ## Goals / Non-Goals
 
@@ -14,16 +14,16 @@ Give both members the same reproducible assessment, keep import evidence private
 
 ### UI fidelity and acceptance
 
-Use the latest approved interactive Manrope HTML in [docs/home-design](../../../docs/home-design/README.md) for layout, information hierarchy, component composition, typography, spacing, colors, charts, navigation and interaction states. It takes precedence over earlier mockups, PNG exports and the typography comparison. The capability specs govern calculations, privacy and business rules. Render real values and accessible native controls. The gallery switcher, paired phones and sample data are presentation aids.
+Use the latest approved interactive Manrope HTML in [docs/home-design](../../../../docs/home-design/README.md) for layout, information hierarchy, component composition, typography, spacing, colors, charts, navigation and interaction states. It takes precedence over earlier mockups, PNG exports and the typography comparison. The capability specs govern calculations, privacy and business rules. Render real values and accessible native controls. The gallery switcher, paired phones and sample data are presentation aids.
 
 | Journey | Approved reference | Compare |
 | --- | --- | --- |
-| Home | [State gallery](../../../docs/home-design/manrope.html) | Monthly review, first visit, incomplete, multiple habits, healthy and reviewed. Check summary emphasis, ring, order and detached Add. |
-| Findings and investigation | [Findings](../../../docs/home-design/findings.html), [Food](../../../docs/home-design/findings.html?category=Food), [Entertainment](../../../docs/home-design/findings.html?category=Entertainment) | Filters, expansion, primary action, comparisons, bars, gap labels and return context |
-| Coverage | [Picker and scenarios](../../../docs/home-design/coverage.html) | Picker, coverage, confirmation, matching, catch-up and updated review |
-| Habits | [Management](../../../docs/home-design/findings.html?manage#habits), [Progress](../../../docs/home-design/findings.html?habit=Food) | Ongoing, Suggested, History, decision sheets and progress |
-| Budget | [Planning scenarios](../../../docs/home-design/budget.html) | Monthly plan, creation, scheduling, exceptions, revision impact and combined payments |
-| Reports | [Spending](../../../docs/home-design/budget.html?reports), [Categories](../../../docs/home-design/budget.html?categories), [Forecast](../../../docs/home-design/budget.html) | Segments, markers, aligned amounts, sorting and drill-down |
+| Home | [State gallery](../../../../docs/home-design/manrope.html) | Monthly review, first visit, incomplete, multiple habits, healthy and reviewed. Check summary emphasis, ring, order and detached Add. |
+| Findings and investigation | [Findings](../../../../docs/home-design/findings.html), [Food](../../../../docs/home-design/findings.html?category=Food), [Entertainment](../../../../docs/home-design/findings.html?category=Entertainment) | Filters, expansion, primary action, comparisons, bars, gap labels and return context |
+| Coverage | [Picker and scenarios](../../../../docs/home-design/coverage.html) | Picker, coverage, confirmation, matching, catch-up and updated review |
+| Habits | [Management](../../../../docs/home-design/findings.html?manage#habits), [Progress](../../../../docs/home-design/findings.html?habit=Food) | Ongoing, Suggested, History, decision sheets and progress |
+| Budget | [Planning scenarios](../../../../docs/home-design/budget.html) | Monthly plan, creation, scheduling, exceptions, revision impact and combined payments |
+| Reports | [Spending](../../../../docs/home-design/budget.html?reports), [Categories](../../../../docs/home-design/budget.html?categories), [Forecast](../../../../docs/home-design/budget.html) | Segments, markers, aligned amounts, sorting and drill-down |
 
 Before completing each UI task, compare native screenshots against the corresponding prototype states in light and dark mode at comparable phone widths using sanitized fixtures. Record the screen, state, platform, width, theme, evidence location and comparison result. Exercise the interactions and verify narrow layouts and enlarged text. Functional tests alone cannot establish visual acceptance.
 
@@ -31,7 +31,7 @@ Allow necessary safe-area, system control, text scaling and accessibility adapta
 
 ### Native UI reference details
 
-Use the approved Manrope font family through shared typography tokens, including aligned tabular peso amounts. Preserve Light, Dark and System preferences. The following values describe the standard Home reference in [home.css](../../../docs/home-design/home.css). Adapt CSS units to platform scaling and safe areas.
+Use the approved Manrope font family through shared typography tokens, including aligned tabular peso amounts. Preserve Light, Dark and System preferences. The following values describe the standard Home reference in [home.css](../../../../docs/home-design/home.css). Adapt CSS units to platform scaling and safe areas.
 
 | Reference | Light | Dark |
 | --- | --- | --- |
@@ -62,7 +62,7 @@ Use 500 body weight at 15, 600 headings at 18 and primary metric at 24, supporti
 ### Architecture
 
 1. **One authoritative calculation per Space and calendar month.** Extend API reporting with a shared monthly calculation consumed by Home, Reports and investigations. Use transaction dates, exact decimal arithmetic and unrounded comparisons. Aggregate by Space, Category and month. Batch annual queries and load transaction details on demand. Separate mobile calculations would risk divergent thresholds and rounding. Return counts, coverage, reasons, filter dates and evidence alongside amounts. Never authorize a request from a client-supplied Space identifier alone.
-2. **Version schedules and identify occurrences by original due month.** Store effective versions plus exceptions keyed to the original occurrence, including the target month, amount override or skipped state. Resolve the applicable schedule, apply exceptions once and sum by destination. Use the same calculation for previews and writes. Check revision tokens inside the write transaction to reject stale previews. A single monthly override would lose combined payments. Spreading annual premiums evenly would create false overruns. See [ADR 0007](../../../docs/adr/0007-scheduled-budget-allocations.md).
+2. **Version schedules and identify occurrences by original due month.** Store effective versions plus exceptions keyed to the original occurrence, including the target month, amount override or skipped state. Resolve the applicable schedule, apply exceptions once and sum by destination. Use the same calculation for previews and writes. Check revision tokens inside the write transaction to reject stale previews. A single monthly override would lose combined payments. Spreading annual premiums evenly would create false overruns. See [ADR 0007](../../../../docs/adr/0007-scheduled-budget-allocations.md).
 3. **Separate accounts, evidence and confirmation.** Keep parsing, passwords and raw statements on device. Store Space-owned account references, eligibility intervals, masked display metadata, covered ranges and separately revocable confirmations. Retain immutable import provenance. Union intersecting dates per account and require full coverage for each applicable account. Never infer full coverage from categorized Expenses or a statement date alone. Apply existing duplicate and confirmation recovery safeguards.
 4. **Persist decisions and derive findings.** Store acknowledgements with a snapshot of user-visible amounts, coverage and findings. Recompute affected months after an import, correction, coverage change or schedule revision, including dependent comparisons and habit assessments. Compare meaningful results to the acknowledged snapshot so retries do not create spurious updates. Preserve earlier acknowledgements, baseline and outcome history. Enforce a unique ongoing habit per Space and Category and idempotent monthly evaluations. A read flag on each finding cannot capture a revised month.
 5. **Coordinate contracts and mobile routes.** Extend Space-scoped Nest DTOs and controllers alongside the existing reporting/home surface. Generate both OpenAPI artifacts and update mobile adapters together. Key requests and navigation by Space, month and report context. Invalidate affected queries after writes and clear old Space data on switching. Use Expo Router for full screens, sheets for short decisions and shared accessible components throughout the app. Centralize Manrope and numeric styles, theme and status colors, Category icons, spacing, cards, controls, sheets, navigation, charts and interaction patterns. Preserve the existing Expenses and Statement Import workflows apart from the approved integrations.

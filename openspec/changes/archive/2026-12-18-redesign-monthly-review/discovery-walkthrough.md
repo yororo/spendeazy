@@ -8,7 +8,7 @@ On the Android emulator, the Home fixture surfaced Food’s overrun while total 
 
 ## Session setup
 
-Run the same tasks separately with each household member. Reset to the same fictional Shared Space and app state before each session. Give each member the same sanitized statement file and let them use the app without hints. Record any intervention and whether the task was already complete. Use coherent records within each scenario and reset between the baseline, missing-statement and revised-Budget scenarios. The approved prototypes provide reference screens. Use the signed-in app for the timed Statement Import, with the supplied file already available and a fixture that reaches a Complete Month when it is imported. [Home reference](../../../docs/home-design/manrope.html) · [Review journey](../../../docs/home-design/README.md)
+Run the same tasks separately with each household member. Reset to the same fictional Shared Space and app state before each session. Give each member the same sanitized statement file and let them use the app without hints. Record any intervention and whether the task was already complete. Use coherent records within each scenario and reset between the baseline, missing-statement and revised-Budget scenarios. The approved prototypes provide reference screens. Use the signed-in app for the timed Statement Import, with the supplied file already available and a fixture that reaches a Complete Month when it is imported. [Home reference](../../../../docs/home-design/manrope.html) · [Review journey](../../../../docs/home-design/README.md)
 
 | Task and neutral prompt | Evidence to record |
 | --- | --- |

@@ -68,6 +68,7 @@ export function SecondaryButton({
   label,
   icon: Icon,
   onPress,
+  tone = 'default',
   selected = false,
   disabled = false,
   busy = false,
@@ -76,11 +77,13 @@ export function SecondaryButton({
   label: string;
   icon?: LucideIcon;
   onPress: () => void;
+  tone?: 'default' | 'destructive';
   selected?: boolean;
   disabled?: boolean;
   busy?: boolean;
 }) {
   const { palette, fonts } = useAppTheme();
+  const foreground = tone === 'destructive' ? palette.stateNegative : selected ? palette.brandPrimary : palette.textPrimary;
   return (
     <Pressable
       ref={ref}
@@ -96,7 +99,7 @@ export function SecondaryButton({
         borderCurve: 'continuous',
         borderWidth: 1,
         borderColor: selected ? palette.brandPrimary : palette.fieldBorder,
-        backgroundColor: palette.surfaceModal,
+        backgroundColor: selected ? palette.selectedSpace : palette.surfaceModal,
         alignItems: 'center',
         justifyContent: 'center',
         flexDirection: Icon ? 'row' : undefined,
@@ -105,11 +108,11 @@ export function SecondaryButton({
         paddingVertical: space.sheetPaddingTop,
         opacity: disabled || busy ? 0.55 : 1,
       }}>
-      {Icon ? <Icon size={18} color={selected ? palette.brandPrimary : palette.textPrimary} accessible={false} /> : null}
+      {Icon ? <Icon size={18} color={foreground} accessible={false} /> : null}
       <Text
         style={{
           flexShrink: Icon ? 1 : undefined,
-          color: selected ? palette.brandPrimary : palette.textPrimary,
+          color: foreground,
           fontFamily: fonts.semibold,
           fontSize: typeScale.button,
           textAlign: 'center',

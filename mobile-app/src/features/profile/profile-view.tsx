@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 import type { AccessibleSpace } from '@/application/spaces/active-space';
-import { radius, space, typeScale } from '@/constants/theme';
+import { profileAvatarSize, radius, space, typeScale } from '@/constants/theme';
 import { ListSkeleton } from '@/components/skeleton';
-import { Image } from 'expo-image';
-import { LogOut, Mail, UsersRound } from 'lucide-react-native';
+import { PersonAvatar } from '@/components/person-avatar';
+import { Pencil, Settings, LogOut, Mail, UsersRound } from 'lucide-react-native';
 import { Text, View } from 'react-native';
 
 import { CompactAction, SecondaryButton } from '@/components/buttons';
@@ -32,19 +32,8 @@ export function ProfileView({
   return (
     <Screen title="Profile" onBack={onBack} headerAccessory={spaceStatus}>
       <StackGap>
-        {!loaded ? <ListSkeleton label="Loading Profile" rows={0} /> : <View style={{ alignItems: 'center', gap: 10, paddingTop: 8, paddingBottom: 18 }}>
-          {photoUrl ? (
-            <Image
-              source={{ uri: photoUrl }}
-              cachePolicy="none"
-              accessibilityLabel={`${name} photo`}
-              style={{ width: 84, height: 84, borderRadius: 42, borderWidth: 3, borderColor: palette.sharedCardBorder }}
-            />
-          ) : (
-            <View accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: 84, height: 84, borderRadius: 42, borderWidth: 3, borderColor: palette.sharedCardBorder, backgroundColor: palette.profileAvatar, alignItems: 'center', justifyContent: 'center' }}>
-              <Text maxFontSizeMultiplier={1.5} style={{ color: palette.brandPrimary, fontFamily: fonts.medium, fontSize: 34 }}>{name.trim().slice(0, 1).toUpperCase()}</Text>
-            </View>
-          )}
+        {!loaded ? <ListSkeleton label="Loading Profile" rows={0} /> : <View style={{ alignItems: 'center', gap: space.contentGap, paddingVertical: space.sheetPaddingTop }}>
+          <PersonAvatar name={name} photoUrl={photoUrl} size={profileAvatarSize} />
           <Text style={{ color: palette.textPrimary, fontFamily: fonts.semibold, fontSize: typeScale.pageTitle, textAlign: 'center' }}>{name}</Text>
           {email ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
@@ -54,16 +43,16 @@ export function ProfileView({
           ) : null}
         </View>
         }
-        <SecondaryButton label="Edit profile" onPress={onEdit} />
-        <SecondaryButton label="Account settings" onPress={onSettings} />
+        <SecondaryButton icon={Pencil} label="Edit profile" onPress={onEdit} />
+        <SecondaryButton icon={Settings} label="Account settings" onPress={onSettings} />
         <View style={{ gap: space.cardGap }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><UsersRound accessible={false} size={18} color={palette.brandPrimary} /><Text accessibilityRole="header" style={{ color: palette.textPrimary, fontFamily: fonts.semibold, fontSize: typeScale.body }}>Shared Space</Text></View>
           {loading && !error ? <ListSkeleton label="Loading Shared Space" rows={2} /> : error && !sharedSpace ? <View><BodyText>{error}</BodyText><SecondaryButton label="Retry" onPress={onRefresh} /></View> : sharedSpace ? (
             <SharedSpaceCard space={sharedSpace} ownMemberId={ownMemberId} onManage={onSharing} />
           ) : (
             <View style={{ gap: space.cardGap }}>
-              <SupportingText>You do not belong to an active Shared Space. Invite someone or join with an Invite Code.</SupportingText>
-              <SecondaryButton label="Manage Shared Spaces" onPress={onSharing} />
+              <SupportingText>Invite someone or join a Shared Space with an Invite Code.</SupportingText>
+              <SecondaryButton label="Manage sharing" onPress={onSharing} />
             </View>
           )}
         </View>

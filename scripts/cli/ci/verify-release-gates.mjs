@@ -29,6 +29,12 @@ assert.equal(ci.jobs.validate.steps[0].run.includes('all(.[]; .result == "succes
 assert.equal(deploy.jobs.validate.uses, './.github/workflows/ci.yml');
 assert.equal(deploy.jobs.gate.name, 'Validate API, PostgreSQL and mobile');
 assert.equal(deploy.jobs.gate.if, 'always()');
+assert.ok(deploy.jobs.gate.needs.includes('documentation'));
+assert.equal(deploy.jobs.gate.steps[0].env.DOCS_RESULT, '${{ needs.documentation.result }}');
+assert.ok(deploy.jobs.gate.steps[0].run.includes('test "$DOCS_RESULT" = success'));
+for (const job of [deploy.jobs.documentation, ci.jobs.api]) {
+  assert.ok(job.steps.some((step) => step.run?.includes('verify --only docs:links,docs:skills')));
+}
 assert.deepEqual(ci.jobs.api.needs, ['preflight']);
 assert.equal(ci.jobs.api.services.postgres.image, 'postgres:16-alpine');
 for (const name of [

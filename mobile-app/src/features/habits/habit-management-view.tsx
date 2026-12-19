@@ -69,8 +69,10 @@ export function HabitManagementView({ data, month, shared, name, initial, onDeci
       {tabs.map(item => <CompactAction key={item} label={item} selected={item === tab} onPress={() => setTab(item)} />)}
     </View>
     {tab === 'Ongoing' ? <>
-      <ReviewText kind="title">Ongoing · {data.ongoing.length}</ReviewText>
-      <ReviewCard>{data.ongoing.length ? habitRows(data.ongoing) : <ReviewText kind="support">No ongoing habits.</ReviewText>}</ReviewCard>
+      {data.ongoing.length ? <ReviewText kind="title">Ongoing · {data.ongoing.length}</ReviewText> : null}
+      <ReviewCard>{data.ongoing.length ? habitRows(data.ongoing) : <><ReviewText kind="title">No ongoing habits</ReviewText>
+        {data.suggestions.length ? <ReviewLink label="View suggestions" onPress={() => setTab('Suggested')} />
+          : <ReviewText kind="support">Review complete months to find spending patterns.</ReviewText>}</>}</ReviewCard>
     </> : null}
     {tab === 'Suggested' ? <>
       <ReviewText kind="title">Suggested · {data.suggestions.length}</ReviewText>
@@ -214,4 +216,3 @@ function HabitChart({ points, baseline = false }: { points: HabitMonth[]; baseli
     })}
   </ReviewCard>;
 }
-

@@ -12,7 +12,7 @@ Start with the [decision register](design.md#decision-register) and the five loc
 
 ## What Changes
 
-- Treat the latest approved Manrope HTML prototypes in [docs/home-design](../../../docs/home-design/README.md) as authoritative for the visual design and interactions of every screen in scope. Acceptance requires matching the approved UI in both themes and verifying its behavior. Earlier mockups and screenshots are secondary.
+- Treat the latest approved Manrope HTML prototypes in [docs/home-design](../../../../docs/home-design/README.md) as authoritative for the visual design and interactions of every screen in scope. Acceptance requires matching the approved UI in both themes and verifying its behavior. Earlier mockups and screenshots are secondary.
 
 - Open the latest complete month per Space. Explain results through prioritized findings, transaction evidence, habit progress and an optional review acknowledgement.
 - **BREAKING** Replace optional monthly or yearly Category limits with required positive, effective-dated Budgets and scheduled monthly allocations. Preserve individual exceptions and historical results.
@@ -36,4 +36,4 @@ None. The OpenSpec inventory is empty.
 
 ## Impact
 
-Coordinate the NestJS API, PostgreSQL migrations, generated OpenAPI contracts, mobile adapters and Expo Router screens. Preserve Space boundaries and on-device statement processing. The [design specification](../../../docs/home-design/README.md) and [allocation decision](../../../docs/adr/0007-scheduled-budget-allocations.md) define the intended experience. Development and test environments may start clean without a compatibility migration for experimental records. Preserve existing data until a reset of the specific environment is explicitly authorized. Production resets and broader workflow redesign are outside this change.
+Coordinate the NestJS API, PostgreSQL migrations, generated OpenAPI contracts, mobile adapters and Expo Router screens. Preserve Space boundaries and on-device statement processing. The [design specification](../../../../docs/home-design/README.md) and [allocation decision](../../../../docs/adr/0007-scheduled-budget-allocations.md) define the intended experience. Development and test environments may start clean without a compatibility migration for experimental records. Preserve existing data until a reset of the specific environment is explicitly authorized. Production resets and broader workflow redesign are outside this change.

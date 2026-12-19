@@ -101,7 +101,7 @@ export function MonthlyHomeView({ review, months, habits, streak, onMonth, onSel
         <ReviewText kind="support">Import statements to see how {name} went.</ReviewText>
       </View>
       {['Identify your cards and wallets', 'Import statements', 'Check coverage'].map((step, index) =>
-        <View key={step} style={reviewRow}><ReviewText tone="brand">{index + 1}</ReviewText><ReviewText grow>{step}</ReviewText></View>,
+        <View key={step} style={reviewRow}><ReviewText kind="emphasis" tone="brand">{index + 1}</ReviewText><ReviewText grow>{step}</ReviewText></View>,
       )}
       {onImport ? <PrimaryButton label="Import statement" onPress={onImport} /> : null}
     </ReviewCard> : !complete ? <>
@@ -112,7 +112,7 @@ export function MonthlyHomeView({ review, months, habits, streak, onMonth, onSel
         </View>
         {onImport ? <PrimaryButton label="Import statement" onPress={onImport} /> : null}
       </ReviewCard>
-      <ReviewCard>
+      <ReviewCard highlighted>
         <ReviewText kind="title">Partial spending</ReviewText>
         <ReviewText kind="metric" numeric>{peso(report.actual)} recorded</ReviewText>
         <ReviewText kind="support" numeric>Monthly budget {peso(report.allocated)}</ReviewText>
@@ -127,7 +127,7 @@ export function MonthlyHomeView({ review, months, habits, streak, onMonth, onSel
         <ReviewText tone="warning" grow>{monthTitle(gap.month)} {coverageLabels[gap.status].toLowerCase()}</ReviewText>
         <ReviewText tone="brand">{onImportGap ? 'Import' : 'Coverage'}</ReviewText>
       </ReviewLink></ReviewCard> : null}
-      <ReviewCard>
+      <ReviewCard highlighted>
         {status !== 'unreviewed' ? <View style={reviewRow}>
           {status === 'reviewed' ? <Check color={palette.statePositive} size={18} /> : <CircleAlert color={palette.stateWarning} size={18} />}
           <ReviewText tone={status === 'reviewed' ? 'positive' : 'warning'}>{name} {status}</ReviewText>
@@ -203,4 +203,3 @@ export function MonthlyHomeView({ review, months, habits, streak, onMonth, onSel
     </>}
   </>;
 }
-

@@ -7,7 +7,7 @@ Help households returning after weeks away find reliable results and understand 
 ## Requirements
 
 ### Requirement: Fidelity to approved monthly review prototypes
-The mobile UI SHALL follow the latest approved Manrope [Home](../../../../../docs/home-design/manrope.html), [Findings](../../../../../docs/home-design/findings.html) and [Category investigation](../../../../../docs/home-design/findings.html?category=Food) prototypes in both light and dark mode, preserving layout, typography, spacing, colors, component hierarchy and interactions. Necessary native and accessibility adaptations SHALL preserve design intent.
+The mobile UI SHALL follow the latest approved Manrope [Home](../../../docs/home-design/manrope.html), [Findings](../../../docs/home-design/findings.html) and [Category investigation](../../../docs/home-design/findings.html?category=Food) prototypes in both light and dark mode, preserving layout, typography, spacing, colors, component hierarchy and interactions. Necessary native and accessibility adaptations SHALL preserve design intent.
 
 #### Scenario: Review the native experience in both themes
 - **WHEN** a user opens any of the six Home states and follows an available finding

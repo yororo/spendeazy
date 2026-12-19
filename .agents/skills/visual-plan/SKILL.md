@@ -10,21 +10,16 @@ metadata:
 
 ## Installed Mode
 
-Default storage for this installation: local files. Create and update plans and
-recaps as MDX folders under `plans/<slug>/` when they should be checked in, or
-under a repo-ignored/temp folder when they should stay private scratch. Before
-authoring structured MDX, run
-`npx @agent-native/core@latest plan blocks --out plan-blocks.md` and read the
-no-auth block catalog; it sends no plan content. Then run
-`npx @agent-native/core@latest plan local check --dir plans/<slug>`, then
-`npx @agent-native/core@latest plan local serve --dir plans/<slug> --kind plan|recap --open`,
-and report the local bridge URL from stdout or `plans/<slug>/.plan-url`. Treat
-`.plan-url` as a local token file and do not commit it. It opens the hosted Plan
-UI but reads from the localhost bridge on this machine, so it is not shareable
-across machines. On macOS, use Chrome/Chromium if Safari blocks the localhost
-bridge; run `plan local verify --dir plans/<slug> --kind plan|recap` for
-headless diagnostics. No sharing, all local. Use a hosted or self-hosted Plan MCP
-connector only if the user explicitly asks to publish or share.
+Local files are the default for this installation. Read `references/local-files.md`
+before authoring a plan or recap. Use the installed, reviewed Agent-Native CLI
+for local checks and preview when available. Deliver the checked artifact as a
+local file or folder. Keep private artifacts in `/.local/` within the repository
+or an appropriate temporary directory.
+
+Use a hosted or self-hosted Plan connector only when the user explicitly
+authorizes publication to that destination. Get separate authorization for any
+sharing or external posting the publication request does not cover. Read
+`references/connection.md` before connecting, publishing, or sharing.
 
 
 # Agent-Native Plans
@@ -87,9 +82,9 @@ surface.
   abstraction from motivating examples and app/provider adapters. Use examples
   to make the plan legible, but label them as examples unless they are the whole
   requested scope.
-- **Publish standalone plans.** If the user pasted, referenced, or already has a
+- **Write standalone plans.** If the user pasted, referenced, or already has a
   Codex / Claude Code / Markdown plan, treat it as source material, but rewrite
-  the published plan as a clean standalone proposal. Preserve the source plan's
+  the plan as a clean standalone proposal. Preserve the source plan's
   useful intent and codebase facts, label inferred visuals as inferred, and avoid
   revision language such as "preserve the prior plan", "do not drop the old
   idea", "unlike the previous version", or "this revision changes...". A reader
@@ -127,33 +122,14 @@ surface.
 
 ## Create A Structured Agent-Native Plan — Never Inline
 
-The deliverable is ALWAYS a structured Agent-Native Plan, not a chat-only plan.
-The hosted Plan MCP connector (`plan` server, or legacy `agent-native-plans`) is
-the default collaboration and commenting surface; it is not a reason to reject
-the planning pattern as an external dependency or rented layer. Plans are
-portable source artifacts (`plan.mdx`, optional `canvas.mdx` /
-`prototype.mdx`, JSON, and HTML export), and ownership-sensitive workflows can
-use local-files mode or a self-hosted/custom Plan app URL without abandoning the
-skill's review discipline. Do not advise the user to skip `/visual-plan` because
-the default surface is hosted; choose the right Plan mode for the user's
-ownership, privacy, sharing, and branding needs.
-
-By default, create the plan via the Plan MCP connector and NEVER hand it over as
-inline chat content — no Markdown prose, ASCII sketch, table, or fenced
-wireframe. If the `plan` (or legacy `agent-native-plans`) tools are not visible,
-discover them through the host's `tool_search` first; if they are still missing,
-STOP and give the user the client-specific reconnect step rather than improvising
-an inline plan. Before publishing, or whenever a connector or auth error appears,
-READ `references/connection.md` in this skill directory — it is the single source
-of truth for the never-inline rule, connector discovery, and the per-client
-reconnect steps. Local-files privacy mode (after Tool Guidance) is the exception.
+Deliver a structured Plan artifact. Keep the plan source in MDX locally by
+default. The Plan MCP connector supports collaboration and comments when the
+user has explicitly authorized publication.
 
 ## Core Workflow
 
-This section describes the default hosted Plan MCP workflow. If
-`AGENT_NATIVE_PLANS_MODE=local-files` is set, or the user asks for fully local
-files/no hosted Plan writes, use **Local-Files Privacy Mode** instead; carry
-forward only the code-research and plan-composition guidance here.
+Use the code research and composition guidance for every plan. The MCP steps
+below apply only to explicitly authorized publication.
 
 1. Follow the host agent's normal planning flow: inspect the codebase, delegate
    wide exploration when useful, gather the info needed, and ask native
@@ -260,82 +236,7 @@ cheap and non-blocking when it does run:
 
 ## Visual Surface Choice
 
-Choose the surface before creating the plan or after reading the source plan. Do
-not add visual chrome by default:
-
-For UI/product plans, the top canvas is usually the primary review surface. Put
-the first meaningful wireframes there, not buried as document-body blocks. Use
-multiple canvas artboards when states matter, such as the default view, an
-overflow menu or popover, a side panel, loading, or error. Put short annotations
-beside frames with `targetId` plus `placement`; keep implementation details,
-tradeoffs, file maps, data contracts, risks, and verification in the document
-body below the canvas.
-
-When the user asks for a flow, storyboard, journey, wireframe, canvas, or "what
-this looks like", treat that as a canvas-first request. Make one artboard per
-user-visible state, connect only adjacent transitions, and use short canvas
-annotations for the product notes. Do not substitute a document-body `diagram`
-block for the requested storyboard just because HTML diagrams are faster to
-write; diagrams belong below the canvas for backend mechanics, architecture, or
-data-flow explanation.
-
-Keep product wireframes and explanatory/meta diagrams separate. Start with pure
-screens that look like the app state under discussion, without callout prose or
-architecture notes embedded inside the UI. Put arrows, labels, contracts, data
-flow, and mode explanations in separate annotations, separate canvas diagrams,
-or the document body.
-
-When the plan touches an existing app, inspect the current shell/components
-before drawing. The first artboard should look like the real app at the same
-density: existing sidebars, toolbar placement, overflow menus, app chrome, and
-framework agent chrome stay in their real places. Model secondary surfaces as
-separate states, such as a top-right overflow popover, sheet, panel, loading
-state, or separate AgentSidebar, rather than inventing a permanent inspector or
-folding framework chrome into the product UI.
-
-- **No visual surface** for architecture-only, backend-only, data migration,
-  copy-only, or otherwise non-visual plans. Do not use the top canvas for
-  architecture diagrams, dependency maps, file plans, API contracts, or
-  data-flow-only reviews. Use a strong document with local inline diagrams
-  only when relationships need a visual explanation, usually one spatial diagram
-  per recommendation or decision. Prefer grouped regions, layers, quadrants,
-  matrices, or before/after panels over a single-axis chain unless the
-  relationship is truly sequential.
-- **Canvas only** for one static screen, a before/after comparison, a component
-  state, a small popover, or a visual direction that does not require clicking.
-  Put those wireframes in `content.canvas` and omit `content.prototype`.
-- **Canvas + prototype** for multi-step UI flows, onboarding, wizards,
-  review/approval flows, navigation changes, or anything where the reviewer
-  needs to operate the behavior. Keep the static wireframes in
-  `content.canvas`, add the aligned functional prototype in
-  `content.prototype`, and rely on the top visual tabs to switch between them.
-  When both surfaces are present, open the Wireframes tab by default; the
-  prototype remains available as the interactive follow-up view.
-- **Default to wireframes.** A clean, minimal UI, a high UX bar, or references
-  to Linear/Vercel describe the content and density bar; they do not request
-  full-fidelity design mode. Use renderer-owned wireframes unless the user
-  explicitly asks for branded, pixel-accurate, production-like, or full visual
-  design. This keeps every canvas screen inspectable and its full content visible.
-- **Prototype-first** when the user asks to operate the UI or when interaction is
-  the main question. Use `create-prototype-plan`, which still preserves static
-  mocks where useful.
-
-For mixed canvas + prototype plans, reuse labels and IDs; patch surfaces
-together unless explicitly single-surface. For output audits, read the
-observability skill: support single-app and workspace tables, preserve app
-previews, and keep audit, synthesis, diffs, and applying changes admin-gated.
-
-Treat “higher fidelity,” “pixel-accurate,” “polished mockup,” “production-like,”
-“real design,” and “not a sketch/wireframe” as design-first language even when
-the request also says “mockup.” For a new plan, use `create-plan-design`. For
-an existing plan, keep the same plan id and call `update-visual-plan` with a
-`set-visual-render-mode` patch using `renderMode: "design"` plus the upgraded
-screen HTML/CSS in the same update. Ground the result in the real app shell,
-tokens, typography, spacing, and states, and add stable `data-design-id`
-targets. Put scoped styles in each screen's `css` field, never in a `<style>`
-tag. The viewer-local Clean toggle only changes one browser's wireframe
-preference; it is not a fidelity upgrade. Do not create a duplicate plan to
-handle a fidelity follow-up.
+Choose a diagram, canvas or interactive prototype only when it helps the user evaluate the decision. [Detailed guidance](references/surface.md).
 
 ## Wireframe quality — read `references/wireframe.md`
 
@@ -402,154 +303,28 @@ Treat these as data-integrity checks, not optional polish:
 
 ## Tool Guidance
 
-- `create-visual-plan`: start one structured visual plan per agent task/run, or
-  import an existing text plan by passing `planText`; `content` may include no
-  visual surface, canvas only, or canvas + prototype.
-- `create-ui-plan`: start a UI-first plan when the work is primarily product UI.
-- `create-prototype-plan`: start a prototype-first plan with a functional top
-  review surface. If the interaction itself must also be high fidelity, set each
-  screen's `renderMode` to `design` and pass scoped styles through `css`;
-  otherwise use `create-plan-design` for design-first review.
-- `create-plan-design`: start a full-fidelity branded Design-tab plan with an
-  optional matching Prototype tab.
-- `convert-visual-plan-to-prototype`: convert an existing HTML wireframe canvas
-  into a prototype plan.
-- `create-visual-questions`: use only when the user explicitly asks for a visual
-  intake questionnaire, not as `/visual-plan` preflight.
-- `update-visual-plan`: revise content, status, or comments with targeted
-  `contentPatches` (see Core Workflow steps 6-7). Use
-  `set-visual-render-mode` with `renderMode: "design"` when promoting an
-  existing plan to high fidelity, together with deliberate screen HTML/CSS;
-  render mode alone only removes sketch treatment. `replace-blocks` and full
-  `content` replacement require `expectedUpdatedAt` from a fresh
-  `get-visual-plan` call.
-- `read-visual-plan-source`: read the normalized plan as `plan.mdx`,
-  optional `canvas.mdx`, optional `.plan-state.json`, and JSON.
-- `patch-visual-plan-source`: apply granular MDX AST patches by stable block,
-  artboard, annotation, component, or wireframe-node id. Prefer those targeted
-  operations; `replace-file` requires `expectedUpdatedAt` from a fresh
-  `get-visual-plan` call.
-- `import-visual-plan-source`: create or replace a plan from an MDX folder.
-- `get-visual-plan`: read the current structured plan, exported HTML,
-  annotations, and `plan.updatedAt`; it also returns the MDX folder for source
-  workflows. Re-read immediately before a destructive write for its concurrency
-  fence and again after every write to verify persisted state.
-- `get-plan-feedback`: read unconsumed human feedback. Use it frequently; it
-  returns grouped threads, exact anchor details, expected resolver, and recent
-  review-event payloads so agents can act only on the comments meant for them.
-- `get-plan-blocks`: resolve block tags before authoring — do not memorize tags;
-  call this first to get the authoritative tag names, required fields, and prop
-  shapes from the live block registry.
-- `export-visual-plan`: export HTML, Markdown fallback, structured JSON, and MDX
-  files for repo check-in.
+For authorized hosted publication, select the corresponding tool and schema. [Detailed guidance](references/tools.md).
 
-When the user critiques a plan's look or structure, fix the renderer or this
-skill — never hand-edit one stored plan. Turn feedback into better guidance.
+## Default Local Workflow
 
-## Local-Files Privacy Mode — read `references/local-files.md`
-
-When the user wants no hosted Plan database writes — no DB writes, no Plan MCP
-publish, fully local/offline/private planning, repo-owned source-controlled
-artifacts, or `AGENT_NATIVE_PLANS_MODE=local-files` — do not call any hosted Plan
-tool except the schema-only `get-plan-blocks` catalog lookup. Author a local MDX
-folder and
-preview it with `plan local check` / `plan local serve` / `plan local verify`.
-Before using local-files mode, READ `references/local-files.md` in this skill
-directory — it is the single source of truth for the full contract (catalog
-lookup, MDX folder layout, the local bridge commands, and the hosted tools you
-must not call). Carry forward only the code-research and plan-composition
-guidance from Core Workflow; everything hosted is replaced by the local bridge.
+Read `references/local-files.md` for the block catalog, MDX folder layout,
+local validation, and preview. Apply the code research and composition
+guidance from Core Workflow to the local artifact.
 
 ## Interpreting comment anchors
 
-This section applies to hosted plans with `get-plan-feedback` /
-`update-visual-plan`. In local-files mode, do not call hosted feedback or update
-tools; interpret file/chat feedback directly, edit the MDX files, rerun the
-local bridge check/serve/verify command, and report the new local URL.
-
-`get-plan-feedback` returns rich anchors — read them before acting on any comment.
-
-- **Coordinate frames.** `targetX`/`targetY` are percentages *within* the
-  element named by `targetSelector`/`targetKind`. Bare `x`/`y` are percentages
-  of the whole plan document. `canvasX`/`canvasY` are raw board-world pixels on
-  the design canvas (board size given when available).
-- **Wireframe pins.** Anchors on wireframes include `targetNodeId` and
-  `targetNodePath` (e.g. `card > list > listItem "Acme Inc"`) identifying the
-  exact kit node. Use `targetNodeId` directly with wireframe node patch ops;
-  use `data-design-id` values from design artboards with
-  `update-design-element-style`. Prefer the node id/path over raw coordinates;
-  fall back to coordinates plus the focused screenshot (red ring marks the exact
-  point) only when no node id is present.
-- **Text quotes.** Resolve `textQuote` against current prose using
-  `contextBefore`/`contextAfter` for disambiguation. If `ambiguous: true`, ask
-  the user — do not guess which occurrence is meant.
-- **Detached comments.** `get-plan-feedback` flags threads whose quoted text no
-  longer exists as `detached` (in `detachedThreads`). Reconcile these against
-  rewritten content — never silently drop them.
-- **Routing.** `resolutionTarget` is the only routing signal: act on `agent`,
-  treat `human` as context only. `@mentions` are people to notify, never a
-  routing signal.
-- **Two-axis state.** Mark every ingested comment as consumed
-  (`consumedCommentIds` on `update-visual-plan`). Set `status=resolved` only on
-  agent-targeted comments you actually addressed; leave human-targeted comments
-  open. When an edit addresses feedback, first re-read the persisted plan and
-  verify the requested change. Only then call `resolve-plan-comment` for the
-  addressed thread and `consume-plan-feedback` for its comments; never mark
-  addressed feedback along only one axis.
+When addressing reviewer comments, identify the referenced element before editing. [Detailed guidance](references/comments.md).
 
 ## Visibility & Sharing
 
-Use `set-resource-visibility` to change who can see a plan (e.g. public, login,
-or org-scoped). Use `share-resource` to grant specific users or roles access
-by email or role. Gate visibility before sharing any plan that covers
-unreleased or private work — default to the narrowest scope that meets the
-review need.
+For explicitly authorized sharing, apply the narrowest audience that satisfies
+the request. Use `set-resource-visibility` and `share-resource` only within
+that scope. Confirm that private material will be restricted to the approved
+audience before any upload.
 
 ## Setup & Authentication
 
-There are two ways into Plans.
-
-**Coding agent (CLI).** Install once with the Agent-Native CLI. The command
-installs the Plans skills, registers the hosted Plans MCP connector, and runs
-auth/setup for the selected local client(s) in the same step (a one-time browser
-sign-in at setup — this is intended), so the first tool call in that client does
-not hit an OAuth wall:
-
-```bash
-npx @agent-native/core@latest skills add visual-plans
-```
-
-After that, `/visual-plan`, `/visual-recap`, and `/visualize-repo` are the
-installed slash commands. If you only need one command, use
-`skills add visual-plan`, `skills add visual-recap`, or
-`skills add visualize-repo` instead. The other planning modes
-(`create-ui-plan`, `create-prototype-plan`, `create-plan-design`,
-`create-visual-questions`) are MCP tools reachable from `/visual-plan`, not
-separate slash commands. Pass `--no-connect` to register the connector without
-authenticating, then run
-`npx @agent-native/core@latest connect https://plan.agent-native.com --client all`
-whenever you are ready, or choose a narrower `--client`. Auth and MCP tool
-loading are per client config/session.
-
-**Browser (people you share with).** Open the Plans editor and create & edit
-with no sign-up — you work as a guest. Sign in only when you want to save or
-share; signing in claims the plans you made as a guest into your account.
-
-Sharing and commenting require an account: public/shared plans are viewable by
-anyone with the link, but commenting on them needs an agent-native account.
-
-For fully offline, no-account use, run the Plans app locally and sync plans to
-your repo as MDX. This local mode is a separate advanced path, not the default
-hosted flow.
-
-For repo-wide visual docs, run
-`npx @agent-native/core@latest visualize-repo --open` to create/update
-`agent-native.json`, seed `.agent-native/visual-docs/repo-overview`, and open
-the local bridge.
-
-If a Plans tool returns `needs auth`, `Unauthorized`, or `Session terminated`, do
-not keep retrying it — stop and give the user the per-client reconnect step from
-`references/connection.md`, then continue once the connector is available.
-
-Hosted default: connect `https://plan.agent-native.com/mcp`. Do
-not put shared secrets in skill files.
+The local workflow uses the installed CLI and bundled references. For explicitly
+authorized publication, use the approved Plan connector and follow
+`references/connection.md` for discovery or reconnect. Use the selected
+client and approved destination for any connector setup.

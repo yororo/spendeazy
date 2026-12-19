@@ -29,7 +29,7 @@ const mocks = {
   '@/components/buttons': { CompactAction: 'Action' },
   '@/components/choice-sheet': { ChoiceSheet: 'Sheet' },
   '@/components/design-surface': { DesignSurface: 'Surface' },
-  '@/constants/theme': { controlSize: { minimumTarget: 48 }, radius: { control: 14 }, space: { rowGap: 4 }, typeScale: {} },
+  '@/constants/theme': { comparisonChart: { labelWidth: 34, amountWidth: 108 }, controlSize: { minimumTarget: 48 }, radius: { control: 14 }, space: { rowGap: 4 }, typeScale: {} },
   '@/features/coverage/month-picker-sheet': { monthTitle },
   '@/features/home/monthly-review-ui': { Divider: 'Divider', ReviewCard: 'Card', ReviewText: 'ReviewText', ReviewLink: 'Link', absolutePeso: value => value.replace(/^-/, ''), peso: value => '₱' + value, reviewSplit: {} },
   '@/navigation/app-theme': { useAppTheme: () => ({ palette: { chartBar: 'spending', meterExcess: 'excess' }, fonts: {} }) },

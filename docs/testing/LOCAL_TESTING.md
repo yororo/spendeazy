@@ -228,6 +228,7 @@ These fixtures do not populate the Personal Space for the real Google identity.
 
 ```bash
 # cwd: .
+npm ci --ignore-scripts
 npm ci --prefix api
 npm ci --prefix mobile-app
 cp api/.env.example api/.env.local

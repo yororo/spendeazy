@@ -14,6 +14,8 @@ For UI changes, inspect the affected screen on an available native target agains
 
 ## Expo and React Native APIs
 
+Apply the [repository sharing policy](../AGENTS.md#external-sharing) to all Expo and EAS skills, including their feedback examples. A failed task or a useful skill does not authorize submitting feedback. Sanitize any authorized report and follow the [evaluation candidate procedure](.agents/skills/expo-skill-feedback/SKILL.md#eval-candidates-tasks-that-broke-the-model) for agent failures.
+
 Expo changes between SDK releases. Before adding or changing Expo/EAS/React Native APIs, read the version matching `expo` in `package.json` at `https://docs.expo.dev/versions/v<major>.0.0/`. For other Expo topics, use the official `https://docs.expo.dev/llms.txt` index and follow its current documentation.
 
 ## Navigation and native builds
@@ -27,7 +29,7 @@ Expo changes between SDK releases. Before adding or changing Expo/EAS/React Nati
 
 Mobile documents describe API features by the exposed endpoints in the [OpenAPI contract](../api/docs/openapi.yaml), the source of truth for shipped API behavior. API source paths and code stay in the API project.
 
-Document new `.env.example` settings in the project README. Never use production financial data.
+Document new `.env.example` settings in the [first-time setup guide](../docs/testing/LOCAL_TESTING.md#first-time-setup). Never use production financial data.
 
 ## Parser and privacy
 

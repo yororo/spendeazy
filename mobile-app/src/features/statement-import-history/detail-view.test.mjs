@@ -115,7 +115,7 @@ const detail = {
   historyFromDate: null,
   historyToDate: null,
   importedAt: "2026-01-01T16:00:00.000Z",
-  currentExpenses: { count: "1", totalAmount: "150.00" },
+  currentExpenses: { count: "1", totalAmount: "1150.00" },
   confirmation: {
     originalExpenseCount: "2",
     originalExpenseTotal: "300.00",
@@ -184,7 +184,7 @@ test("original/current values, retained excluded rows and overlapping edited/del
   const text = () => JSON.stringify(tree.toJSON());
   assert.match(text(), /Originally confirmed Expenses/);
   assert.match(text(), /2 Expenses · ₱300.00/);
-  assert.match(text(), /1 nondeleted Expenses · ₱150.00/);
+  assert.match(text(), /1 current Expense · ₱1,150\.00/);
   assert.match(text(), /Deleted user/);
   assert.match(text(), /read-only/);
   assert.match(text(), /Unavailable \/ unparseable/);

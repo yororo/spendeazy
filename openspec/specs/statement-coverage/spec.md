@@ -7,7 +7,7 @@ Establish which calendar months a household can trust across its individual card
 ## Requirements
 
 ### Requirement: Fidelity to approved statement coverage prototypes
-The mobile UI SHALL follow the latest approved Manrope [coverage scenarios](../../../../../docs/home-design/coverage.html) prototypes in both light and dark mode, preserving layout, typography, spacing, colors, component hierarchy and interactions. Necessary native and accessibility adaptations SHALL preserve design intent.
+The mobile UI SHALL follow the latest approved Manrope [coverage scenarios](../../../docs/home-design/coverage.html) prototypes in both light and dark mode, preserving layout, typography, spacing, colors, component hierarchy and interactions. Necessary native and accessibility adaptations SHALL preserve design intent.
 
 #### Scenario: Review the native experience in both themes
 - **WHEN** a user selects an incomplete month and inspects a coverage gap

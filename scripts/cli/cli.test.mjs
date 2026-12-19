@@ -123,11 +123,11 @@ test('selectCheckIdsForChangedFiles scopes checks deterministically', () => {
   assert.ok(!mobileOnly.checkIds.includes('api:build'));
 
   const docsOnly = selectCheckIdsForChangedFiles(['docs/testing/LOCAL_TESTING.md']);
-  assert.deepEqual(docsOnly.checkIds, []);
+  assert.deepEqual(docsOnly.checkIds, ['docs:links', 'docs:skills']);
   assert.equal(docsOnly.reason, 'docs_only');
 
   const workflowOnly = selectCheckIdsForChangedFiles(['.github/workflows/ci.yml']);
-  assert.deepEqual(workflowOnly.checkIds, ['release-gates']);
+  assert.deepEqual(workflowOnly.checkIds, ['docs:links', 'docs:skills', 'release-gates']);
 });
 
 test('resolveSelectedChecks supports --fast, --only, --skip and rejects unknown ids', () => {

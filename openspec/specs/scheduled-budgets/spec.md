@@ -7,7 +7,7 @@ Keep a single monthly plan while preserving historical allocations and the timin
 ## Requirements
 
 ### Requirement: Fidelity to approved scheduled budgets prototypes
-The mobile UI SHALL follow the latest approved Manrope [Budget scenarios](../../../../../docs/home-design/budget.html) prototypes in both light and dark mode, preserving layout, typography, spacing, colors, component hierarchy and interactions. Necessary native and accessibility adaptations SHALL preserve design intent.
+The mobile UI SHALL follow the latest approved Manrope [Budget scenarios](../../../docs/home-design/budget.html) prototypes in both light and dark mode, preserving layout, typography, spacing, colors, component hierarchy and interactions. Necessary native and accessibility adaptations SHALL preserve design intent.
 
 #### Scenario: Review the native experience in both themes
 - **WHEN** a user changes a scheduled payment

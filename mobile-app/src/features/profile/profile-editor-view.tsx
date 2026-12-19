@@ -1,9 +1,10 @@
-import { Image } from 'expo-image';
+import { PersonAvatar } from '@/components/person-avatar';
+import { Camera } from 'lucide-react-native';
 import { Text, View } from 'react-native';
 import { PrimaryButton, SecondaryButton } from '@/components/buttons';
 import { Screen, StackGap, SupportingText } from '@/components/screen';
 import { TextField } from '@/components/text-field';
-import { space, typeScale } from '@/constants/theme';
+import { profileAvatarSize, space, typeScale } from '@/constants/theme';
 import { useAppTheme } from '@/navigation/app-theme';
 import type { ProfileEditorState, ProfileNames } from './profile-workflow';
 
@@ -28,18 +29,11 @@ export function ProfileEditorView({
   const busy = state.phase === 'saving' || state.phase === 'choosing';
   const editable = !busy && state.phase !== 'sync-needed';
   return (
-    <Screen title="Edit profile">
+    <Screen title="Edit profile" onBack={onBack} backDisabled={busy}>
       <StackGap>
         <View style={{ alignItems: 'center', gap: space.cardGap }}>
-          {photoUrl ? (
-            <Image
-              source={{ uri: photoUrl }}
-              cachePolicy="none"
-              accessibilityLabel="Profile photo preview"
-              style={{ width: 84, height: 84, borderRadius: 42 }}
-            />
-          ) : null}
-          <SecondaryButton
+          <PersonAvatar name={[state.firstName, state.lastName].join(' ').trim() || email} photoUrl={photoUrl} size={profileAvatarSize} />
+          <SecondaryButton icon={Camera}
             label={
               state.phase === 'choosing' ? 'Choosing photo…' : 'Choose photo'
             }
@@ -100,11 +94,6 @@ export function ProfileEditorView({
           busy={state.phase === 'saving'}
           disabled={busy}
           onPress={onSave}
-        />
-        <SecondaryButton
-          label="Back to Profile"
-          onPress={onBack}
-          disabled={busy}
         />
       </StackGap>
     </Screen>

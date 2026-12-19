@@ -76,7 +76,7 @@ export function BodyText({ children }: { children: string }) {
 export function SupportingText({ children }: { children: string }) {
   const { palette, fonts } = useAppTheme();
   return (
-    <Text selectable style={{ color: palette.textSecondary, fontFamily: fonts.regular, fontSize: typeScale.sectionTitle }}>
+    <Text selectable style={{ color: palette.textSecondary, fontFamily: fonts.regular, fontSize: typeScale.supporting }}>
       {children}
     </Text>
   );

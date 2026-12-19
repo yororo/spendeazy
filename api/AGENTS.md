@@ -9,32 +9,22 @@ Supplements [root guidance](../AGENTS.md). Paths below are relative to `api/`.
 | Authentication, authorization, request-wide behavior | [Request lifecycle](ARCHITECTURE.md#request-lifecycle) |
 | Persistence, atomic workflows, schema | [Persistence/transactions](ARCHITECTURE.md#persistence-and-transactions); for schema changes also [database design](docs/DATABASE_DESIGN.md) and `src/database/migrations/` |
 | Errors or operational logging | [Errors/contracts](ARCHITECTURE.md#errors-and-contracts), [safe logging policy and implementation](docs/EXCEPTION_LOGGING.md) |
-| HTTP contracts | [OpenAPI procedure](README.md#openapi-contract), the accepted [mobile contract](../docs/specifications/mobile-expense-domain-api.md), and affected mobile adapters when they exist |
+| HTTP contracts | [OpenAPI procedure](README.md#openapi-contract), the [shipped contract](docs/openapi.yaml), applicable [active specs](../openspec/specs/), and affected mobile adapters when they exist |
 | Local setup/startup or manual device testing | [Local runbook](../docs/testing/LOCAL_TESTING.md); focused API authentication checks — [Clerk testing](docs/LOCAL_TESTING.md) |
 
 ## Validation
 
-For code changes, run relevant unit and HTTP/PostgreSQL integration tests, `npm run build`, and lint. `npm run lint` applies fixes; use `npx eslint "{src,apps,libs,test}/**/*.ts"` for a read-only check.
+For API code changes, run `node scripts/cli.mjs verify --scope api` from the repository root. This covers read-only lint, build, unit tests, OpenAPI checks and HTTP/PostgreSQL integration tests. Docker provisions isolated databases for the integration suites. Report any skipped or failed checks.
 
-During iteration, substitute the affected file in:
+For focused iteration from `api/`, substitute the affected file below. Direct integration runs require the relevant test database settings. The standalone `npm run lint` applies fixes.
 
 ```bash
 npm test -- --runInBand --runTestsByPath src/statement-imports/application/statement-imports.service.spec.ts
 npm run test:e2e -- --runInBand --runTestsByPath test/statement-imports.e2e-spec.ts
 ```
 
-Before completion, use `npm run test:postgres`, which requires all ten unique database URLs and rejects missing/shared targets.
+To rerun the integration suites with disposable databases, use `node scripts/cli.mjs verify --only api:postgres` from the repository root.
 
 ## OpenAPI contract
 
-Nest controller/DTO metadata and the shared document factory generate the contract. `docs/openapi.yaml` is the canonical committed YAML specification; `docs/openapi.json` is generated from the same document for JSON tooling. Runtime `/docs`, `/docs-json`, and `/docs-yaml` use that document.
-
-After changing a route, DTO, or contract annotation:
-
-```bash
-npm run openapi:generate
-# Review the generated JSON/YAML diff, then check without rewriting:
-npm run openapi:check
-```
-
-The check fails if either artifact is missing or differs from deterministic regeneration. Root CI also runs it. Inspect affected paths and referenced schemas together; update contract tests and coordinate any mobile adapter change. Financial routes stay on the Space-only Expense surface, with Personal financial aliases and saved Transaction routes removed.
+After route, DTO or annotation changes, follow the [generation and review procedure](README.md#openapi-contract). Update contract tests and coordinate affected mobile adapters. Keep financial routes Space-scoped and use Expense for saved spending.

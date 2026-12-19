@@ -7,7 +7,7 @@ Compare actuals with applicable plans across a calendar year and inspect individ
 ## ADDED Requirements
 
 ### Requirement: Fidelity to approved annual reports prototypes
-The mobile UI SHALL follow the latest approved Manrope [Spending and Forecast](../../../../../docs/home-design/budget.html?reports) and [Categories](../../../../../docs/home-design/budget.html?categories) prototypes in both light and dark mode, preserving layout, typography, spacing, colors, component hierarchy and interactions. Necessary native and accessibility adaptations SHALL preserve design intent.
+The mobile UI SHALL follow the latest approved Manrope [Spending and Forecast](../../../../../../docs/home-design/budget.html?reports) and [Categories](../../../../../../docs/home-design/budget.html?categories) prototypes in both light and dark mode, preserving layout, typography, spacing, colors, component hierarchy and interactions. Necessary native and accessibility adaptations SHALL preserve design intent.
 
 #### Scenario: Review the native experience in both themes
 - **WHEN** a member switches report views and investigates a month

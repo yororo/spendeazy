@@ -28,7 +28,7 @@ export default function BudgetScreen() {
       loading={(active !== null && state.data === null && state.error === null) || (loading && !error)}
       refreshing={state.data !== null && state.loading}
       error={state.error ?? error}
-      spaceStatus={<ReviewHeader compact />}
+      spaceStatus={<ReviewHeader />}
       onForecast={active ? () => router.push({ pathname: '/annual-report', params: { sourceSpaceId: active.id } }) : undefined}
       onRetry={active ? reload : () => void refresh()}
       onCreate={active?.status === 'active' && active.accessLevel === 'write' ? () => open(month) : undefined}

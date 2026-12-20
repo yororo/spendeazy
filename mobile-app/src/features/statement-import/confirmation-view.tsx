@@ -1,3 +1,4 @@
+import { InlineAlert } from '@/components/inline-alert';
 import { useEffect, useState } from 'react';
 import { List, TriangleAlert } from 'lucide-react-native';
 import { BackHandler, ScrollView, Text, View, useWindowDimensions } from 'react-native';
@@ -108,7 +109,7 @@ export function ImportConfirmationView({ controller: c, readOnly, onDiscard }: {
       </View>
       <View accessibilityLiveRegion="polite" style={{ gap: 12 }}>
         {confirmationWarnings(c.preview?.warnings ?? []).map(w => <View key={w.id} style={{ gap: space.rowGap }}>
-          <Text style={{ color: palette.stateWarning, fontFamily: fonts.regular, fontSize: typeScale.body }}>{w.message}</Text>
+          <InlineAlert tone="warning" title={w.type === 'probable_duplicate' ? 'Possible duplicates' : 'Check statement'} message={w.message} />
           {w.type === 'probable_duplicate' && w.sourceRowIds.length > 0 ? <>
             <CompactAction label={showMatches ? 'Hide matches' : 'View matches'} variant="quiet"
               icon={<List color={palette.stateWarning} size={typeScale.body} />} onPress={() => setShowMatches(value => !value)} />

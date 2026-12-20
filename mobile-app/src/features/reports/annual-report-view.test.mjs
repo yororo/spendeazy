@@ -25,7 +25,7 @@ async function loadComponent(file, extraMocks = {}) {
 const monthTitle = month => ({ '05': 'May', '11': 'November', '12': 'December' })[month.slice(5)] + ' ' + month.slice(0, 4);
 const mocks = {
   'react-native': { View: 'View', Pressable: 'Pressable', Text: 'Text', useWindowDimensions: () => ({ width: 360, fontScale: 1.3 }) },
-  'lucide-react-native': { ChevronDown: 'Icon', ChevronLeft: 'Icon', ChevronRight: 'Icon' },
+  'lucide-react-native': { ChevronDown: 'Icon', ChevronUp: 'Icon', ChevronLeft: 'Icon', ChevronRight: 'Icon', TriangleAlert: 'Icon', CircleAlert: 'Icon', RefreshCw: 'Icon', Info: 'Icon' },
   '@/components/buttons': { CompactAction: 'Action' },
   '@/components/choice-sheet': { ChoiceSheet: 'Sheet' },
   '@/components/design-surface': { DesignSurface: 'Surface' },
@@ -34,7 +34,46 @@ const mocks = {
   '@/features/home/monthly-review-ui': { Divider: 'Divider', ReviewCard: 'Card', ReviewText: 'ReviewText', ReviewLink: 'Link', absolutePeso: value => value.replace(/^-/, ''), peso: value => '₱' + value, reviewSplit: {} },
   '@/navigation/app-theme': { useAppTheme: () => ({ palette: { chartBar: 'spending', meterExcess: 'excess' }, fonts: {} }) },
 };
+mocks['@/constants/theme'].alertStyle = { fillAlpha: '0D', borderAlpha: '66' };
+mocks['@/components/inline-alert'] = await loadComponent('../../components/inline-alert.tsx');
 const { AnnualReportView } = await loadComponent('./annual-report-view.tsx');
+
+test('coverage groups only adjacent months with the same exclusion and skips future months', async () => {
+  const { groupExcludedMonths } = await loadComponent('./annual-report-model.ts');
+  const months = Array.from({ length: 12 }, (_, index) => ({
+    month: '2026-' + String(index + 1).padStart(2, '0'),
+    coverageStatus: index === 11 ? 'in_progress' : 'unconfirmed',
+    comparison: null,
+  }));
+  assert.deepEqual(groupExcludedMonths(months), [
+    { first: '2026-01', last: '2026-11', status: 'unconfirmed' },
+    { first: '2026-12', last: '2026-12', status: 'in_progress' },
+  ]);
+  months[1] = { ...months[1], coverageStatus: 'complete', comparison: {} };
+  months[11].coverageStatus = 'future';
+  assert.deepEqual(groupExcludedMonths(months), [
+    { first: '2026-01', last: '2026-01', status: 'unconfirmed' },
+    { first: '2026-03', last: '2026-11', status: 'unconfirmed' },
+  ]);
+});
+
+test('a failed report offers Retry and removes the alert when loading resumes', async t => {
+  const { AnnualReportStatus } = await loadComponent('./annual-report-status.tsx', {
+    '@/components/screen': { SupportingText: 'Text' },
+  });
+  let retries = 0;
+  let tree;
+  const render = failed => React.createElement(AnnualReportStatus, { failed, onRetry: () => retries++ });
+  await act(async () => { tree = create(render(true)); });
+  t.after(() => act(async () => tree.unmount()));
+  assert.equal(tree.root.findByProps({ accessibilityRole: 'alert' }).props.children, 'Report unavailable');
+  const retry = tree.root.findByType('Pressable');
+  assert.equal(retry.findByType('Text').props.children, 'Retry');
+  await act(async () => { retry.props.onPress(); });
+  assert.equal(retries, 1);
+  await act(async () => tree.update(render(false)));
+  assert.equal(tree.root.findAllByType('Pressable').length, 0);
+});
 
 const amounts = (actual, allocated) => ({
   actual: actual.toFixed(2), allocated: allocated.toFixed(2), variance: (actual - allocated).toFixed(2),
@@ -74,12 +113,20 @@ test('annual reports retain context across perspectives and expose dated compari
   const rows = () => tree.root.findAllByType('Pressable').filter(node => node.props.accessibilityLabel);
   const hasText = text => tree.root.findAll(node => node.type === 'ReviewText' || node.type === 'Text')
     .some(node => React.Children.toArray(node.props.children).join('') === text);
-  assert.ok(hasText('May missing · December in progress'));
+  const alert = () => tree.root.findByType(mocks['@/components/inline-alert'].InlineAlert);
+  const disclosure = () => alert().findByType('Pressable');
+  const details = () => alert().findAllByType('ReviewText').map(node => node.props.children);
+  assert.ok(hasText('Incomplete months excluded'));
+  assert.deepEqual(details(), []);
+  await act(async () => disclosure().props.onPress());
+  assert.deepEqual(details(), ['May', 'Missing statement', 'Dec', 'In progress']);
   assert.ok(hasText('₱644300.00'));
   assert.ok(hasText('of ₱657500.00 planned'));
   await act(async () => tab(1).props.onPress());
   assert.ok(hasText('10 complete months'));
-  assert.ok(hasText('May missing · December in progress'));
+  assert.equal(disclosure().props.accessibilityState.expanded, true);
+  await act(async () => disclosure().props.onPress());
+  assert.deepEqual(details(), []);
   assert.ok(hasText('₱644300.00'));
   assert.ok(hasText('of ₱657500.00 planned'));
   assert.match(rows().find(row => row.props.accessibilityLabel.startsWith('Food,')).props.accessibilityLabel,

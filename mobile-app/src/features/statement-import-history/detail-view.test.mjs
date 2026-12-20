@@ -56,6 +56,7 @@ new Function("require", "module", compiled.outputFiles[0].text)((name) => {
     };
   if (name === "react-native-safe-area-context")
     return { useSafeAreaInsets: () => ({ top: 0, bottom: 0 }) };
+  if (name === "@/components/inline-alert") return { LoadError: "LoadError" };
   if (name === "@/components/person-avatar") return { PersonAvatar: "Avatar" };
   if (name === "@/components/buttons")
     return {
@@ -245,16 +246,9 @@ test("legacy detail retains current actions and failure/unavailable states expos
       }),
     ),
   );
-  assert.match(
-    JSON.stringify(tree.toJSON()),
-    /Statement Import is unavailable/,
-  );
-  await act(async () =>
-    tree.root
-      .findAllByType("Action")
-      .find((n) => n.props.label === "Retry")
-      .props.onPress(),
-  );
+  const alert = tree.root.findByType("LoadError");
+  assert.equal(alert.props.title, "Statement Import unavailable");
+  await act(async () => alert.props.onRetry());
   assert.equal(retries, 1);
   await act(async () => tree.unmount());
 });

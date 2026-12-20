@@ -1,10 +1,10 @@
+import { LoadError } from '@/components/inline-alert';
 import { useCallback, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { loadCoverageSettings, updateFinancialAccount, type FinancialAccount } from '@/api/financial-accounts-api-client';
 import { loadReviewMonths } from '@/api/monthly-review-api-client';
 import { useAuthorizedClient } from '@/application/authorized-client';
 import { useSpaces } from '@/application/spaces/provider';
-import { SecondaryButton } from '@/components/buttons';
 import { Screen, SupportingText } from '@/components/screen';
 import { SpaceStatus } from '@/components/space-status';
 
@@ -34,7 +34,7 @@ function FinancialAccounts({ spaceId, writable }: { spaceId: string; writable: b
   }, [authorized, spaceId, version]));
 
   return <Screen title="Financial Accounts" onBack={router.back} headerAccessory={<SpaceStatus readOnly />}>
-    {failed ? <><SupportingText>Financial Accounts could not be loaded.</SupportingText><SecondaryButton label="Retry" onPress={() => reload(value => value + 1)} /></> : null}
+    {failed ? <LoadError title="Financial Accounts unavailable" onRetry={() => reload(value => value + 1)} /> : null}
     {!data && !failed ? <SupportingText>Loading accounts…</SupportingText> : null}
     {data ? <AccountSettingsRows data={data}
       onCoverage={month ? () => router.push({ pathname: '/statement-coverage', params: { spaceId, month } }) : undefined}

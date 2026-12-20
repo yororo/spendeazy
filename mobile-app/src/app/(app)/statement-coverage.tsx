@@ -1,10 +1,11 @@
+import { LoadError } from '@/components/inline-alert';
 import { useCallback, useState } from 'react';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { confirmCoverage, financialAccountMonth, loadCoverageSettings, revokeCoverage } from '@/api/financial-accounts-api-client';
 import { loadMonthlyReview, loadReviewMonths } from '@/api/monthly-review-api-client';
 import { useAuthorizedClient } from '@/application/authorized-client';
 import { useSpaces } from '@/application/spaces/provider';
-import { CompactAction, SecondaryButton } from '@/components/buttons';
+import { CompactAction } from '@/components/buttons';
 import { Screen, SupportingText } from '@/components/screen';
 import { SpaceStatus } from '@/components/space-status';
 import { CoverageDetailsView } from '@/features/coverage/coverage-details-view';
@@ -49,6 +50,6 @@ function CoverageMonth({ spaceId, month, writable }: { spaceId: string; month: s
       {showPicker ? <MonthPickerSheet selected={month} options={data.months} onDismiss={() => setShowPicker(false)}
         onSelect={selected => { setShowPicker(false); router.setParams({ month: selected }); }} /> : null}
     </> : failed ? null : <SupportingText>Loading coverage…</SupportingText>}
-    {failed ? <><SupportingText>Coverage could not be loaded.</SupportingText><SecondaryButton label="Retry" onPress={() => refresh(value => value + 1)} /></> : null}
+    {failed ? <LoadError title="Coverage unavailable" onRetry={() => refresh(value => value + 1)} /> : null}
   </Screen>;
 }

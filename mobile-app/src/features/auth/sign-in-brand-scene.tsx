@@ -14,7 +14,7 @@ export function SignInBrandScene({ onPress, busy = false, signedIn = false }: {
   const { palette, fonts } = useAppTheme();
 
   return <View style={styles.hero}>
-    <Image source={require('../../../assets/design/oV7Mn.png')} resizeMode="contain" accessible={false} style={styles.logo} />
+    <Image source={require('../../../assets/images/splash-icon.png')} resizeMode="contain" accessible={false} tintColor={palette.brandPrimary} style={styles.logo} />
     <View style={styles.identity}>
       <Text accessibilityRole="header" style={{ color: palette.textPrimary, fontFamily: fonts.semibold, fontSize: typeScale.pageTitle, letterSpacing: typeScale.pageTitleTracking, textAlign: 'center' }}>
         Spendeazy
@@ -41,5 +41,5 @@ const styles = StyleSheet.create({
   hero: { width: '100%', alignItems: 'center', paddingVertical: space.dialogInset, gap: space.dialogGap },
   identity: { width: '100%', gap: space.fieldLabelGap },
   action: { width: '100%' },
-  logo: { width: 72, height: 82 },
+  logo: { width: 80, height: 80 },
 });

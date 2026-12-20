@@ -9,7 +9,7 @@ export default function ExpensesScreen() {
   return (
     <ExpenseBrowse
       controller={controller}
-      spaceStatus={<ReviewHeader compact />}
+      spaceStatus={<ReviewHeader />}
       onOpenExpense={(expenseId) =>
         router.push({ pathname: "/expense/[expenseId]", params: { expenseId } })
       }

@@ -1,4 +1,5 @@
-import { ChevronDown, CircleCheck } from 'lucide-react-native';
+import { ChevronDown, ChevronRight, ChevronUp, CircleCheck, UserRound } from 'lucide-react-native';
+import { controlSize, space as spacing, typeScale } from '@/constants/theme';
 import { useRouter } from 'expo-router';
 import { useRef, useState, useSyncExternalStore, type ElementRef } from 'react';
 import { session } from '@/application/session-runtime';
@@ -25,7 +26,11 @@ function SpaceAvatars({ space, compact = false }: { space: AccessibleSpace; comp
   </View>;
 }
 
-export function SpaceStatus({ readOnly = false, spaceId, showLabel = false }: { readOnly?: boolean; spaceId?: string; showLabel?: boolean } = {}) {
+export function SpaceStatus({ readOnly = false, spaceId, profile }: {
+  readOnly?: boolean;
+  spaceId?: string;
+  profile?: { name: string; photoUrl: string | null };
+} = {}) {
   const router = useRouter();
   const { spaces, active, loading, error, memoryError, refresh, selectSpace, hasUnsavedWork, hasImportWork, discardUnsavedWork } = useSpaces();
   const { palette, fonts } = useAppTheme();
@@ -45,26 +50,44 @@ export function SpaceStatus({ readOnly = false, spaceId, showLabel = false }: { 
   if (readOnly && spaceId && !destination) return <SupportingText>Original Space unavailable</SupportingText>;
   if (error || !active) return <StackGap><BodyText>{error ?? 'Personal Space is unavailable.'}</BodyText><SecondaryButton label="Retry" onPress={() => void refresh()} /></StackGap>;
   const badgeSpace = destination ?? active;
+  const expanded = !recovering && open && pendingSpaceId === null;
+  const Chevron = expanded ? ChevronUp : ChevronDown;
 
   const badge = <View pointerEvents="none" style={{ minHeight: 44, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 22, borderWidth: 1, borderColor: palette.selectedSpaceBorder, backgroundColor: palette.selectedSpace, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-    {showLabel ? (
-      <Text style={{ flexShrink: 1, color: palette.textPrimary, fontFamily: fonts.semibold, fontSize: 14 }}>
-        {badgeSpace.kind === 'personal' ? 'Personal Space' : 'Shared Space'}
-      </Text>
+    {profile ? (
+      <>
+        <PersonAvatar {...profile} />
+        <Text style={{ flexShrink: 1, color: palette.textPrimary, fontFamily: fonts.semibold, fontSize: typeScale.supporting }}>
+          {badgeSpace.kind === 'personal' ? 'Personal' : 'Shared'}
+        </Text>
+      </>
     ) : <SpaceAvatars space={badgeSpace} compact />}
-    {readOnly ? null : <ChevronDown color={palette.textSecondary} size={14} />}
+    {readOnly ? null : <Chevron color={palette.textSecondary} size={14} />}
   </View>;
 
   if (readOnly) return <View accessible accessibilityLabel={`Destination Space: ${spaceIdentityLabel(badgeSpace)}`} style={{ alignSelf: 'flex-start', flexShrink: 1 }}>{badge}</View>;
 
   return (
     <View style={{ flexShrink: 1, gap: 6, alignItems: 'flex-end' }}>
-      <Pressable ref={switchTrigger} accessibilityRole="button" accessibilityLabel={`Active Space: ${spaceIdentityLabel(active)}.${recovering ? ' Fixed until import acknowledgment. Check import status' : ' Switch Space'}`} accessibilityState={{ expanded: open }} onPress={() => recovering ? router.push('/import-statement') : setOpen(true)} style={{ minHeight: 48, alignSelf: 'flex-end', justifyContent: 'center' }}>
+      <Pressable ref={switchTrigger} accessibilityRole="button" accessibilityLabel={`Active Space: ${spaceIdentityLabel(active)}.${recovering ? ' Fixed until import acknowledgment. Check import status' : profile ? ' View profile or switch Space' : ' Switch Space'}`} accessibilityState={{ expanded }} onPress={() => recovering ? router.push('/import-statement') : setOpen(true)} style={{ minHeight: controlSize.minimumTarget, maxWidth: '100%', alignSelf: 'flex-end', justifyContent: 'center' }}>
         {badge}
       </Pressable>
       {active.status === 'archived' ? <SupportingText>Archived · Read-only</SupportingText> : null}
       {memoryError ? <SupportingText>{memoryError}</SupportingText> : null}
-      <Popover title="Spaces" visible={!recovering && open && pendingSpaceId === null} onDismiss={() => setOpen(false)} anchorRef={switchTrigger} restoreFocusOnDismiss={pendingSpaceId === null} showHeader={false}>
+      <Popover title={profile ? 'Profile and Spaces' : 'Spaces'} visible={expanded} onDismiss={() => setOpen(false)} anchorRef={switchTrigger} restoreFocusOnDismiss={pendingSpaceId === null} showHeader={false}>
+        {profile ? (
+          <>
+            <Pressable accessibilityRole="button" accessibilityLabel="View profile" onPress={() => {
+              setOpen(false);
+              router.push('/profile');
+            }} style={{ minHeight: controlSize.minimumTarget, flexDirection: 'row', alignItems: 'center', gap: spacing.contentGap, paddingHorizontal: spacing.contentGap, borderBottomWidth: 1, borderBottomColor: palette.divider }}>
+              <UserRound accessible={false} color={palette.textPrimary} size={20} />
+              <Text style={{ flex: 1, color: palette.textPrimary, fontFamily: fonts.semibold, fontSize: typeScale.body }}>View profile</Text>
+              <ChevronRight accessible={false} color={palette.textSecondary} size={20} />
+            </Pressable>
+            <Text accessibilityRole="header" style={{ color: palette.textSecondary, fontFamily: fonts.medium, fontSize: typeScale.supporting, marginHorizontal: spacing.contentGap, marginTop: spacing.contentGap }}>Switch Space</Text>
+          </>
+        ) : null}
         {spaces.map((space) => {
           const selected = space.id === active.id;
           return <Pressable key={space.id} accessibilityRole="button" accessibilityLabel={spaceIdentityLabel(space)} accessibilityState={{ selected }} onPress={() => {

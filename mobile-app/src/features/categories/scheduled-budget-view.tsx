@@ -1,3 +1,4 @@
+import { InlineAlert, LoadError } from '@/components/inline-alert';
 import { useState, type ReactNode } from 'react';
 import { ChevronDown, ChevronLeft, ChevronRight, Plus } from 'lucide-react-native';
 import { Pressable, Switch, Text, View } from 'react-native';
@@ -141,7 +142,7 @@ export function BudgetPlanView({ rows, month, onMonth, loading, error, onRetry, 
   return <Screen title="Budget" headerAccessory={spaceStatus} onRefresh={onRetry} refreshing={refreshing}>
     <MonthControl label="Plan month" value={month} onChange={onMonth} />
     {notice ? <DesignSurface style={cardStyle}><BudgetText>{notice}</BudgetText></DesignSurface> : null}
-    {error ? <><BudgetText kind="error">{error}</BudgetText>{onRetry ? <SecondaryButton label="Try again" onPress={onRetry} /> : null}</> : null}
+    {error ? <LoadError title="Budget error" message={error} onRetry={onRetry} /> : null}
     {loading && !rows ? <ListSkeleton label="Loading Budget" total /> : null}
     {rows ? <>
       <DesignSurface style={{ ...cardStyle, backgroundColor: palette.selectedSpace, borderColor: palette.selectedSpaceBorder }}>
@@ -232,7 +233,6 @@ export function BudgetReviewView({ name, description, preview, historical, space
   historical?: boolean; spaceStatus?: ReactNode; onBack: () => void; onCancel: () => void; onConfirm: () => void;
   busy?: boolean; error?: string | null; confirmLabel?: string;
 }) {
-  const { palette } = useAppTheme();
   function result(row: BudgetPreview['affectedMonths'][number]['before']) {
     if (row.total === '0.00') return 'Unscheduled';
     const difference = cents(row.remaining);
@@ -252,12 +252,11 @@ export function BudgetReviewView({ name, description, preview, historical, space
       </> : null}
       {row.after.payments.length > 1 ? <BudgetText>{row.after.payments.length + ' payments · ' + pesos(row.after.total)}</BudgetText> : null}
     </DesignSurface>)}
-    {preview.requiresCombinedConfirmation ? <DesignSurface style={{ ...cardStyle, borderColor: palette.stateWarning }}>
-      <BudgetText>Confirm the combined payments shown above.</BudgetText>
-    </DesignSurface> : null}
-    {historical ? <DesignSurface style={{ ...cardStyle, borderColor: palette.stateWarning }}>
-      <BudgetText>This revises past results. Affected reviews will be marked Updated. Habit progress may change.</BudgetText>
-    </DesignSurface> : spaceStatus ? <DesignSurface style={cardStyle}><BudgetText>Applies to this Space.</BudgetText></DesignSurface> : null}
+    {preview.requiresCombinedConfirmation ? <InlineAlert tone="warning" title="Combined payments"
+      message="Confirm the combined payments shown above." /> : null}
+    {historical ? <InlineAlert tone="warning" title="Past results will change"
+      message="Affected reviews will be marked Updated. Habit progress may change." />
+      : spaceStatus ? <DesignSurface style={cardStyle}><BudgetText>Applies to this Space.</BudgetText></DesignSurface> : null}
     {error ? <BudgetText kind="error">{error}</BudgetText> : null}
     <PrimaryButton label={confirmLabel ?? 'Confirm change'} onPress={onConfirm} busy={busy} />
     <SecondaryButton label="Cancel" onPress={onCancel} disabled={busy} />

@@ -1,3 +1,4 @@
+import { LoadError } from '@/components/inline-alert';
 import { PullRefreshControl } from '@/components/pull-refresh-control';
 import { displayMoneyAmount } from '../../navigation/money-amount';
 import { PersonAvatar } from '@/components/person-avatar';
@@ -75,14 +76,7 @@ export function StatementImportDetailView({
               <SupportingText>Loading Statement Import…</SupportingText>
             ) : null}
             {c.error ? (
-              <>
-                <SupportingText>
-                  {c.unavailable
-                    ? "This Statement Import is unavailable."
-                    : c.error}
-                </SupportingText>
-                <SecondaryButton label="Retry" onPress={c.refresh} />
-              </>
+              <LoadError title="Statement Import unavailable" message={c.unavailable ? undefined : c.error} onRetry={c.refresh} />
             ) : null}
             {d && c.active ? (
               <>

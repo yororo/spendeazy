@@ -102,6 +102,13 @@ export const numericText = {
   fontVariant: ['tabular-nums'] as ['tabular-nums'],
 } as const;
 
+export const alertStyle = {
+  fillAlpha: '0D',
+  borderAlpha: '66',
+  borderWidth: 1,
+  iconSize: 20,
+} as const;
+
 export const typeScale = {
   pageTitle: 27,
   sectionTitle: 18,

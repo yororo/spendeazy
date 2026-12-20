@@ -1,10 +1,11 @@
+import { LoadError } from '@/components/inline-alert';
 import { useRef, useState, type ElementRef, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Check, ChevronDown, Info, Plus, Trash2 } from 'lucide-react-native';
 import { CompactAction, PrimaryButton, SecondaryButton } from '@/components/buttons';
 import { Popover } from '@/components/popover';
 import { ChoiceSheet } from '@/components/choice-sheet';
-import { BodyText, Screen, StackGap, SupportingText } from '@/components/screen';
+import { BodyText, Screen, SupportingText } from '@/components/screen';
 import { TextField } from '@/components/text-field';
 import { CATEGORY_COLOR_KEYS, CATEGORY_ICON_KEYS, type CategoryConfiguration, type CategoryConfigurationDraft, type CategoryRule, type CategoryRuleCollection, type BudgetPlanCategory, type BudgetPreview } from '@/api/categories-api-client';
 import { DesignSurface } from '@/components/design-surface';
@@ -128,10 +129,7 @@ export function CategoryConfigurationView({
   if (state.phase === 'error') {
     return (
       <Screen title={state.isNew ? 'New Category' : 'Edit Category'} onBack={onBack}>
-        <StackGap>
-          <BodyText>{state.error ?? 'Could not load Category configuration.'}</BodyText>
-          <SecondaryButton label="Try again" onPress={onRetry} />
-        </StackGap>
+        <LoadError title="Category unavailable" message={state.error ?? undefined} onRetry={onRetry} />
       </Screen>
     );
   }

@@ -1,3 +1,4 @@
+import { InlineAlert } from '@/components/inline-alert';
 import { ProviderLogo } from './provider-identity';
 import { FileUp, History } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
@@ -69,7 +70,7 @@ export function StatementImportView({ controller: c, recentHistory, onHistory, o
       {result ? <StackGap>
         <BodyText>Extraction ready</BodyText>
         <SupportingText>{`${result.file.name} · ${result.rows.length} Transactions · ${result.rows.filter(row => row.classification.eligible).length} eligible spending candidates`}</SupportingText>
-        {result.warnings.map(warning => <Text key={warning.code} style={{ color: palette.stateWarning, fontFamily: fonts.regular, fontSize: 15 }}>{warningText[warning.code]}</Text>)}
+        {result.warnings.length > 0 ? <InlineAlert tone="warning" title="Check statement" message={result.warnings.map(warning => warningText[warning.code]).join("\n")} /> : null}
       </StackGap> : null}
       {!running && state.phase !== 'idle' ? <SecondaryButton label="Discard" onPress={discard} /> : null}
     </DesignSurface>

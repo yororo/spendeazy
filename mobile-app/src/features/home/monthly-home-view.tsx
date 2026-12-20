@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Check, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, FileText, Target } from 'lucide-react-native';
 import { View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
+import { InlineAlert } from '@/components/inline-alert';
 import type { MonthlyReview, ReviewMonthOptions, SpendingHabits } from '@/api/monthly-review-api-client';
 import { CompactAction, PrimaryButton } from '@/components/buttons';
 import { TrendSparkline } from '@/components/review-charts';
@@ -105,13 +106,9 @@ export function MonthlyHomeView({ review, months, habits, streak, onMonth, onSel
       )}
       {onImport ? <PrimaryButton label="Import statement" onPress={onImport} /> : null}
     </ReviewCard> : !complete ? <>
-      <ReviewCard>
-        <View style={reviewRow}>
-          <CircleAlert size={18} color={palette.stateWarning} />
-          <ReviewText kind="title" grow>{coverage.status === 'incomplete' ? name + ' is missing a statement' : name + ' coverage is ' + coverageLabels[coverage.status].toLowerCase()}</ReviewText>
-        </View>
-        {onImport ? <PrimaryButton label="Import statement" onPress={onImport} /> : null}
-      </ReviewCard>
+      <InlineAlert tone={coverage.status === 'in_progress' ? 'info' : 'warning'}
+        title={coverage.status === 'incomplete' ? name + ' is missing a statement' : name + ' coverage is ' + coverageLabels[coverage.status].toLowerCase()}
+        action={onImport ? { label: 'Import statement', onPress: onImport } : undefined} />
       <ReviewCard highlighted>
         <ReviewText kind="title">Partial spending</ReviewText>
         <ReviewText kind="metric" numeric>{peso(report.actual)} recorded</ReviewText>
@@ -123,10 +120,8 @@ export function MonthlyHomeView({ review, months, habits, streak, onMonth, onSel
         <ReviewLink label="View recorded expenses" onPress={onExpenses} />
       </ReviewCard>
     </> : <>
-      {gap ? <ReviewCard><ReviewLink label={monthTitle(gap.month) + ' incomplete'} onPress={onImportGap ?? onCoverageGap ?? onCoverage}>
-        <ReviewText tone="warning" grow>{monthTitle(gap.month)} {coverageLabels[gap.status].toLowerCase()}</ReviewText>
-        <ReviewText tone="brand">{onImportGap ? 'Import' : 'Coverage'}</ReviewText>
-      </ReviewLink></ReviewCard> : null}
+      {gap ? <InlineAlert tone="warning" title={monthTitle(gap.month) + ' ' + coverageLabels[gap.status].toLowerCase()}
+        action={{ label: onImportGap ? 'Import' : 'Coverage', onPress: onImportGap ?? onCoverageGap ?? onCoverage }} /> : null}
       <ReviewCard highlighted>
         {status !== 'unreviewed' ? <View style={reviewRow}>
           {status === 'reviewed' ? <Check color={palette.statePositive} size={18} /> : <CircleAlert color={palette.stateWarning} size={18} />}

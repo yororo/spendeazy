@@ -1,3 +1,4 @@
+import { LoadError } from '@/components/inline-alert';
 import type { ReactNode } from 'react';
 import type { AccessibleSpace } from '@/application/spaces/active-space';
 import { profileAvatarSize, radius, space, typeScale } from '@/constants/theme';
@@ -47,7 +48,7 @@ export function ProfileView({
         <SecondaryButton icon={Settings} label="Account settings" onPress={onSettings} />
         <View style={{ gap: space.cardGap }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><UsersRound accessible={false} size={18} color={palette.brandPrimary} /><Text accessibilityRole="header" style={{ color: palette.textPrimary, fontFamily: fonts.semibold, fontSize: typeScale.body }}>Shared Space</Text></View>
-          {loading && !error ? <ListSkeleton label="Loading Shared Space" rows={2} /> : error && !sharedSpace ? <View><BodyText>{error}</BodyText><SecondaryButton label="Retry" onPress={onRefresh} /></View> : sharedSpace ? (
+          {loading && !error ? <ListSkeleton label="Loading Shared Space" rows={2} /> : error && !sharedSpace ? <LoadError title="Shared Space unavailable" message={error} onRetry={onRefresh} /> : sharedSpace ? (
             <SharedSpaceCard space={sharedSpace} ownMemberId={ownMemberId} onManage={onSharing} />
           ) : (
             <View style={{ gap: space.cardGap }}>

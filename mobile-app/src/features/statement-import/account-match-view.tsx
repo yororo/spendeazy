@@ -1,3 +1,4 @@
+import { LoadError } from '@/components/inline-alert';
 import { useState, type ReactNode } from 'react';
 import { Check, ChevronDown } from 'lucide-react-native';
 import { Pressable, Text, View } from 'react-native';
@@ -54,10 +55,7 @@ export function StatementAccountMatchView({ review, readOnly, onContinue, onCanc
     </MatchCard>
     <MatchCard>
       <Text accessibilityRole="header" style={{ color: palette.textPrimary, fontFamily: fonts.semibold, fontSize: typeScale.sectionTitle }}>Financial Account</Text>
-      {review.catalog.status === 'failed' ? <>
-        <SupportingText>Couldn’t load accounts, Categories and Rules.</SupportingText>
-        <SecondaryButton label="Retry" onPress={onRetry} />
-      </> : !ready ? <SupportingText>Loading accounts…</SupportingText> : <>
+      {review.catalog.status === 'failed' ? <LoadError title="Import setup unavailable" message="Couldn’t load accounts, Categories and Rules." onRetry={onRetry} /> : !ready ? <SupportingText>Loading accounts…</SupportingText> : <>
         <Pressable accessibilityRole="button" accessibilityLabel={'Financial Account, ' + (selected?.label ?? 'Choose account')}
           accessibilityState={{ disabled, expanded: sheet }} disabled={disabled} onPress={() => setSheet(true)}
           style={{ minHeight: controlSize.field, flexDirection: 'row', alignItems: 'center', gap: space.rowGap, paddingHorizontal: space.cardGap,

@@ -1,3 +1,4 @@
+import { LoadError } from '@/components/inline-alert';
 import { useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { financialAccountMonth } from '@/api/financial-accounts-api-client';
@@ -17,7 +18,7 @@ export default function HomeScreen() {
   const options = useAuthorizedClient();
   return active && options.scope.spaceId === active.id
     ? <ScopedHome key={options.scope.generation + ':' + active.id} spaceId={active.id} shared={active.kind === 'shared'} writable={active.status === 'active' && active.accessLevel === 'write'} />
-    : <Screen title="Home" header={<ReviewHeader />}><SupportingText>Loading Space…</SupportingText></Screen>;
+    : <Screen title="Home" headerAccessory={<ReviewHeader />}><SupportingText>Loading Space…</SupportingText></Screen>;
 }
 
 function ScopedHome({ spaceId, writable, shared }: { spaceId: string; writable: boolean; shared: boolean }) {
@@ -32,7 +33,7 @@ function ScopedHome({ spaceId, writable, shared }: { spaceId: string; writable: 
   const month = report?.month;
   const context = { month, spaceId };
   const importStatement = writable ? () => router.push('/import-statement') : undefined;
-  return <Screen title="Home" header={<ReviewHeader />} refreshing={data.refreshing} onRefresh={data.refresh}>
+  return <Screen title="Home" headerAccessory={<ReviewHeader />} refreshing={data.refreshing} onRefresh={data.refresh}>
     {session.announceRecovery ? <>
       <SupportingText>Private work from this session is still here for the same Google account.</SupportingText>
       <SecondaryButton label="Dismiss" onPress={dismissRecoveryAnnouncement} />
@@ -55,9 +56,6 @@ function ScopedHome({ spaceId, writable, shared }: { spaceId: string; writable: 
         {confirmation.failed ? <SupportingText>Review could not be saved. Close and refresh the latest results.</SupportingText> : null}
         <PrimaryButton label="Mark reviewed" busy={confirmation.saving} onPress={confirmation.confirm} />
       </ChoiceSheet> : null}
-    </> : data.failed ? <>
-      <SupportingText>Monthly review could not be loaded.</SupportingText>
-      <SecondaryButton label="Retry" onPress={data.refresh} />
-    </> : <SupportingText>Loading monthly review…</SupportingText>}
+    </> : data.failed ? <LoadError title="Monthly review unavailable" onRetry={data.refresh} /> : <SupportingText>Loading monthly review…</SupportingText>}
   </Screen>;
 }

@@ -1,3 +1,4 @@
+import { LoadError } from '@/components/inline-alert';
 import { Popover } from '@/components/popover';
 import { type ElementRef, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
@@ -136,19 +137,7 @@ export function ExpenseDetail({
       <StackGap>
         {phase === "loading" ? <BodyText>Loading Expense.</BodyText> : null}
         {phase === "error" && error ? (
-          <StackGap>
-            <Text
-              accessibilityLiveRegion="polite"
-              style={{
-                color: palette.textPrimary,
-                fontFamily: fonts.regular,
-                fontSize: typeScale.body,
-              }}
-            >
-              {error}
-            </Text>
-            <SecondaryButton label="Retry" onPress={onRetry} />
-          </StackGap>
+          <LoadError title="Expense unavailable" message={error} onRetry={onRetry} />
         ) : null}
         {phase === "ready" && expense ? (
           <StackGap>
@@ -174,7 +163,7 @@ export function ExpenseDetail({
                   />
                 ) : null}
                 {state.editor.error ? (
-                  <ExpenseNotice message={state.editor.error} />
+                  <ExpenseNotice title="Couldn’t save changes" message={state.editor.error} />
                 ) : null}
                 {state.editor.needsReview ? (
                   state.editor.latest ? (
@@ -271,7 +260,7 @@ export function ExpenseDetail({
               </View>
             ) : null}
             {state.deleteError ? (
-              <ExpenseNotice message={state.deleteError} />
+              <ExpenseNotice title="Couldn’t delete Expense" message={state.deleteError} />
             ) : null}
             <Pressable
               accessibilityRole="button"
@@ -443,11 +432,12 @@ export function ExpenseDetail({
         onDismiss={() => setDeleteOpen(false)}
       >
         <ExpenseNotice
+          title="Totals will change"
           warning
           message="This Expense will leave active totals and remain in Deleted Expenses with its Activity history."
         />
         {state.deleteError ? (
-          <SupportingText>{state.deleteError}</SupportingText>
+          <ExpenseNotice title="Couldn’t delete Expense" message={state.deleteError} />
         ) : null}
         <PrimaryButton
           label="Delete Expense"

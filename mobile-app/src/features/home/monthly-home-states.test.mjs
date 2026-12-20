@@ -33,6 +33,7 @@ const mocks = {
   'lucide-react-native': new Proxy({}, { get: () => 'Icon' }),
   '@/components/buttons': { CompactAction: 'Action', PrimaryButton: 'Action', SecondaryButton: 'Action' },
   '@/components/choice-sheet': { ChoiceSheet: 'Sheet' },
+  '@/components/inline-alert': { InlineAlert: 'InlineAlert' },
   '@/components/review-charts': { TrendSparkline: 'Trend' },
   '@/features/habits/habit-management-view': { habitSummary: String },
   '@/features/habits/habit-model': { homeHabitPriorities: () => [] },

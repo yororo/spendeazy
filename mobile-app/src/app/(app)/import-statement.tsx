@@ -1,6 +1,6 @@
+import { LoadError } from '@/components/inline-alert';
 import { useCallback, useRef } from 'react';
 import { useFocusEffect, useRouter, type Href } from 'expo-router';
-import { SecondaryButton } from '@/components/buttons';
 import { SupportingText } from '@/components/screen';
 import { StatementImportView } from '@/features/statement-import/import-view';
 import { useStatementImport } from '@/features/statement-import/use-statement-import';
@@ -50,7 +50,7 @@ export default function ImportStatementScreen() {
   if (confirmation.receipt) return <ImportRecoveryView
     feedback={assessment ? <ImportFeedbackView feedback={assessment.feedback} habits={assessment.habits} primaryMonth={firstReview}
       onReview={receiptSpace?.id === activeSpaceId ? month => { void openReview(month); } : undefined} />
-      : assessmentFailed ? <><SupportingText>Month results could not be loaded.</SupportingText><SecondaryButton label="Retry results" onPress={retryAssessment} /></>
+      : assessmentFailed ? <LoadError title="Month results unavailable" onRetry={retryAssessment} />
       : confirmation.result ? <SupportingText>Checking affected months…</SupportingText> : null}
     reviewMonth={firstReview && receiptSpace?.id === activeSpaceId ? { label: 'Review ' + monthTitle(firstReview), open: () => { void openReview(firstReview, true); } } : undefined} controller={confirmation} destination={receiptSpace ? spaceIdentityLabel(receiptSpace) : 'Original Space unavailable'}
     writable={!controller.readOnly} historyAvailable={active?.id === confirmation.receipt.spaceId}
@@ -89,7 +89,7 @@ function ImportSelection({ controller, onBack, onHistory }: {
     onHistory={onHistory}
     recentHistory={<>
       {history.loading ? <SupportingText>Loading recent statements…</SupportingText> : null}
-      {history.error ? <><SupportingText>{history.error}</SupportingText><SecondaryButton label="Retry history" onPress={history.refresh} /></> : null}
+      {history.error ? <LoadError title="History unavailable" message={history.error} onRetry={history.refresh} /> : null}
       {!history.loading && !history.error && history.items.length === 0 ? <SupportingText>No Statement Imports have been recorded in this Space.</SupportingText> : null}
       {history.items.slice(0, 3).map(item => <ImportHistoryItem key={item.id} item={item} importer={history.importerName(item.importedByUserId)} onPress={() => {
         if (history.active) router.push(importDetailPath(history.active.id, item.id) as Href);

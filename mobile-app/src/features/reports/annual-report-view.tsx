@@ -6,12 +6,13 @@ import type { AnnualReport } from '@/api/monthly-review-api-client';
 import { CompactAction } from '@/components/buttons';
 import { ChoiceSheet } from '@/components/choice-sheet';
 import { DesignSurface } from '@/components/design-surface';
+import { InlineAlert } from '@/components/inline-alert';
 import { comparisonChart, controlSize, numericText, radius, space, typeScale } from '@/constants/theme';
 import { monthTitle } from '@/features/coverage/month-picker-sheet';
 import { absolutePeso, Divider, peso, ReviewCard, ReviewLink, ReviewText, reviewSplit } from '@/features/home/monthly-review-ui';
 import { useAppTheme } from '@/navigation/app-theme';
 
-import { barScale, barSegments, categoryOrders, gapLabels, reportModes, shiftReportYear, sortCategories, type CategoryOrder, type ReportMode } from './annual-report-model';
+import { barScale, barSegments, categoryOrders, gapLabels, groupExcludedMonths, reportModes, shiftReportYear, sortCategories, type CategoryOrder, type ReportMode } from './annual-report-model';
 
 export type ReportMonth = AnnualReport['months'][number];
 
@@ -135,8 +136,7 @@ export function AnnualReportView({ mode, year, report, categoryId, onMode, onYea
     const actual = row.months.find(month => month.month === latest.month)?.comparison?.actual;
     return actual && Number(actual) > 0 ? [{ id: row.categoryId, name: row.name, actual }] : [];
   }).sort((a, b) => Number(b.actual) - Number(a.actual) || a.name.localeCompare(b.name)).slice(0, 5) : [];
-  const gaps = report?.months.filter(month => !month.comparison && month.coverageStatus !== 'future')
-    .map(month => monthTitle(month.month).split(' ')[0] + ' ' + (month.coverageStatus === 'incomplete' ? 'missing' : gapLabels[month.coverageStatus].toLowerCase())).join(' · ');
+  const gaps = report && !forecast ? groupExcludedMonths(report.months) : [];
   const choices = choice === 'sort' ? categoryOrders.map(label => ({ id: label, label, selected: label === order }))
     : [{ id: '', label: 'All categories', selected: !category }, ...(report?.categories ?? []).map(row => ({ id: row.categoryId, label: row.name, selected: row === category }))];
   return <>
@@ -158,21 +158,33 @@ export function AnnualReportView({ mode, year, report, categoryId, onMode, onYea
     {report && summary ? <>
       {!showCategories ? <CompactAction label={category?.name ?? 'All categories'} wrapLabel onPress={() => setChoice('category')}
         icon={<ChevronDown size={typeScale.body} color={palette.textPrimary} />} /> : null}
-      <DesignSurface style={{ padding: space.cardInset, gap: space.fieldLabelGap, backgroundColor: palette.selectedSpace, borderWidth: 0 }}>
+      {forecast || report.completeMonthCount > 0 ? <DesignSurface style={{ padding: space.cardInset, gap: space.fieldLabelGap, backgroundColor: palette.selectedSpace, borderWidth: 0 }}>
         {forecast ? <>
           <ReviewText kind="support">Annual allocation</ReviewText>
           <Text style={{ color: palette.textPrimary, fontFamily: fonts.semibold, fontSize: typeScale.budgetAmount, ...numericText }}>{peso(summary.forecastAllocated)}</Text>
           <ReviewText kind="support">All 12 planned months</ReviewText>
         </> : <>
-          <ReviewText kind="support">{report.completeMonthCount ? (showCategories ? '' : 'Year to date · ') + report.completeMonthCount + (report.completeMonthCount === 1 ? ' complete month' : ' complete months') : 'No complete months available for this year.'}</ReviewText>
-          {report.completeMonthCount > 0 ? <>
-            <Text style={{ color: palette.textPrimary, fontFamily: fonts.semibold, fontSize: typeScale.budgetAmount, ...numericText }}>{peso(summary.comparison.actual)}</Text>
-            <ReviewText numeric>of {peso(summary.comparison.allocated)} planned</ReviewText>
-            {!showCategories ? <><Divider /><Variance prominent amount={summary.comparison.variance} /><ReviewText kind="caption">Only complete months counted on both sides.</ReviewText></> : null}
-          </> : null}
-          {gaps ? <ReviewText kind="support" tone="warning">{gaps}</ReviewText> : null}
+          <ReviewText kind="support">{(showCategories ? '' : 'Year to date · ') + report.completeMonthCount + (report.completeMonthCount === 1 ? ' complete month' : ' complete months')}</ReviewText>
+          <Text style={{ color: palette.textPrimary, fontFamily: fonts.semibold, fontSize: typeScale.budgetAmount, ...numericText }}>{peso(summary.comparison.actual)}</Text>
+          <ReviewText numeric>of {peso(summary.comparison.allocated)} planned</ReviewText>
+          {!showCategories ? <><Divider /><Variance prominent amount={summary.comparison.variance} /></> : null}
         </>}
-      </DesignSurface>
+      </DesignSurface> : null}
+      {!forecast && (gaps.length || !report.completeMonthCount) ? <InlineAlert
+        key={report.year}
+        tone={gaps.length ? 'warning' : 'info'}
+        title={report.completeMonthCount ? 'Incomplete months excluded' : 'No complete months yet'}
+        message="Totals use only complete months."
+        details={gaps.length ? {
+          label: 'Month details',
+          content: gaps.map(({ first, last, status }) => (
+            <View key={first} style={{ ...reviewSplit, flexWrap: 'wrap' }}>
+              <ReviewText kind="support">{first === last ? monthTitle(first).slice(0, 3) : monthTitle(first).slice(0, 3) + '–' + monthTitle(last).slice(0, 3)}</ReviewText>
+              <ReviewText kind="support">{gapLabels[status]}</ReviewText>
+            </View>
+          )),
+        } : undefined}
+      /> : null}
       {showCategories ? report.completeMonthCount > 0 ? <>
         <CompactAction label={order} accessibilityLabel={'Sort categories, ' + order} wrapLabel onPress={() => setChoice('sort')}
           icon={<ChevronDown size={typeScale.body} color={palette.textPrimary} />} />

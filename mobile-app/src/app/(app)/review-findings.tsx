@@ -1,10 +1,10 @@
+import { LoadError } from '@/components/inline-alert';
 import { useCallback } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { financialAccountMonth } from '@/api/financial-accounts-api-client';
 import { loadMonthlyReview } from '@/api/monthly-review-api-client';
 import { useAuthorizedClient } from '@/application/authorized-client';
 import { useSpaces } from '@/application/spaces/provider';
-import { SecondaryButton } from '@/components/buttons';
 import { Screen, SupportingText } from '@/components/screen';
 import { SpaceStatus } from '@/components/space-status';
 import { monthTitle } from '@/features/coverage/month-picker-sheet';
@@ -50,7 +50,7 @@ function FindingsRoute({ spaceId, month, filter, reportMode, writable }: { writa
       onStartHabit={writable && report.coverage.status === 'complete' ? categoryId => router.push({
         pathname: '/spending-habits', params: { spaceId, findingCategoryId: categoryId, findingMonth: month },
       }) : undefined} />
-      : data.failed ? <><SupportingText>Findings could not be loaded.</SupportingText><SecondaryButton label="Retry" onPress={data.refresh} /></>
+      : data.failed ? <LoadError title="Findings unavailable" onRetry={data.refresh} />
         : <SupportingText>Loading monthly review…</SupportingText>}
   </Screen>;
 }

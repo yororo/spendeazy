@@ -12,6 +12,20 @@ export const gapLabels = {
   in_progress: 'In progress', future: 'Upcoming',
 } as const;
 
+export function groupExcludedMonths(months: Month[]) {
+  const groups: { first: string; last: string; status: Month['coverageStatus'] }[] = [];
+  for (const { month, comparison, coverageStatus } of months) {
+    if (comparison || coverageStatus === 'future') continue;
+    const previous = groups.at(-1);
+    if (previous && previous.status === coverageStatus && Number(previous.last.slice(5)) + 1 === Number(month.slice(5))) {
+      previous.last = month;
+    } else {
+      groups.push({ first: month, last: month, status: coverageStatus });
+    }
+  }
+  return groups;
+}
+
 function compareMoney(left: string, right: string) {
   const leftCents = BigInt(left.replace('.', ''));
   const rightCents = BigInt(right.replace('.', ''));

@@ -8,7 +8,6 @@
     "scheme": "spendeazymobile",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon",
       "bundleIdentifier": "com.seyfsasy.spendeazymobile",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
@@ -17,9 +16,8 @@
     "android": {
       "package": "com.seyfsasy.spendeazymobile",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#006E64",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false
@@ -30,9 +28,9 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#F6F7FC",
+          "backgroundColor": "#006E64",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "imageWidth": 144
         }
       ],
       "@clerk/expo",

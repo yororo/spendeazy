@@ -1,3 +1,4 @@
+import { LoadError } from '@/components/inline-alert';
 import { useCategoryInvestigation } from '@/features/home/use-category-investigation';
 import { progressLabels } from '@/features/habits/habit-model';
 import { monthTitle } from '@/features/coverage/month-picker-sheet';
@@ -7,7 +8,6 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { financialAccountMonth } from '@/api/financial-accounts-api-client';
 import { useAuthorizedClient } from '@/application/authorized-client';
 import { useSpaces } from '@/application/spaces/provider';
-import { SecondaryButton } from '@/components/buttons';
 import { Screen, SupportingText } from '@/components/screen';
 import { SpaceStatus } from '@/components/space-status';
 import { CategoryInvestigationView } from '@/features/home/category-investigation-view';
@@ -36,7 +36,7 @@ function InvestigationRoute({ spaceId, month, categoryId }: { spaceId: string; m
         habit={habit ? () => router.push({ pathname: '/spending-habits', params: { spaceId, habitId: habit.id } }) : undefined}
         onCommit={writable && data.value.canCommit ? () => router.push({ pathname: '/spending-habits', params: { spaceId, findingCategoryId: categoryId, findingMonth: month } }) : undefined}
         onBudget={() => router.push({ pathname: '/category-editor', params: { spaceId, categoryId, month } })} />} />
-      : data.failed ? <><SupportingText>Category investigation could not be loaded.</SupportingText><SecondaryButton label="Retry" onPress={data.refresh} /></>
+      : data.failed ? <LoadError title="Category investigation unavailable" onRetry={data.refresh} />
         : <SupportingText>Loading investigation…</SupportingText>}
     {purchase ? <InvestigationPurchaseSheet key={purchase.id} purchase={purchase} onDismiss={() => setPurchaseId(undefined)}
       onExpense={() => {

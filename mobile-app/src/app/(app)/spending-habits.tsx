@@ -1,3 +1,4 @@
+import { LoadError } from '@/components/inline-alert';
 import { useCallback } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { createCategoriesApiClient } from '@/api/categories-api-client';
@@ -5,7 +6,6 @@ import { financialAccountMonth } from '@/api/financial-accounts-api-client';
 import { acceptSpendingHabit, discontinueSpendingHabit, dismissSpendingHabit, initiateSpendingHabit, loadMonthlyReview, loadReviewMonths, loadSpendingHabits } from '@/api/monthly-review-api-client';
 import { useAuthorizedClient } from '@/application/authorized-client';
 import { useSpaces } from '@/application/spaces/provider';
-import { SecondaryButton } from '@/components/buttons';
 import { Screen, SupportingText } from '@/components/screen';
 import { SpaceStatus } from '@/components/space-status';
 import { HabitManagementView, type FindingEvidence } from '@/features/habits/habit-management-view';
@@ -84,8 +84,6 @@ function HabitsRoute({ spaceId, shared, writable, params }: {
         shared={shared} name={id => data.value?.categories.find(category => category.id === id)?.name ?? 'Category'}
         initial={data.value.initial} onDecision={writable ? changeHabit : undefined}
         onInvestigate={(categoryId, month) => router.push({ pathname: '/category-investigation', params: { spaceId, categoryId, month } })} />
-    </> : data.failed ? <>
-      <SupportingText>Spending habits could not be loaded.</SupportingText><SecondaryButton label="Retry" onPress={data.refresh} />
-    </> : <SupportingText>Loading spending habits…</SupportingText>}
+    </> : data.failed ? <LoadError title="Spending habits unavailable" onRetry={data.refresh} /> : <SupportingText>Loading spending habits…</SupportingText>}
   </Screen>;
 }

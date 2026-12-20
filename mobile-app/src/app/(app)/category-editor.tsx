@@ -1,10 +1,10 @@
+import { LoadError } from '@/components/inline-alert';
 import { useCallback, useRef, useState } from 'react';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { ApiError, requestFailureMessage } from '@/api/request-failure';
 import type { BudgetPreview, BudgetRevision } from '@/api/categories-api-client';
 import { useSpaces } from '@/application/spaces/provider';
 import { BodyText, Screen } from '@/components/screen';
-import { SecondaryButton } from '@/components/buttons';
 import { ListSkeleton } from '@/components/skeleton';
 import { CategoryConfigurationView } from '@/features/categories/category-configuration-view';
 import { useCategoryConfiguration } from '@/features/categories/use-category-configuration';
@@ -96,10 +96,7 @@ function ScheduledEditor({ spaceId, categoryId, month }: { spaceId: string; cate
     <BodyText>The active Space changed. Open the Category again to continue.</BodyText>
   </Screen>;
   if (!item) return <Screen title="Budget" onBack={() => router.back()}>
-    {state.error ? <>
-      <BudgetText kind="error">{state.error}</BudgetText>
-      <SecondaryButton label="Try again" onPress={reload} />
-    </> : state.data ? <BodyText>Category unavailable.</BodyText> : <ListSkeleton label="Loading Budget" total={false} />}
+    {state.error ? <LoadError title="Category unavailable" message={state.error} onRetry={reload} /> : state.data ? <BodyText>Category unavailable.</BodyText> : <ListSkeleton label="Loading Budget" total={false} />}
   </Screen>;
   return <BudgetEditorView key={item.category.revision} item={item} month={month} editable={editable} busy={busy} error={error}
     spaceStatus={<BudgetText kind="muted">{active.kind === 'shared' ? 'Shared Space' : 'Personal Space'}</BudgetText>}

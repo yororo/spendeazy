@@ -1,5 +1,6 @@
+import { InlineAlert, LoadError } from '@/components/inline-alert';
 import { useCallback, useEffect, useRef, useState, type ElementRef, type ReactNode } from 'react';
-import { Bookmark, CalendarDays, Check, ChevronDown, ChevronRight, Info, CircleMinus, Pencil, CircleQuestionMark, TriangleAlert, X } from 'lucide-react-native';
+import { Bookmark, CalendarDays, Check, ChevronDown, ChevronRight, Info, CircleMinus, Pencil, CircleQuestionMark, X } from 'lucide-react-native';
 import { Alert, FlatList, KeyboardAvoidingView, Pressable, Switch, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -164,14 +165,12 @@ export function StatementImportReviewView({ controller: c, onBack, onDiscard, on
           <Text style={{ fontSize: 12, fontFamily: fonts.regular, color: palette.textSecondary }}>{review.original.file.name}</Text>
           <Text style={{ fontSize: 12, fontFamily: fonts.regular, color: palette.textSecondary }}>{`${withThousandsSeparators(review.original.rows.length)} transactions`}</Text>
         </View>
-        {review.original.warnings.map(warning => <View key={warning.code} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
-          <TriangleAlert size={18} color={palette.stateWarning} accessible={false} />
-          <Text style={{ flex: 1, color: palette.stateWarning, fontSize: 14, fontFamily: fonts.regular }}>{warningMessage(warning.code)}</Text>
-        </View>)}
+        {review.original.warnings.length > 0 ? <InlineAlert tone="warning" title="Check statement" message={review.original.warnings.map(warning => warningMessage(warning.code)).join("\n")} /> : null}
         {c.readOnly ? <SupportingText>This destination is read-only. Review remains available for inspection.</SupportingText> : null}
         <>
-          {review.catalog.status !== 'ready' ? <SupportingText>{review.catalog.status === 'failed' ? 'Categories and Rules could not be loaded. Your review is retained. Retry to assign or continue.' : 'Loading Categories and Rules…'}</SupportingText> : null}
-          {review.catalog.status !== 'ready' ? <SecondaryButton label="Retry" busy={review.catalog.status === 'loading'} onPress={c.refresh} /> : null}
+          {review.catalog.status === 'failed' ? <LoadError title="Categories and Rules unavailable"
+            message="Your review is retained. Retry to assign or continue." onRetry={c.refresh} />
+            : review.catalog.status === 'loading' ? <SupportingText>Loading Categories and Rules…</SupportingText> : null}
           {review.catalog.status === 'ready' && categories.length === 0 && editor ? (
             onCreateCategory
               ? <SecondaryButton label="New Category" disabled={disabled} onPress={onCreateCategory} />

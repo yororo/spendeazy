@@ -70,7 +70,7 @@ export function ManualExpenseForm({ state, onChange, onSave, onRetryCategories, 
         {!categories.loading && !categories.error && categories.items.length === 0 ? (
           <BodyText>Add a Category in Budget before recording an Expense.</BodyText>
         ) : null}
-        {saveError ? <ExpenseNotice message={saveError} /> : null}
+        {saveError ? <ExpenseNotice title="Couldn’t save Expense" message={saveError} /> : null}
         <PrimaryButton
           label={saveError ? 'Try again' : 'Save Expense'}
           onPress={onSave}

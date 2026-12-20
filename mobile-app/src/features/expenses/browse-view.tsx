@@ -1,3 +1,4 @@
+import { LoadError } from '@/components/inline-alert';
 import { PullRefreshControl } from '@/components/pull-refresh-control';
 import { useEffect, useRef, useState, type ElementRef, type ReactNode } from "react";
 import {
@@ -225,11 +226,9 @@ export function ExpenseBrowse({
               {!loaded && !error && !spaces.error && (phase === "loading" || spacesLoading) ? (
                 <ListSkeleton label="Loading Expenses" />
               ) : null}
-              {spaces.error && !spaceId ? <StackGap><BodyText>{spaces.error}</BodyText><SecondaryButton label="Retry" onPress={() => void refreshSpaces()} /></StackGap> : null}{error ? (
-                <StackGap>
-                  <BodyText>{error}</BodyText>
-                  <SecondaryButton label="Retry" onPress={() => void retry()} />
-                </StackGap>
+              {spaces.error && !spaceId ? <LoadError title="Spaces unavailable" message={spaces.error} onRetry={refreshSpaces} /> : null}
+              {error ? (
+                <LoadError title="Expenses unavailable" message={error} onRetry={retry} />
               ) : null}
             </StackGap>
           }

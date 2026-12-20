@@ -5,5 +5,5 @@ import { AnnualReportEntry } from '@/features/reports/annual-report-entry';
 export default function ReportsScreen() {
   const { active } = useSpaces();
 
-  return <AnnualReportEntry key={active?.id} mode="Spending" headerAccessory={<ReviewHeader compact />} />;
+  return <AnnualReportEntry key={active?.id} mode="Spending" headerAccessory={<ReviewHeader />} />;
 }

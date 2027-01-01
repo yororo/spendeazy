@@ -1,6 +1,8 @@
+import { controlSize, iconSize, interaction, radius, space, stroke, typeScale } from '@/constants/theme';
+import { Pressable } from '@/components/pressable';
 import { LoadError } from '@/components/inline-alert';
 import { useRef, useState, type ElementRef, type ReactNode } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { Check, ChevronDown, Info, Plus, Trash2 } from 'lucide-react-native';
 import { CompactAction, PrimaryButton, SecondaryButton } from '@/components/buttons';
 import { Popover } from '@/components/popover';
@@ -13,7 +15,6 @@ import { BudgetReviewView, ScheduleFields, budgetMonthLabel, currentBudgetMonth,
 import { prepareCategoryConfiguration } from './category-configuration-draft';
 import { requestFailureMessage } from '@/api/request-failure';
 import { CategoryIconMark } from '@/components/category-mark';
-import { radius, space, typeScale } from '@/constants/theme';
 import { useAppTheme } from '@/navigation/app-theme';
 import { CATEGORY_COLOR_VALUES, CATEGORY_ICON_COMPONENTS } from './category-catalog';
 import {
@@ -81,7 +82,7 @@ export function CategoryConfigurationView({
   const [info, setInfo] = useState<'rules' | 'status' | null>(null);
   const rulesRef = useRef<ElementRef<typeof View>>(null);
   const statusRef = useRef<ElementRef<typeof View>>(null);
-  const infoButton = (kind: 'rules' | 'status') => <Pressable ref={kind === 'rules' ? rulesRef : statusRef} accessibilityRole="button" accessibilityLabel={kind === 'rules' ? 'About matching rules' : 'About Category status'} accessibilityState={{ expanded: info === kind }} onPress={() => setInfo(kind)} style={{ minHeight: 48, minWidth: 48, alignItems: 'center', justifyContent: 'center' }}><Info size={18} color={palette.textSecondary} accessible={false} /></Pressable>;
+  const infoButton = (kind: 'rules' | 'status') => <Pressable ref={kind === 'rules' ? rulesRef : statusRef} accessibilityRole="button" accessibilityLabel={kind === 'rules' ? 'About matching rules' : 'About Category status'} accessibilityState={{ expanded: info === kind }} onPress={() => setInfo(kind)} style={{ minHeight: controlSize.minimumTarget, minWidth: controlSize.minimumTarget, alignItems: 'center', justifyContent: 'center' }}><Info size={iconSize.button} color={palette.textSecondary} accessible={false} /></Pressable>;
   const draft = state.draft;
   const budget = draft?.budget ?? ZERO_BUDGET;
   const latestConfigurationBudget = state.latestConfiguration?.budget ?? ZERO_BUDGET;
@@ -93,7 +94,7 @@ export function CategoryConfigurationView({
     </Text>
   );
   const sectionLabel = (label: string) => (
-    <Text style={{ color: palette.textSecondary, fontFamily: fonts.medium, fontSize: 12, letterSpacing: 1 }}>
+    <Text style={{ color: palette.textSecondary, fontFamily: fonts.medium, fontSize: typeScale.metadata, letterSpacing: typeScale.labelTracking }}>
       {label}
     </Text>
   );
@@ -183,7 +184,7 @@ export function CategoryConfigurationView({
                 : 'Your draft is safe. Space Category Rules changed elsewhere, so review the latest Rule set before continuing.'}
             </BodyText>
             {state.conflict === 'category' && state.latestConfiguration ? (
-              <View style={{ gap: space.fieldLabelGap, borderWidth: 1, borderColor: palette.fieldBorder, borderRadius: radius.control, backgroundColor: palette.surfaceModal, padding: 12 }}>
+              <View style={{ gap: space.fieldLabelGap, borderWidth: stroke.thin, borderColor: palette.fieldBorder, borderRadius: radius.control, backgroundColor: palette.surfaceModal, padding: space.group }}>
                 {sectionLabel('Latest saved configuration')}
                 <SupportingText>{`${state.latestConfiguration.category.name} · ${state.latestConfiguration.category.isActive ? 'Active' : 'Inactive'}`}</SupportingText>
                 <SupportingText>{`Icon: ${state.latestConfiguration.category.iconKey} · Color: ${state.latestConfiguration.category.colorKey}`}</SupportingText>
@@ -199,7 +200,7 @@ export function CategoryConfigurationView({
                 <SecondaryButton label="Use latest" disabled={state.checkingLatest} onPress={() => setConfirmUseLatest(true)} />
               </View>
             ) : state.conflict === 'space-rules' && state.latestRules ? (
-              <View style={{ gap: space.fieldLabelGap, borderWidth: 1, borderColor: palette.fieldBorder, borderRadius: radius.control, backgroundColor: palette.surfaceModal, padding: 12 }}>
+              <View style={{ gap: space.fieldLabelGap, borderWidth: stroke.thin, borderColor: palette.fieldBorder, borderRadius: radius.control, backgroundColor: palette.surfaceModal, padding: space.group }}>
                 {sectionLabel('Latest Space Category Rules')}
                 <SupportingText>{`Revision ${state.latestRules.revision}`}</SupportingText>
                 {state.latestRules.rules.length ? state.latestRules.rules.map((rule, index) => (
@@ -217,22 +218,22 @@ export function CategoryConfigurationView({
             )}
           </View>
         ) : state.error ? <BodyText>{state.error}</BodyText> : null}
-        <DesignSurface style={{ paddingHorizontal: space.screenHorizontal, paddingVertical: 12, gap: 10 }}>
+        <DesignSurface style={{ paddingHorizontal: space.screenHorizontal, paddingVertical: space.group, gap: space.contentGap }}>
           <TextField label="Category name" value={draft.name} onChangeText={(name) => onChange({ name })}
             error={state.issues.name} placeholder="Car maintenance" autoCapitalize="words" editable={editable} />
-          <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8, flexWrap: 'wrap' }}>
-            <View style={{ flex: 1, minWidth: 106, gap: 4 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.inline, flexWrap: 'wrap' }}>
+            <View style={{ flex: 1, minWidth: 106, gap: space.rowGap }}>
               {sectionLabel('Icon')}
               <CompactAction label={draft.iconKey === 'shapes' ? 'Shapes' : draft.iconKey.replaceAll('-', ' ')}
                 accessibilityLabel="Choose Category icon" disabled={!editable}
-                icon={<CategoryIcon size={18} color={palette.textPrimary} accessible={false} />}
+                icon={<CategoryIcon size={iconSize.button} color={palette.textPrimary} accessible={false} />}
                 onPress={() => setIdentity('icon')} wrapLabel />
             </View>
-            <View style={{ flex: 1, minWidth: 106, gap: 4 }}>
+            <View style={{ flex: 1, minWidth: 106, gap: space.rowGap }}>
               {sectionLabel('Color')}
               <CompactAction label={draft.colorKey[0]!.toUpperCase() + draft.colorKey.slice(1)}
                 accessibilityLabel="Choose Category color" disabled={!editable}
-                icon={<View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: CATEGORY_COLOR_VALUES[draft.colorKey] }} />}
+                icon={<View style={{ width: iconSize.inline, height: iconSize.inline, borderRadius: radius.badge, backgroundColor: CATEGORY_COLOR_VALUES[draft.colorKey] }} />}
                 onPress={() => setIdentity('color')} wrapLabel />
             </View>
           </View>
@@ -250,19 +251,19 @@ export function CategoryConfigurationView({
             onPress={() => setRulesExpanded(!rulesExpanded)} />
         </View> : null}
         {(!state.isNew || rulesExpanded) ? <View style={{ gap: space.fieldLabelGap }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.inline }}>
             <View style={{ flex: 1 }}>{sectionHeading('Matching rules')}</View>
             {infoButton('rules')}
           </View>
           <TextField label="Rule text" showLabel={false} value={rulePattern} onChangeText={setRulePattern} placeholder="Match a description…" autoCapitalize="none" editable={editable} />
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.fieldLabelGap }}>
-            <Pressable ref={matchTypeRef} accessibilityRole="button" accessibilityLabel={`Match type: ${ruleMatchType}. Change match type`} accessibilityState={{ expanded: matchTypeVisible }} onPress={() => setMatchTypeVisible(true)} style={{ minHeight: 48, minWidth: 48, justifyContent: 'center' }}>
-              <View pointerEvents="none" style={{ flexDirection: 'row', alignItems: 'center', gap: space.fieldLabelGap, paddingHorizontal: 12, paddingVertical: 7, minHeight: 36, borderRadius: 18, borderWidth: 1, borderColor: palette.fieldBorder, backgroundColor: palette.surfaceModal }}>
+            <Pressable ref={matchTypeRef} accessibilityRole="button" accessibilityLabel={`Match type: ${ruleMatchType}. Change match type`} accessibilityState={{ expanded: matchTypeVisible }} onPress={() => setMatchTypeVisible(true)} style={{ minHeight: controlSize.minimumTarget, minWidth: controlSize.minimumTarget, justifyContent: 'center' }}>
+              <View pointerEvents="none" style={{ flexDirection: 'row', alignItems: 'center', gap: space.fieldLabelGap, paddingHorizontal: space.group, paddingVertical: space.compactInset, minHeight: controlSize.compact, borderRadius: radius.chip, borderWidth: stroke.thin, borderColor: palette.fieldBorder, backgroundColor: palette.surfaceModal }}>
                 <Text style={{ color: palette.textPrimary, fontFamily: fonts.medium, fontSize: typeScale.button }}>{ruleMatchType === 'exact' ? 'Exact' : 'Contains'}</Text>
-                <ChevronDown size={14} color={palette.textSecondary} accessible={false} />
+                <ChevronDown size={iconSize.small} color={palette.textSecondary} accessible={false} />
               </View>
             </Pressable>
-            <CompactAction label="Add rule" icon={<Plus size={18} color={palette.brandPrimary} />} disabled={!editable || rulePattern.trim().length === 0} onPress={() => { onAddRule(rulePattern.trim(), ruleMatchType); setRulePattern(''); }} />
+            <CompactAction label="Add rule" icon={<Plus size={iconSize.button} color={palette.brandPrimary} />} disabled={!editable || rulePattern.trim().length === 0} onPress={() => { onAddRule(rulePattern.trim(), ruleMatchType); setRulePattern(''); }} />
           </View>
           {state.issues.rules ? issueText(state.issues.rules) : null}
           {!draft.rules.some((rule) => rule.matchType === ruleMatchType) ? (
@@ -270,9 +271,9 @@ export function CategoryConfigurationView({
           ) : null}
           <View style={{ gap: space.rowGap }}>
             {draft.rules.map((rule, index) => rule.matchType === ruleMatchType ? (
-              <View key={rule.id ?? 'new-' + index} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderBottomWidth: 1, borderColor: palette.fieldBorder, paddingLeft: 10 }}>
-                <Text style={{ flex: 1, color: palette.textPrimary, fontFamily: fonts.regular, fontSize: 14 }}>{rule.pattern}</Text>
-                <CompactAction variant="icon" label={'Remove Rule ' + (index + 1) + ': ' + rule.pattern} icon={<Trash2 size={16} color={palette.textSecondary} />} onPress={() => onRemoveRule(index)} disabled={!editable} />
+              <View key={rule.id ?? 'new-' + index} style={{ flexDirection: 'row', alignItems: 'center', gap: space.inline, borderBottomWidth: stroke.thin, borderColor: palette.fieldBorder, paddingLeft: space.contentGap }}>
+                <Text style={{ flex: 1, color: palette.textPrimary, fontFamily: fonts.regular, fontSize: typeScale.supporting }}>{rule.pattern}</Text>
+                <CompactAction variant="icon" label={'Remove Rule ' + (index + 1) + ': ' + rule.pattern} icon={<Trash2 size={iconSize.inline} color={palette.textSecondary} />} onPress={() => onRemoveRule(index)} disabled={!editable} />
               </View>
             ) : null)}
           </View>
@@ -298,14 +299,14 @@ export function CategoryConfigurationView({
         <ChoiceSheet title="Suggested Categories" visible={suggestionsVisible} onDismiss={() => setSuggestionsVisible(false)} showClose>
           {SUGGESTED_CATEGORIES.map((suggestion) => (
             <CompactAction key={suggestion.name} label={suggestion.name}
-              icon={<CategoryIconMark iconKey={suggestion.iconKey} colorKey={suggestion.colorKey} size={20} />}
+              icon={<CategoryIconMark iconKey={suggestion.iconKey} colorKey={suggestion.colorKey} size={iconSize.standard} />}
               onPress={() => { onChange(suggestion); setSuggestionsVisible(false); }} />
           ))}
         </ChoiceSheet>
         <ChoiceSheet title={identity === 'icon' ? 'Category icon' : 'Category color'} visible={identity !== null} onDismiss={() => setIdentity(null)} showClose>
           {identity === 'icon' ? <View style={{ gap: space.fieldLabelGap }}>
             {sectionLabel('Icon')}
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.inline }}>
               {CATEGORY_ICON_KEYS.map((iconKey) => {
                 const Icon = CATEGORY_ICON_COMPONENTS[iconKey];
                 const selected = draft.iconKey === iconKey;
@@ -318,24 +319,24 @@ export function CategoryConfigurationView({
                     disabled={!editable}
                     onPress={() => { onChange({ iconKey }); setIdentity(null); }}
                     style={{
-                      width: 48,
-                      height: 48,
+                      width: controlSize.minimumTarget,
+                      height: controlSize.minimumTarget,
                       borderRadius: radius.control,
-                      borderWidth: selected ? 2 : 1,
+                      borderWidth: selected ? stroke.emphasis : stroke.thin,
                       borderColor: selected ? palette.brandPrimary : palette.fieldBorder,
                       backgroundColor: palette.surfaceModal,
                       alignItems: 'center',
                       justifyContent: 'center',
-                      opacity: editable ? 1 : 0.55,
+                      opacity: editable ? 1 : interaction.disabledOpacity,
                     }}>
-                    <Icon size={20} color={palette.textPrimary} strokeWidth={1.8} />
+                    <Icon size={iconSize.standard} color={palette.textPrimary} strokeWidth={1.8} />
                   </Pressable>
                 );
               })}
             </View>
           </View> : <View style={{ gap: space.fieldLabelGap }}>
             {sectionLabel('Color')}
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.inline }}>
               {CATEGORY_COLOR_KEYS.map((colorKey) => {
                 const selected = draft.colorKey === colorKey;
                 return (
@@ -347,13 +348,13 @@ export function CategoryConfigurationView({
                     disabled={!editable}
                     onPress={() => { onChange({ colorKey }); setIdentity(null); }}
                     style={{
-                      width: 48,
-                      height: 48,
-                      borderRadius: 24,
-                      borderWidth: selected ? 3 : 1,
+                      width: controlSize.minimumTarget,
+                      height: controlSize.minimumTarget,
+                      borderRadius: radius.summaryCard,
+                      borderWidth: selected ? stroke.selected : stroke.thin,
                       borderColor: selected ? palette.textPrimary : palette.fieldBorder,
                       backgroundColor: CATEGORY_COLOR_VALUES[colorKey],
-                      opacity: editable ? 1 : 0.55,
+                      opacity: editable ? 1 : interaction.disabledOpacity,
                     }}
                   />
                 );
@@ -361,7 +362,7 @@ export function CategoryConfigurationView({
             </View>
           </View>}
         </ChoiceSheet>
-        <View style={{ marginTop: 'auto', gap: 4, paddingTop: state.isNew ? 0 : space.sheetGap }}>
+        <View style={{ marginTop: 'auto', gap: space.rowGap, paddingTop: state.isNew ? 0 : space.sheetGap }}>
           {previewError ? issueText(previewError) : null}
           <PrimaryButton
             label={state.isNew && loadPlan ? 'Review changes' : state.isNew ? 'Create Category' : 'Save Category'}
@@ -374,13 +375,13 @@ export function CategoryConfigurationView({
 
 <Popover title="Rule match type" visible={matchTypeVisible} onDismiss={() => setMatchTypeVisible(false)} anchorRef={matchTypeRef} showHeader={false} width={180}>
         {(['exact', 'contains'] as const).map((matchType) => (
-          <Pressable key={matchType} accessibilityRole="button" accessibilityLabel={matchType === 'exact' ? 'Exact' : 'Contains'} accessibilityState={{ selected: ruleMatchType === matchType }} onPress={() => { setRuleMatchType(matchType); setMatchTypeVisible(false); }} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 8 }}>
+          <Pressable key={matchType} accessibilityRole="button" accessibilityLabel={matchType === 'exact' ? 'Exact' : 'Contains'} accessibilityState={{ selected: ruleMatchType === matchType }} onPress={() => { setRuleMatchType(matchType); setMatchTypeVisible(false); }} style={{ minHeight: controlSize.minimumTarget, flexDirection: 'row', alignItems: 'center', gap: space.group, padding: space.inline }}>
             <Text style={{ flex: 1, color: palette.textPrimary, fontFamily: fonts.medium, fontSize: typeScale.button }}>{matchType === 'exact' ? 'Exact' : 'Contains'}</Text>
-            {ruleMatchType === matchType ? <Check size={18} color={palette.brandPrimary} accessible={false} /> : null}
+            {ruleMatchType === matchType ? <Check size={iconSize.button} color={palette.brandPrimary} accessible={false} /> : null}
           </Pressable>
         ))}
       </Popover>
-      <Popover title={info === 'rules' ? 'About matching rules' : 'About Category status'} showHeader={false} visible={info !== null} onDismiss={() => setInfo(null)} anchorRef={info === 'rules' ? rulesRef : statusRef}><View style={{ padding: 8 }}><BodyText>{info === 'rules' ? 'Exact matches the full description. Contains matches text anywhere in it.' : 'Active Categories are available for Expenses and Rule matching. Inactive Categories keep their history and configuration.'}</BodyText></View></Popover>
+      <Popover title={info === 'rules' ? 'About matching rules' : 'About Category status'} showHeader={false} visible={info !== null} onDismiss={() => setInfo(null)} anchorRef={info === 'rules' ? rulesRef : statusRef}><View style={{ padding: space.inline }}><BodyText>{info === 'rules' ? 'Exact matches the full description. Contains matches text anywhere in it.' : 'Active Categories are available for Expenses and Rule matching. Inactive Categories keep their history and configuration.'}</BodyText></View></Popover>
       <ChoiceSheet title="Deactivate Category?" visible={confirmDeactivate} onDismiss={() => setConfirmDeactivate(false)}>
         <BodyText>Existing Expenses, Budget and Rules stay with this Category. It will no longer be available for new Expenses or Rule matching.</BodyText>
         <SecondaryButton label="Keep active" onPress={() => setConfirmDeactivate(false)} />

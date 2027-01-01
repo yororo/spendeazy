@@ -5,7 +5,7 @@ import { KeyboardAvoidingView, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CanvasBackground } from '@/components/design-surface';
-import { controlSize, space, typeScale } from '@/constants/theme';
+import { contentColumn, controlSize, space, typeScale } from '@/constants/theme';
 import { useAppTheme } from '@/navigation/app-theme';
 
 export function Screen({
@@ -51,6 +51,7 @@ export function Screen({
       }
       style={{ flex: 1 }}
       contentContainerStyle={{
+        ...contentColumn,
         flexGrow: 1,
         paddingTop: insets.top + space.cardGap,
         paddingBottom: insets.bottom + controlSize.navigation + controlSize.addAction,

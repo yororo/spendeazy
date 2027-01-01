@@ -82,10 +82,10 @@ Use `controlSize.*`. Do not hand-size controls.
 
 Reuse the shared `DesignSurface` variants.
 
-- **Canvas** uses `palette.canvas`. The sign-in illustration may add the washes in `designRecipes`.
-- **Card** uses `sharedCard` and its border.
+- **Canvas** uses `palette.canvas`. Use `canvasImage` for static washes or `designRecipes` for the sign-in illustration.
+- **Card** uses `sharedCard`, its border and the `glassSurface` highlight and shadow. Keep the background visible through the fill without reducing the opacity of text. Use `divider` for internal separators.
 - **Navigation** uses a bordered surface and a selection tint. The detached Add control uses `add` and `onAdd`.
-- **Modal** uses `surfaceModal` over `scrim`.
+- **Modal** uses `surfaceModal` over `scrim` with floating elevation. Respect Reduce Transparency through `paletteFor`.
 
 ## Icons
 
@@ -110,13 +110,13 @@ Reuse the shared `DesignSurface` variants.
 
 ## States and motion
 
-The theme does not define focus, pressed, loading, disabled or motion tokens. Treat these as implementation decisions:
+Use the shared interaction tokens for pressed, disabled and focused states.
 
 - Reuse existing semantic colors; do not label new values as design-derived.
 - Loading: use the shared skeleton component with existing track colors; keep loaded content visible during refresh.
 - Motion: minimal, functional, no decorative animation. Honor reduced motion (live changes).
 - Errors: inline, near the cause, `stateNegative` + icon/text, and retain user input.
-- Pressed/focus: use opacity or tint from existing tokens; keep focus visible for assistive tech.
+- Use the shared Pressable for keyboard focus and pressed feedback. Use `focusRing` for native fields. Outlines must not shift layout.
 
 ## Accessibility checklist
 

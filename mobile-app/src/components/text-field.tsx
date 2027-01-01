@@ -1,7 +1,7 @@
-import type { ReactNode } from 'react';
+import { controlSize, focusRing, interaction, radius, space, stroke, typeScale } from '@/constants/theme';
+import { useState, type ReactNode } from 'react';
 import { Text, TextInput, View } from 'react-native';
 
-import { controlSize, radius, space, typeScale } from '@/constants/theme';
 import { useAppTheme } from '@/navigation/app-theme';
 
 export function TextField({
@@ -38,6 +38,7 @@ export function TextField({
   suffix?: string;
 }) {
   const { palette, fonts } = useAppTheme();
+  const [focused, setFocused] = useState(false);
   return (
     <View style={{ gap: space.fieldLabelGap }}>
       {showLabel ? <Text
@@ -49,13 +50,14 @@ export function TextField({
         {label}
       </Text> : null}
       <View style={{
-        flexDirection: 'row', alignItems: 'center', gap: variant === 'amount' ? 6 : 14,
+        flexDirection: 'row', alignItems: 'center', gap: variant === 'amount' ? space.fieldLabelGap : space.cardGap,
         justifyContent: variant === 'amount' ? 'center' : undefined,
-        borderBottomWidth: variant === 'underlined' ? 1 : 0,
-        borderWidth: variant === 'budget' ? 1 : 0,
+        borderBottomWidth: variant === 'underlined' ? stroke.thin : 0,
+        borderWidth: variant === 'budget' ? stroke.thin : 0,
         borderColor: error ? palette.stateNegative : palette.fieldBorder,
-        backgroundColor: variant === 'budget' ? palette.surfaceModal : undefined,
+        backgroundColor: variant === 'budget' ? palette.editorField : undefined,
         borderRadius: variant === 'budget' ? radius.control : undefined,
+        ...(focused && variant !== 'filled' && focusRing(palette)),
       }}>
       {icon ? <View pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{icon}</View> : null}
       <TextInput
@@ -65,7 +67,8 @@ export function TextField({
         placeholder={placeholder}
         placeholderTextColor={palette.textSecondary}
         keyboardType={keyboardType}
-        onBlur={onBlur}
+        onFocus={() => setFocused(true)}
+        onBlur={() => { setFocused(false); onBlur?.(); }}
         onSubmitEditing={onSubmitEditing}
         returnKeyType={returnKeyType}
         autoFocus={autoFocus}
@@ -73,27 +76,28 @@ export function TextField({
         autoCapitalize={autoCapitalize}
         autoCorrect={false}
         style={{
+          ...(focused && variant === 'filled' && focusRing(palette)),
           flex: variant === 'amount' ? undefined : 1,
           flexShrink: 1,
-          minWidth: variant === 'amount' ? 96 : undefined,
+          minWidth: variant === 'amount' ? controlSize.amountMinWidth : undefined,
           maxWidth: variant === 'amount' ? '85%' : undefined,
           minHeight: controlSize.field,
-          borderWidth: variant === 'filled' ? 1 : 0,
+          borderWidth: variant === 'filled' ? stroke.thin : 0,
           borderColor: error ? palette.stateNegative : palette.fieldBorder,
           borderRadius: variant === 'filled' || variant === 'budget' ? radius.control : 0,
           borderCurve: 'continuous',
           color: palette.textPrimary,
-          backgroundColor: variant === 'filled' ? palette.surfaceModal : 'transparent',
-          opacity: editable ? 1 : 0.55,
+          backgroundColor: variant === 'filled' ? palette.editorField : 'transparent',
+          opacity: editable ? 1 : interaction.disabledOpacity,
           fontFamily: variant === 'filled' || variant === 'budget' ? fonts.regular : fonts.medium,
-          fontSize: variant === 'amount' ? 48 : typeScale.body,
-          letterSpacing: variant === 'amount' ? -1.5 : 0,
+          fontSize: variant === 'amount' ? typeScale.amountInput : typeScale.body,
+          letterSpacing: variant === 'amount' ? typeScale.amountTracking : 0,
           textAlign: variant === 'amount' ? 'center' : 'left',
-          paddingHorizontal: variant === 'filled' || variant === 'budget' ? space.screenBottom : 0,
-          
+          paddingHorizontal: variant === 'filled' || variant === 'budget' ? space.controlInset : 0,
+
         }}
       />
-      {suffix ? <Text style={{ paddingRight: space.screenBottom, color: palette.textSecondary, fontFamily: fonts.regular, fontSize: typeScale.metadata }}>{suffix}</Text> : null}
+      {suffix ? <Text style={{ paddingRight: space.controlInset, color: palette.textSecondary, fontFamily: fonts.regular, fontSize: typeScale.metadata }}>{suffix}</Text> : null}
       </View>
       {error ? (
         <Text

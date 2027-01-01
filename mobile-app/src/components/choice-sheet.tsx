@@ -1,10 +1,11 @@
+import { controlSize, glassSurface, iconSize, radius, space, typeScale } from '@/constants/theme';
+import { Pressable } from '@/components/pressable';
 import { useCallback, useEffect, useRef, type RefObject, type ElementRef, type ReactNode } from 'react';
 import { X } from 'lucide-react-native';
-import { AccessibilityInfo, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { AccessibilityInfo, KeyboardAvoidingView, Modal, Platform, ScrollView, Text, View } from 'react-native';
 import type { ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { radius, space, typeScale } from '@/constants/theme';
 import { useAppTheme } from '@/navigation/app-theme';
 import { CompactAction } from '@/components/buttons';
 
@@ -77,6 +78,7 @@ function ModalShell({
         <ScrollView keyboardShouldPersistTaps="handled" bounces={false} style={{ flexGrow: 0, maxHeight, borderRadius: centered ? radius.dialog : undefined }}>
         <View accessibilityViewIsModal
           style={{
+            ...glassSurface(palette, 'floating'),
             backgroundColor: palette.surfaceModal,
             borderRadius: centered ? radius.dialog : 0,
             borderTopLeftRadius: centered ? radius.dialog : radius.sheet,
@@ -87,8 +89,8 @@ function ModalShell({
             paddingBottom: centered ? space.dialogInset : Math.max(insets.bottom, space.sheetPaddingBottom),
             gap: centered ? space.dialogGap : space.sheetGap,
           }}>
-          {showClose && !centered ? <View accessible={false} style={{ alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: palette.fieldBorder }} /> : null}
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+          {showClose && !centered ? <View accessible={false} style={{ alignSelf: 'center', width: controlSize.compact, height: controlSize.handleHeight, borderRadius: radius.marker, backgroundColor: palette.fieldBorder }} /> : null}
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.group }}>
           {titleLeading}
           <Text
             ref={titleRef}
@@ -97,13 +99,13 @@ function ModalShell({
             style={{
               color: palette.textPrimary,
               fontFamily: fonts.semibold,
-              fontSize: showClose ? 22 : typeScale.sectionTitle,
+              fontSize: showClose ? typeScale.compactTitle : typeScale.sectionTitle,
               flex: 1,
             }}>
             {title}
           </Text>
           {headerAccessory}
-          {showClose ? <CompactAction label={`Close ${title}`} variant="icon" icon={<X size={20} color={palette.textSecondary} />} onPress={onDismiss} /> : null}
+          {showClose ? <CompactAction label={`Close ${title}`} variant="icon" icon={<X size={iconSize.standard} color={palette.textSecondary} />} onPress={onDismiss} /> : null}
           </View>
           {children}
         </View>

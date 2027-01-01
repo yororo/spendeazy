@@ -1,3 +1,4 @@
+import { comparisonChart, radius, space } from '@/constants/theme';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
 import type { SpendingHabits } from '@/api/monthly-review-api-client';
@@ -53,7 +54,7 @@ export function HabitManagementView({ data, month, shared, name, initial, onDeci
   const habitRows = (items: Habit[]) => items.map((item, index) => <View key={item.id}>
     {index > 0 ? <Divider /> : null}
     <ReviewLink label={habitTitle(name(item.categoryId))} onPress={() => select({ kind: 'habit', item })}>
-      <View style={{ flex: 1, paddingVertical: 8, gap: 4 }}>
+      <View style={{ flex: 1, paddingVertical: space.inline, gap: space.rowGap }}>
         <ReviewText>{habitTitle(name(item.categoryId))}</ReviewText>
         <ReviewText kind="support">{item.outcome
           ? outcomeLabels[item.outcome] + ' · ' + formatDate(item.endedAt)
@@ -65,7 +66,7 @@ export function HabitManagementView({ data, month, shared, name, initial, onDeci
   const selectionName = selected ? name(selected.item.categoryId) : '';
   return <>
     {month ? <ReviewText kind="support">Progress through {monthTitle(month)}</ReviewText> : null}
-    <View style={{ ...reviewRow, flexWrap: 'wrap', gap: 6 }}>
+    <View style={{ ...reviewRow, flexWrap: 'wrap', gap: space.fieldLabelGap }}>
       {tabs.map(item => <CompactAction key={item} label={item} selected={item === tab} onPress={() => setTab(item)} />)}
     </View>
     {tab === 'Ongoing' ? <>
@@ -79,7 +80,7 @@ export function HabitManagementView({ data, month, shared, name, initial, onDeci
       <ReviewCard>{data.suggestions.length ? data.suggestions.map((item, index) => <View key={item.categoryId}>
         {index > 0 ? <Divider /> : null}
         <ReviewLink label={habitTitle(name(item.categoryId))} onPress={() => select({ kind: 'suggestion', item })}>
-          <View style={{ flex: 1, paddingVertical: 8, gap: 4 }}>
+          <View style={{ flex: 1, paddingVertical: space.inline, gap: space.rowGap }}>
             <ReviewText>{habitTitle(name(item.categoryId))}</ReviewText>
             <ReviewText kind="support">{suggestionReason(item)}</ReviewText>
           </View>
@@ -90,7 +91,7 @@ export function HabitManagementView({ data, month, shared, name, initial, onDeci
       <ReviewText kind="title">Past commitments</ReviewText>
       <ReviewCard>{data.history.length ? habitRows(data.history) : <ReviewText kind="support">No past commitments.</ReviewText>}</ReviewCard>
       <ReviewText kind="title">Dismissed suggestions</ReviewText>
-      <ReviewCard>{data.dismissals.length ? data.dismissals.map((item, index) => <View style={{ gap: 5 }} key={item.id}>
+      <ReviewCard>{data.dismissals.length ? data.dismissals.map((item, index) => <View style={{ gap: space.fieldLabelGap }} key={item.id}>
         {index > 0 ? <Divider /> : null}
         <ReviewText>{name(item.categoryId)} · Dismissed</ReviewText>
         <ReviewText kind="support">{formatDate(item.dismissedAt)} · {suggestionReason(item.suggestion)}</ReviewText>
@@ -188,7 +189,7 @@ function Assessment({ month }: { month?: string }) {
 }
 
 function MonthAmounts({ point }: { point: HabitMonth }) {
-  return <View style={{ gap: 4 }}>
+  return <View style={{ gap: space.rowGap }}>
     <ReviewText numeric>{monthTitle(point.month)} · {peso(point.actual)} spent · {Number(point.allocated) > 0 ? peso(point.allocated) + ' budgeted' : 'No allocation'}</ReviewText>
     {point.patternActual !== point.actual ? <ReviewText kind="support" numeric>{peso(point.patternActual)} after exceptional expenses are removed from habit assessment</ReviewText> : null}
   </View>;
@@ -203,14 +204,14 @@ function HabitChart({ points, baseline = false }: { points: HabitMonth[]; baseli
       const actual = Math.max(0, Number(point.patternActual));
       const budget = Number(point.allocated);
       const budgetPosition = Math.min(99, 100 * budget / max);
-      return <View key={point.month} style={{ gap: 4 }}>
+      return <View key={point.month} style={{ gap: space.rowGap }}>
         <View style={{ ...reviewSplit, flexWrap: 'wrap' }}>
           <ReviewText kind="support">{monthTitle(point.month)}{baseline && index === 0 ? ' · Baseline' : ''}</ReviewText>
           <ReviewText numeric>{peso(point.patternActual)}{budget > 0 ? ' / ' + peso(point.allocated) : ' · No allocation'}</ReviewText>
         </View>
-        <View accessible={false} style={{ height: 10, borderRadius: 6, backgroundColor: palette.meterTrack, overflow: 'hidden' }}>
-          <View style={{ width: (100 * actual / max) + '%' as `${number}%`, height: 10, backgroundColor: budget > 0 && actual > budget ? palette.meterExcess : palette.spendingMeter }} />
-          {budget > 0 ? <View style={{ position: 'absolute', left: budgetPosition + '%' as `${number}%`, width: 2, height: 10, backgroundColor: palette.textPrimary }} /> : null}
+        <View accessible={false} style={{ height: comparisonChart.meterHeight, borderRadius: radius.badge, backgroundColor: palette.meterTrack, overflow: 'hidden' }}>
+          <View style={{ width: (100 * actual / max) + '%' as `${number}%`, height: comparisonChart.meterHeight, backgroundColor: budget > 0 && actual > budget ? palette.meterExcess : palette.spendingMeter }} />
+          {budget > 0 ? <View style={{ position: 'absolute', left: budgetPosition + '%' as `${number}%`, width: comparisonChart.markerWidth, height: comparisonChart.meterHeight, backgroundColor: palette.textPrimary }} /> : null}
         </View>
       </View>;
     })}

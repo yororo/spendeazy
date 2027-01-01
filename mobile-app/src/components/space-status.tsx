@@ -1,9 +1,10 @@
+import { avatarSize, controlSize, iconSize, radius, space as spacing, stroke, typeScale } from '@/constants/theme';
+import { Pressable } from '@/components/pressable';
 import { ChevronDown, ChevronRight, ChevronUp, CircleCheck, UserRound } from 'lucide-react-native';
-import { controlSize, space as spacing, typeScale } from '@/constants/theme';
 import { useRouter } from 'expo-router';
 import { useRef, useState, useSyncExternalStore, type ElementRef } from 'react';
 import { session } from '@/application/session-runtime';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { SecondaryButton } from '@/components/buttons';
 import { ChoiceSheet } from '@/components/choice-sheet';
@@ -17,10 +18,10 @@ import { useAppTheme } from '@/navigation/app-theme';
 
 function SpaceAvatars({ space, compact = false }: { space: AccessibleSpace; compact?: boolean }) {
   const { palette } = useAppTheme();
-  const size = compact ? 28 : 32;
+  const size = compact ? avatarSize.compact : avatarSize.standard;
   const members = space.members.slice(0, space.kind === 'personal' ? 1 : 2);
-  return <View accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: compact ? size + (members.length - 1) * 18 : 48, height: size }}>
-    {members.map((member, index) => <View key={member.id} style={{ position: 'absolute', left: index * (compact ? 18 : 16), width: size, height: size, borderRadius: size / 2, backgroundColor: palette.avatar, borderWidth: 2, borderColor: palette.spaceOption, alignItems: 'center', justifyContent: 'center' }}>
+  return <View accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: compact ? size + (members.length - 1) * 18 : controlSize.minimumTarget, height: size }}>
+    {members.map((member, index) => <View key={member.id} style={{ position: 'absolute', left: index * (compact ? 18 : 16), width: size, height: size, borderRadius: size / 2, backgroundColor: palette.avatar, borderWidth: stroke.emphasis, borderColor: palette.spaceOption, alignItems: 'center', justifyContent: 'center' }}>
       <PersonAvatar name={member.name} photoUrl={member.photoUrl} size={size - 4} />
     </View>)}
   </View>;
@@ -53,7 +54,7 @@ export function SpaceStatus({ readOnly = false, spaceId, profile }: {
   const expanded = !recovering && open && pendingSpaceId === null;
   const Chevron = expanded ? ChevronUp : ChevronDown;
 
-  const badge = <View pointerEvents="none" style={{ minHeight: 44, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 22, borderWidth: 1, borderColor: palette.selectedSpaceBorder, backgroundColor: palette.selectedSpace, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+  const badge = <View pointerEvents="none" style={{ minHeight: controlSize.segment, paddingHorizontal: spacing.contentGap, paddingVertical: spacing.fieldLabelGap, borderRadius: radius.summaryCard, borderWidth: stroke.thin, borderColor: palette.selectedSpaceBorder, backgroundColor: palette.selectedSpace, flexDirection: 'row', alignItems: 'center', gap: spacing.fieldLabelGap }}>
     {profile ? (
       <>
         <PersonAvatar {...profile} />
@@ -62,13 +63,13 @@ export function SpaceStatus({ readOnly = false, spaceId, profile }: {
         </Text>
       </>
     ) : <SpaceAvatars space={badgeSpace} compact />}
-    {readOnly ? null : <Chevron color={palette.textSecondary} size={14} />}
+    {readOnly ? null : <Chevron color={palette.textSecondary} size={iconSize.small} />}
   </View>;
 
   if (readOnly) return <View accessible accessibilityLabel={`Destination Space: ${spaceIdentityLabel(badgeSpace)}`} style={{ alignSelf: 'flex-start', flexShrink: 1 }}>{badge}</View>;
 
   return (
-    <View style={{ flexShrink: 1, gap: 6, alignItems: 'flex-end' }}>
+    <View style={{ flexShrink: 1, gap: spacing.fieldLabelGap, alignItems: 'flex-end' }}>
       <Pressable ref={switchTrigger} accessibilityRole="button" accessibilityLabel={`Active Space: ${spaceIdentityLabel(active)}.${recovering ? ' Fixed until import acknowledgment. Check import status' : profile ? ' View profile or switch Space' : ' Switch Space'}`} accessibilityState={{ expanded }} onPress={() => recovering ? router.push('/import-statement') : setOpen(true)} style={{ minHeight: controlSize.minimumTarget, maxWidth: '100%', alignSelf: 'flex-end', justifyContent: 'center' }}>
         {badge}
       </Pressable>
@@ -80,10 +81,10 @@ export function SpaceStatus({ readOnly = false, spaceId, profile }: {
             <Pressable accessibilityRole="button" accessibilityLabel="View profile" onPress={() => {
               setOpen(false);
               router.push('/profile');
-            }} style={{ minHeight: controlSize.minimumTarget, flexDirection: 'row', alignItems: 'center', gap: spacing.contentGap, paddingHorizontal: spacing.contentGap, borderBottomWidth: 1, borderBottomColor: palette.divider }}>
-              <UserRound accessible={false} color={palette.textPrimary} size={20} />
+            }} style={{ minHeight: controlSize.minimumTarget, flexDirection: 'row', alignItems: 'center', gap: spacing.contentGap, paddingHorizontal: spacing.contentGap, borderBottomWidth: stroke.thin, borderBottomColor: palette.divider }}>
+              <UserRound accessible={false} color={palette.textPrimary} size={iconSize.standard} />
               <Text style={{ flex: 1, color: palette.textPrimary, fontFamily: fonts.semibold, fontSize: typeScale.body }}>View profile</Text>
-              <ChevronRight accessible={false} color={palette.textSecondary} size={20} />
+              <ChevronRight accessible={false} color={palette.textSecondary} size={iconSize.standard} />
             </Pressable>
             <Text accessibilityRole="header" style={{ color: palette.textSecondary, fontFamily: fonts.medium, fontSize: typeScale.supporting, marginHorizontal: spacing.contentGap, marginTop: spacing.contentGap }}>Switch Space</Text>
           </>
@@ -94,13 +95,13 @@ export function SpaceStatus({ readOnly = false, spaceId, profile }: {
             if (selected) setOpen(false);
             else if (hasUnsavedWork) setPendingSpaceId(space.id);
             else { void selectSpace(space); setOpen(false); }
-          }} style={{ minHeight: 48, paddingVertical: 8, paddingHorizontal: 8, borderRadius: 12, backgroundColor: selected ? palette.selectedSpace : 'transparent', flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          }} style={{ minHeight: controlSize.minimumTarget, paddingVertical: spacing.inline, paddingHorizontal: spacing.inline, borderRadius: radius.innerControl, backgroundColor: selected ? palette.selectedSpace : 'transparent', flexDirection: 'row', alignItems: 'center', gap: spacing.contentGap }}>
             <SpaceAvatars space={space} />
-            <View style={{ flex: 1, gap: 3 }}>
-              <Text style={{ color: palette.textPrimary, fontFamily: fonts.medium, fontSize: 15 }}>{space.kind === 'personal' ? 'Personal' : space.members.map((member) => member.name).join(' & ')}</Text>
-              {space.status === 'archived' ? <Text style={{ color: palette.textSecondary, fontFamily: fonts.regular, fontSize: 12 }}>Archived · Read-only</Text> : null}
+            <View style={{ flex: 1, gap: spacing.rowGap }}>
+              <Text style={{ color: palette.textPrimary, fontFamily: fonts.medium, fontSize: typeScale.button }}>{space.kind === 'personal' ? 'Personal' : space.members.map((member) => member.name).join(' & ')}</Text>
+              {space.status === 'archived' ? <Text style={{ color: palette.textSecondary, fontFamily: fonts.regular, fontSize: typeScale.metadata }}>Archived · Read-only</Text> : null}
             </View>
-            <View accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{selected ? <CircleCheck color={palette.brandPrimary} size={20} /> : null}</View>
+            <View accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{selected ? <CircleCheck color={palette.brandPrimary} size={iconSize.standard} /> : null}</View>
           </Pressable>;
         })}
       </Popover>

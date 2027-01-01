@@ -1,11 +1,12 @@
+import { controlSize, glassSurface, iconSize, radius, space, stroke, typeScale } from '@/constants/theme';
+import { Pressable } from '@/components/pressable';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ElementRef, type ReactNode, type RefObject } from 'react';
-import { AccessibilityInfo, Modal, Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, Modal, Platform, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { X } from 'lucide-react-native';
 import Animated, { Extrapolation, interpolate, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CompactAction } from '@/components/buttons';
-import { controlSize, radius, space, typeScale } from '@/constants/theme';
 import { useAppTheme } from '@/navigation/app-theme';
 
 type Anchor = { x: number; y: number; width: number; height: number };
@@ -53,8 +54,8 @@ export function Popover({ title, visible, onDismiss, children, anchorRef, presen
     return () => cancelAnimationFrame(frame);
   }, [visible, presentation, restoreFocus]);
 
-  const margin = 16;
-  const gap = 8;
+  const margin = space.screenHorizontal;
+  const gap = space.inline;
   const popoverWidth = Math.min(preferredWidth * fontScale, width - margin * 2);
   const topEdge = insets.top + gap;
   const bottomEdge = height - insets.bottom - gap;
@@ -68,7 +69,7 @@ export function Popover({ title, visible, onDismiss, children, anchorRef, presen
     ? openAbove
       ? { bottom: height - anchor.y + gap, maxHeight: above }
       : { top: anchor.y + anchor.height + gap, maxHeight: below }
-    : { bottom: Math.max(insets.bottom, 8) + controlSize.addAction + gap, maxHeight: height - topEdge - Math.max(insets.bottom, 8) - controlSize.addAction - gap };
+    : { bottom: Math.max(insets.bottom, gap) + controlSize.addAction + gap, maxHeight: height - topEdge - Math.max(insets.bottom, gap) - controlSize.addAction - gap };
   const ready = !anchorRef || anchor !== null;
   const opensUpward = !anchor || openAbove;
   const progress = useSharedValue(0);
@@ -89,12 +90,12 @@ export function Popover({ title, visible, onDismiss, children, anchorRef, presen
         <Pressable accessibilityRole="button" accessibilityLabel={`Dismiss ${title}`} onPress={onDismiss} style={{ flex: 1 }} />
       </Animated.View>
       {ready ? <Animated.View accessibilityViewIsModal onAccessibilityEscape={onDismiss}
-        style={[{ position: 'absolute', left, width: popoverWidth, ...position, borderRadius: radius.control, borderWidth: 1, borderColor: palette.fieldBorder, backgroundColor: palette.surfaceModal, overflow: 'hidden', transformOrigin: opensUpward ? 'bottom right' : 'top right' }, panelStyle]}>
-        <ScrollView keyboardShouldPersistTaps="handled" bounces={false} contentContainerStyle={{ padding: 12, gap: 4 }}>
-          {showHeader ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 8 }}>
+        style={[{ position: 'absolute', left, width: popoverWidth, ...position, borderRadius: radius.control, borderWidth: stroke.thin, borderColor: palette.sharedCardBorder, ...glassSurface(palette, 'floating'), backgroundColor: palette.surfaceModal, overflow: 'hidden', transformOrigin: opensUpward ? 'bottom right' : 'top right' }, panelStyle]}>
+        <ScrollView keyboardShouldPersistTaps="handled" bounces={false} contentContainerStyle={{ padding: space.group, gap: space.rowGap }}>
+          {showHeader ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.inline, paddingLeft: space.inline }}>
             <Text ref={titleRef} accessible accessibilityRole="header" onLayout={focusTitle}
               style={{ flex: 1, fontFamily: fonts.semibold, fontSize: typeScale.sectionTitle, color: palette.textPrimary }}>{title}</Text>
-            <CompactAction label={`Close ${title}`} variant="icon" icon={<X size={18} color={palette.textSecondary} />} onPress={onDismiss} />
+            <CompactAction label={`Close ${title}`} variant="icon" icon={<X size={iconSize.button} color={palette.textSecondary} />} onPress={onDismiss} />
           </View> : null}
           {children}
         </ScrollView>

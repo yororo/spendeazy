@@ -1,10 +1,11 @@
+import { contentColumn, browseList, controlSize, iconSize, space, stroke, typeScale } from '@/constants/theme';
+import { Pressable } from '@/components/pressable';
 import { LoadError } from '@/components/inline-alert';
 import { PullRefreshControl } from '@/components/pull-refresh-control';
 import { useEffect, useRef, useState, type ElementRef, type ReactNode } from "react";
 import {
   FlatList,
   KeyboardAvoidingView,
-  Pressable,
   Switch,
   Text,
   View,
@@ -24,7 +25,6 @@ import { MoneyAmount } from "@/components/money-amount";
 import { ScreenHeader } from "@/components/screen-header";
 import { BodyText, StackGap, SupportingText } from "@/components/screen";
 import { TextField } from "@/components/text-field";
-import { browseList, controlSize, space, typeScale } from "@/constants/theme";
 import { useAppTheme } from "@/navigation/app-theme";
 import { expenseBrowseIssues } from "./browse-state";
 import { formatBrowseDate, formatBrowseDateRange } from './browse-format';
@@ -112,7 +112,7 @@ export function ExpenseBrowse({
         onPress={() => onOpenExpense(item.id)}
         style={{
           ...browseList.row,
-          borderTopWidth: 1,
+          borderTopWidth: stroke.thin,
           borderColor: palette.divider,
         }}
       >
@@ -178,6 +178,7 @@ export function ExpenseBrowse({
             />
           }
           contentContainerStyle={{
+            ...contentColumn,
             flexGrow: 1,
             paddingTop: insets.top + space.cardGap,
             paddingBottom:
@@ -196,8 +197,8 @@ export function ExpenseBrowse({
               {loaded && issues.length === 0 ? (
                 <DesignSurface style={{ ...browseList.summary, backgroundColor: palette.selectedSpace, borderColor: palette.selectedSpaceBorder }}>
                   <Text style={{ ...metadataStyle, fontSize: typeScale.supporting }}>{deletedOnly ? 'Deleted total' : 'Total spent'}</Text>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
-                    <Text accessible={false} style={{ color: palette.textPrimary, fontFamily: fonts.semibold, fontSize: typeScale.budgetTotal, letterSpacing: -2 }}>₱</Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.rowGap }}>
+                    <Text accessible={false} style={{ color: palette.textPrimary, fontFamily: fonts.semibold, fontSize: typeScale.budgetTotal, letterSpacing: typeScale.displayTracking }}>₱</Text>
                     <MoneyAmount amount={loaded.totalAmount} variant="total" />
                   </View>
                   <Text style={metadataStyle}>{expenseCountLabel(loaded.totalCount)}</Text>
@@ -206,18 +207,18 @@ export function ExpenseBrowse({
               {selection ? <View style={{ gap: space.fieldLabelGap }}>
                 <DescriptionSearch key={selection.spaceId} selection={selection} onChange={onChange} />
                 <View ref={toolbarRef} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.fieldLabelGap }}>
-                  <CompactAction wrapLabel accessibilityLabel={`Dates: ${selection.fromDate ? formatBrowseDate(selection.fromDate) : "Any start"} to ${selection.toDate ? formatBrowseDate(selection.toDate) : "Any end"}`} label={formatBrowseDateRange(selection.fromDate, selection.toDate)} selected={!!selection.fromDate || !!selection.toDate} icon={<CalendarRange size={16} color={palette.brandPrimary} />} onPress={() => { setDates({ fromDate: selection.fromDate, toDate: selection.toDate }); setFiltersOpen(true); }} />
+                  <CompactAction wrapLabel accessibilityLabel={`Dates: ${selection.fromDate ? formatBrowseDate(selection.fromDate) : "Any start"} to ${selection.toDate ? formatBrowseDate(selection.toDate) : "Any end"}`} label={formatBrowseDateRange(selection.fromDate, selection.toDate)} selected={!!selection.fromDate || !!selection.toDate} icon={<CalendarRange size={iconSize.inline} color={palette.brandPrimary} />} onPress={() => { setDates({ fromDate: selection.fromDate, toDate: selection.toDate }); setFiltersOpen(true); }} />
                   <View ref={categoryRef} collapsable={false} style={{ maxWidth: '100%' }}>
-                  <CompactAction wrapLabel accessibilityLabel={`Category: ${selection.categoryId ? categoryName(categories.categories, selection.categoryId) : "All categories"}`} label={selection.categoryId ? categoryName(categories.categories, selection.categoryId) : "Category"} selected={selection.categoryId !== null} icon={<Shapes size={16} color={palette.brandPrimary} />} onPress={() => setCategoryOpen(true)} />
+                  <CompactAction wrapLabel accessibilityLabel={`Category: ${selection.categoryId ? categoryName(categories.categories, selection.categoryId) : "All categories"}`} label={selection.categoryId ? categoryName(categories.categories, selection.categoryId) : "Category"} selected={selection.categoryId !== null} icon={<Shapes size={iconSize.inline} color={palette.brandPrimary} />} onPress={() => setCategoryOpen(true)} />
                   </View>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.fieldLabelGap, maxWidth: '100%', marginLeft: 'auto' }}>
                     <View ref={sortRef} collapsable={false} style={{ flexShrink: 1 }}>
                       <CompactAction wrapLabel label={sortByDate ? 'Date' : 'Amount'} accessibilityLabel={`Sort by ${sortByDate ? 'date' : 'amount'}: ${sortLabels[selection.sort]}; opens sort options`}
-                        icon={sortAscending ? <ArrowUp size={17} color={palette.textSecondary} /> : <ArrowDown size={17} color={palette.textSecondary} />}
+                        icon={sortAscending ? <ArrowUp size={iconSize.button} color={palette.textSecondary} /> : <ArrowDown size={iconSize.button} color={palette.textSecondary} />}
                         onPress={() => setSortOpen(true)} />
                     </View>
                     {onOpenOtherList ? <View ref={optionsRef} collapsable={false}>
-                      <CompactAction variant="icon" label="More options" selected={deletedOnly} icon={<Ellipsis size={22} color={palette.textSecondary} />} onPress={() => setOptionsOpen(true)} />
+                      <CompactAction variant="icon" label="More options" selected={deletedOnly} icon={<Ellipsis size={iconSize.action} color={palette.textSecondary} />} onPress={() => setOptionsOpen(true)} />
                     </View> : null}
                   </View>
                 </View>
@@ -266,7 +267,7 @@ export function ExpenseBrowse({
                 <Text accessibilityRole="header" style={{ color: palette.textPrimary, fontFamily: fonts.semibold, fontSize: typeScale.sectionTitle }}>{field}</Text>
                 {(field === 'Date' ? ['newest', 'oldest'] as const : ['highest', 'lowest'] as const).map(sort => (
                   <CompactAction wrapLabel key={sort} variant="quiet" label={sortLabels[sort]} accessibilityLabel={`Sort by ${field.toLowerCase()}: ${sortLabels[sort]}`} selected={selection.sort === sort}
-                    icon={selection.sort === sort ? <Check size={18} color={palette.brandPrimary} /> : undefined}
+                    icon={selection.sort === sort ? <Check size={iconSize.button} color={palette.brandPrimary} /> : undefined}
                     onPress={() => { onChange({ sort }); setSortOpen(false); }} />
                 ))}
               </View>
@@ -303,10 +304,10 @@ export function ExpenseBrowse({
               }}
             />
             {categories.categories.map((category) => (
-              <Pressable key={category.id} accessibilityRole="button" accessibilityLabel={category.name + (category.isActive ? '' : ', inactive')} accessibilityState={{ selected: selection.categoryId === category.id }} onPress={() => { onChange({ categoryId: category.id }); setCategoryOpen(false); }} style={{ minHeight: 52, paddingVertical: 7, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                <CategoryIconMark iconKey={category.iconKey} colorKey={category.colorKey} size={20} />
+              <Pressable key={category.id} accessibilityRole="button" accessibilityLabel={category.name + (category.isActive ? '' : ', inactive')} accessibilityState={{ selected: selection.categoryId === category.id }} onPress={() => { onChange({ categoryId: category.id }); setCategoryOpen(false); }} style={{ minHeight: controlSize.primaryAction, paddingVertical: space.compactInset, flexDirection: 'row', alignItems: 'center', gap: space.group }}>
+                <CategoryIconMark iconKey={category.iconKey} colorKey={category.colorKey} size={iconSize.standard} />
                 <Text style={{ ...metadataStyle, flex: 1 }}>{category.name}{category.isActive ? '' : ' (inactive)'}</Text>
-                {selection.categoryId === category.id ? <Check size={18} color={palette.brandPrimary} /> : null}
+                {selection.categoryId === category.id ? <Check size={iconSize.button} color={palette.brandPrimary} /> : null}
               </Pressable>
             ))}
           </Popover>
@@ -350,10 +351,10 @@ function DescriptionSearch({
           returnKeyType="search"
           placeholder="Search description"
           variant="underlined"
-          icon={<Search size={17} color={palette.textSecondary} />}
+          icon={<Search size={iconSize.button} color={palette.textSecondary} />}
         />
       </View>
-      {description ? <CompactAction label="Clear search" variant="icon" icon={<X size={20} color={palette.textSecondary} />} onPress={() => { setDescription(''); onChange({ description: '' }); }} /> : null}
+      {description ? <CompactAction label="Clear search" variant="icon" icon={<X size={iconSize.standard} color={palette.textSecondary} />} onPress={() => { setDescription(''); onChange({ description: '' }); }} /> : null}
     </View>
   );
 }

@@ -1,6 +1,6 @@
 import * as SystemUI from 'expo-system-ui';
 import { useEffect, useState, type ReactNode } from 'react';
-import { useColorScheme } from 'react-native';
+import { AccessibilityInfo, Platform, useColorScheme } from 'react-native';
 
 import { fontFamily, paletteFor } from '@/constants/theme';
 import { resolveColorScheme, type AppearancePreference } from '@/navigation/appearance';
@@ -13,7 +13,21 @@ export function AppearanceGate({ children }: { children: ReactNode }) {
   const [preferenceReady, setPreferenceReady] = useState(false);
   const [fontsLoaded, fontError] = useAppFonts();
   const scheme = resolveColorScheme(preference, systemScheme);
-  const palette = paletteFor(scheme);
+  const [reduceTransparency, setReduceTransparency] = useState(Platform.OS === 'ios');
+  const palette = paletteFor(scheme, reduceTransparency);
+
+  useEffect(() => {
+    if (Platform.OS !== 'ios') return;
+    let current = true;
+    const listener = AccessibilityInfo.addEventListener('reduceTransparencyChanged', value => {
+      current = false;
+      setReduceTransparency(value);
+    });
+    void AccessibilityInfo.isReduceTransparencyEnabled().then(value => {
+      if (current) setReduceTransparency(value);
+    }).catch(() => { /* Keep surfaces opaque if the preference is unavailable. */ });
+    return () => { current = false; listener.remove(); };
+  }, []);
 
   useEffect(() => {
     let active = true;

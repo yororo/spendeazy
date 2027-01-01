@@ -1,3 +1,4 @@
+import * as theme from '../../constants/theme.ts';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
@@ -25,6 +26,8 @@ const built = await build({
 const client = { isCurrent: () => true };
 const reviewApi = {};
 const mocks = {
+  '@/constants/theme': theme,
+  '@/components/pressable': { Pressable: 'Pressable' },
   'expo-router': { useFocusEffect: effect => React.useEffect(effect, [effect]) },
   '@/application/authorized-client': { useAuthorizedClient: () => client },
   '@/api/monthly-review-api-client': reviewApi,

@@ -1,3 +1,4 @@
+import { avatarSize } from '@/constants/theme';
 import { Image } from 'expo-image';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
@@ -6,7 +7,7 @@ import { useAppTheme } from '@/navigation/app-theme';
 export function PersonAvatar({
   name,
   photoUrl,
-  size = 28,
+  size = avatarSize.compact,
 }: {
   name: string;
   photoUrl?: string | null;

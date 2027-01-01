@@ -1,3 +1,4 @@
+import { comparisonChart, iconSize, radius, space } from '@/constants/theme';
 import type { ReactNode } from 'react';
 import { Check, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, FileText, Target } from 'lucide-react-native';
 import { View } from 'react-native';
@@ -78,8 +79,8 @@ export function MonthlyHomeView({ review, months, habits, streak, onMonth, onSel
     <ReviewLink key={category.categoryId} label={category.name} onPress={() => onCategory(category.categoryId)}>
       <ReviewCategoryIcon category={category} />
       <ReviewText grow>{category.name}</ReviewText>
-      {bars ? <View style={{ flex: 0.7, height: 7, backgroundColor: palette.meterTrack, borderRadius: 6, overflow: 'hidden' }}>
-        <View style={{ width: (100 * Number(category.variance) / Number(largest.variance)) + '%' as `${number}%`, height: 7, backgroundColor: palette.spendingMeter }} />
+      {bars ? <View style={{ flex: 0.7, height: comparisonChart.compactHeight, backgroundColor: palette.meterTrack, borderRadius: radius.badge, overflow: 'hidden' }}>
+        <View style={{ width: (100 * Number(category.variance) / Number(largest.variance)) + '%' as `${number}%`, height: comparisonChart.compactHeight, backgroundColor: palette.spendingMeter }} />
       </View> : null}
       <ReviewText tone="negative" numeric>+{peso(category.variance)}</ReviewText>
     </ReviewLink>,
@@ -88,16 +89,16 @@ export function MonthlyHomeView({ review, months, habits, streak, onMonth, onSel
   return <>
     <View style={{ ...reviewSplit, flexWrap: 'wrap' }}>
       <View style={{ ...reviewRow, flexShrink: 1, flexWrap: 'wrap', gap: 0 }}>
-        {onSelectMonth ? <CompactAction label="Previous month" variant="icon" disabled={month <= '0001-01'} onPress={() => onSelectMonth(shiftMonth(month, -1))} icon={<ChevronLeft size={16} color={palette.textSecondary} />} /> : null}
-        <CompactAction label={monthTitle(month)} wrapLabel onPress={onMonth} icon={<ChevronDown size={16} color={palette.textSecondary} />} />
-        {onSelectMonth ? <CompactAction label="Next month" variant="icon" disabled={month >= months.currentMonth} onPress={() => onSelectMonth(shiftMonth(month, 1))} icon={<ChevronRight size={16} color={palette.textSecondary} />} /> : null}
+        {onSelectMonth ? <CompactAction label="Previous month" variant="icon" disabled={month <= '0001-01'} onPress={() => onSelectMonth(shiftMonth(month, -1))} icon={<ChevronLeft size={iconSize.inline} color={palette.textSecondary} />} /> : null}
+        <CompactAction label={monthTitle(month)} wrapLabel onPress={onMonth} icon={<ChevronDown size={iconSize.inline} color={palette.textSecondary} />} />
+        {onSelectMonth ? <CompactAction label="Next month" variant="icon" disabled={month >= months.currentMonth} onPress={() => onSelectMonth(shiftMonth(month, 1))} icon={<ChevronRight size={iconSize.inline} color={palette.textSecondary} />} /> : null}
       </View>
       <CompactAction label={coverageLabels[coverage.status]} accessibilityLabel={'Statement coverage, ' + coverageLabels[coverage.status]}
         onPress={onCoverage} icon={<CoverageMark status={coverage.status} />} />
     </View>
     {first ? <ReviewCard>
-      <View style={{ alignItems: 'center', gap: 10 }}>
-        <FileText size={34} color={palette.brandPrimary} />
+      <View style={{ alignItems: 'center', gap: space.contentGap }}>
+        <FileText size={iconSize.large} color={palette.brandPrimary} />
         <ReviewText kind="metric">Your first monthly review</ReviewText>
         <ReviewText kind="support">Import statements to see how {name} went.</ReviewText>
       </View>
@@ -124,7 +125,7 @@ export function MonthlyHomeView({ review, months, habits, streak, onMonth, onSel
         action={{ label: onImportGap ? 'Import' : 'Coverage', onPress: onImportGap ?? onCoverageGap ?? onCoverage }} /> : null}
       <ReviewCard highlighted>
         {status !== 'unreviewed' ? <View style={reviewRow}>
-          {status === 'reviewed' ? <Check color={palette.statePositive} size={18} /> : <CircleAlert color={palette.stateWarning} size={18} />}
+          {status === 'reviewed' ? <Check color={palette.statePositive} size={iconSize.button} /> : <CircleAlert color={palette.stateWarning} size={iconSize.button} />}
           <ReviewText tone={status === 'reviewed' ? 'positive' : 'warning'}>{name} {status}</ReviewText>
         </View> : null}
         {status === 'updated' && acknowledgement ? <ReviewText kind="support">Previously reviewed {acknowledgement.acknowledgedAt.slice(0, 10)}</ReviewText> : null}
@@ -135,7 +136,7 @@ export function MonthlyHomeView({ review, months, habits, streak, onMonth, onSel
         {status === 'updated' && changes?.coverage ? <ReviewText kind="support">Statement coverage changed.</ReviewText> : null}
         {status === 'updated' && changes?.findings ? <ReviewText kind="support">Findings changed.</ReviewText> : null}
         <View style={reviewSplit}>
-          <View style={{ flex: 1, gap: 4 }}>
+          <View style={{ flex: 1, gap: space.rowGap }}>
             <ReviewText kind="title">{totalOver ? 'Over monthly budget' : overruns.length ? overruns.length + (overruns.length === 1 ? ' category over budget' : ' categories over budget')
               : Number(report.allocated) > 0 && !findings.length ? 'All categories within budget' : 'Monthly spending'}</ReviewText>
             <ReviewText kind="metric" tone={totalOver ? 'negative' : undefined} numeric>{totalOver ? absolutePeso(report.variance) + ' over' :
@@ -160,7 +161,7 @@ export function MonthlyHomeView({ review, months, habits, streak, onMonth, onSel
           const category = report.categories.find(candidate => candidate.categoryId === item.categoryId);
           const label = 'Reduce ' + (category?.name ?? 'category') + ' spending';
           const latest = entry.kind === 'habit' ? entry.item.progress.months.at(-1) : undefined;
-          return <View key={entry.kind + ':' + item.categoryId} style={{ gap: 4 }}>
+          return <View key={entry.kind + ':' + item.categoryId} style={{ gap: space.rowGap }}>
             <Divider />
             {onHabits ? <ReviewLink label={label} onPress={() => {
               if (entry.kind === 'habit') onHabits(entry.item.id);
@@ -170,7 +171,7 @@ export function MonthlyHomeView({ review, months, habits, streak, onMonth, onSel
               <ReviewText grow>{label}</ReviewText>
             </ReviewLink> : <ReviewText>{label}</ReviewText>}
             {entry.kind === 'habit' ? <View style={{ ...reviewSplit, flexWrap: 'wrap' }}>
-              <View style={{ flexShrink: 1, gap: 4 }}>
+              <View style={{ flexShrink: 1, gap: space.rowGap }}>
                 <ReviewText kind="support" tone={entry.item.outcome === 'resolved' ? 'positive' : undefined}>
                   {entry.item.outcome ? outcomeLabels[entry.item.outcome] : progressLabels[entry.item.progress.status]}{latest ? ' · ' + monthTitle(latest.month) : ''}
                 </ReviewText>
@@ -189,7 +190,7 @@ export function MonthlyHomeView({ review, months, habits, streak, onMonth, onSel
       {opportunities ? <ReviewCard>
         <ReviewText kind="title">Opportunities</ReviewText>
         <ReviewLink label={opportunities + (opportunities === 1 ? ' underused budget' : ' underused budgets')} onPress={() => onFindings('opportunity')}>
-          <Target color={palette.brandPrimary} size={21} />
+          <Target color={palette.brandPrimary} size={iconSize.action} />
           <ReviewText grow tone="brand">{opportunities} {opportunities === 1 ? 'underused budget' : 'underused budgets'}</ReviewText>
         </ReviewLink>
       </ReviewCard> : null}

@@ -1,9 +1,10 @@
+import { controlSize, iconSize, space, stroke, typeScale } from '@/constants/theme';
+import { Pressable } from '@/components/pressable';
 import type { ElementRef, RefObject } from 'react';
 import { CalendarDays, ChevronDown, Pencil, Shapes } from 'lucide-react-native';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { BrowseDateField } from '@/components/native-date-field';
 import { TextField } from '@/components/text-field';
-import { controlSize, space, typeScale } from '@/constants/theme';
 import { useAppTheme } from '@/navigation/app-theme';
 import type { ManualExpenseDraft, ManualExpenseField } from './manual-draft';
 
@@ -23,13 +24,13 @@ export function ExpenseFields({ categoryRef, categoryDisabled = false, draft, is
   const { palette, fonts } = useAppTheme();
   return (
     <View style={{ gap: space.dialogGap }}>
-      <View style={{ alignSelf: 'center', width: '100%', paddingVertical: compact ? 0 : 12 }}>
+      <View style={{ alignSelf: 'center', width: '100%', paddingVertical: compact ? 0 : space.group }}>
         <TextField
           label="Amount in Philippine pesos"
           showLabel={false}
           editable={!disabled}
           variant="amount"
-          icon={<Text style={{ color: palette.textSecondary, fontFamily: fonts.medium, fontSize: 28 }}>₱</Text>}
+          icon={<Text style={{ color: palette.textSecondary, fontFamily: fonts.medium, fontSize: typeScale.pageTitle }}>₱</Text>}
           value={draft.amount}
           onChangeText={(amount) => onChange({ amount })}
           error={issues.amount}
@@ -43,7 +44,7 @@ export function ExpenseFields({ categoryRef, categoryDisabled = false, draft, is
           showLabel={false}
           editable={!disabled}
           variant="underlined"
-          icon={<Pencil size={20} color={palette.textSecondary} />}
+          icon={<Pencil size={iconSize.standard} color={palette.textSecondary} />}
           value={draft.description}
           onChangeText={(description) => onChange({ description })}
           error={issues.description}
@@ -54,7 +55,7 @@ export function ExpenseFields({ categoryRef, categoryDisabled = false, draft, is
           showLabel={false}
           editable={!disabled}
           variant="underlined"
-          icon={<CalendarDays size={20} color={palette.textSecondary} />}
+          icon={<CalendarDays size={iconSize.standard} color={palette.textSecondary} />}
           value={draft.expenseDate}
           onChangeText={(expenseDate) => onChange({ expenseDate })}
           error={issues.expenseDate}
@@ -69,15 +70,15 @@ export function ExpenseFields({ categoryRef, categoryDisabled = false, draft, is
           onPress={onOpenCategories}
           disabled={disabled || categoryDisabled}
           accessibilityState={{ disabled: disabled || categoryDisabled }}
-          style={{ minHeight: controlSize.field, flexDirection: 'row', alignItems: 'center', gap: 14, borderBottomWidth: 1, borderColor: issues.categoryId ? palette.stateNegative : palette.fieldBorder }}>
+          style={{ minHeight: controlSize.field, flexDirection: 'row', alignItems: 'center', gap: space.cardGap, borderBottomWidth: stroke.thin, borderColor: issues.categoryId ? palette.stateNegative : palette.fieldBorder }}>
           <View accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-            <Shapes size={20} color={palette.textSecondary} />
+            <Shapes size={iconSize.standard} color={palette.textSecondary} />
           </View>
-          <Text style={{ flex: 1, fontFamily: fonts.medium, fontSize: typeScale.body, color: palette.textPrimary, paddingVertical: 12 }}>
+          <Text style={{ flex: 1, fontFamily: fonts.medium, fontSize: typeScale.body, color: palette.textPrimary, paddingVertical: space.group }}>
             {categoryLabel}
           </Text>
           <View accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-            <ChevronDown size={16} color={palette.textSecondary} />
+            <ChevronDown size={iconSize.inline} color={palette.textSecondary} />
           </View>
         </Pressable>
         {issues.categoryId ? (

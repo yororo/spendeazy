@@ -1,3 +1,4 @@
+import * as theme from '../../constants/theme.ts';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
@@ -18,6 +19,7 @@ const built = await build({
 });
 const module = { exports: {} };
 new Function('require', 'module', built.outputFiles[0].text)(name => {
+  if (name === '@/constants/theme') return theme;
   if (name === 'react-native') return { View: 'View' };
   if (name === '@/api/financial-accounts-api-client') return { coverageReasons, financialAccountLabel: account => account.nickname };
   if (name === '@/components/buttons') return { CompactAction: 'Action', PrimaryButton: 'Action', SecondaryButton: 'Action' };

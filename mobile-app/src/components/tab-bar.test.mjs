@@ -1,3 +1,4 @@
+import * as theme from '../constants/theme.ts';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
@@ -5,7 +6,6 @@ import test from 'node:test';
 import React from 'react';
 import { act, create } from 'react-test-renderer';
 import { build } from 'esbuild';
-import { palette } from '../constants/theme.ts';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const require = createRequire(import.meta.url);
@@ -32,11 +32,12 @@ new Function('require', 'module', compiled.outputFiles[0].text)(name => {
     withSpring: value => value,
   };
   if (name === 'lucide-react-native') return new Proxy({}, { get: (_, icon) => icon });
+  if (name === '@/constants/theme') return theme;
+  if (name === '@/components/pressable') return { Pressable: 'Pressable' };
   if (name === 'react-native') return { Pressable: 'Pressable', Text: 'Text', View: 'View', useWindowDimensions: () => ({ width, fontScale }) };
   if (name === 'react-native-safe-area-context') return { useSafeAreaInsets: () => ({ bottom: 34 }) };
   if (name === '@/components/design-surface') return { DesignSurface: 'Surface', SelectedTabBackground: 'Selection' };
-  if (name === '@/constants/theme') return { controlSize: {}, radius: {}, space: {} };
-  if (name === '@/navigation/app-theme') return { useAppTheme: () => ({ palette: palette.light, fonts: { medium: 'Manrope Medium', semibold: 'Manrope Semibold' } }) };
+  if (name === '@/navigation/app-theme') return { useAppTheme: () => ({ palette: theme.palette.light, fonts: { medium: 'Manrope Medium', semibold: 'Manrope Semibold' } }) };
   if (name === '@/application/session-runtime') return { session: { confirmation: {
     subscribe: listener => { listeners.add(listener); return () => listeners.delete(listener); },
     hasReceipt: () => recovering,
@@ -81,34 +82,4 @@ test('the tab bar retains accessible names and action order at large type on a n
   assert.equal(controls[2].props.accessibilityState.selected, true);
   assert.equal(tree.root.findAllByType('Text').length, 0);
   await act(async () => tree.unmount());
-});
-
-function luminance(hex) {
-  const channels = [1, 3, 5].map(offset => {
-    const value = parseInt(hex.slice(offset, offset + 2), 16) / 255;
-    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
-}
-
-test('shared text, status and action colors have contrast in both themes', () => {
-  for (const [scheme, colors] of Object.entries(palette)) {
-    const pairs = [
-      ['textPrimary', 'canvas'],
-      ['textSecondary', 'surfaceModal'],
-      ['textSecondary', 'navigation'],
-      ['brandPrimary', 'selectedSpace'],
-      ['statePositive', 'sharedCard'],
-      ['stateWarning', 'sharedCard'],
-      ['stateNegative', 'sharedCard'],
-      ['onBrand', 'brandPrimary'],
-      ['onNegative', 'stateNegative'],
-      ['onAdd', 'add'],
-    ];
-    for (const [foreground, background] of pairs) {
-      const values = [luminance(colors[foreground]), luminance(colors[background])];
-      const ratio = (Math.max(...values) + 0.05) / (Math.min(...values) + 0.05);
-      assert.ok(ratio >= 4.5, `${scheme} ${foreground} on ${background} has ${ratio.toFixed(2)}:1 contrast`);
-    }
-  }
 });

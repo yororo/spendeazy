@@ -1,3 +1,4 @@
+import * as theme from '../../constants/theme.ts';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
@@ -16,6 +17,8 @@ const built = await build({
   } }],
 });
 const mocks = {
+  '@/constants/theme': theme,
+  '@/components/pressable': { Pressable: 'Pressable' },
   'react-native': { View: 'View', Pressable: 'Pressable', TextInput: 'TextInput' },
   'lucide-react-native': { ChevronDown: 'Icon', ChevronRight: 'Icon', CircleAlert: 'Icon', Target: 'Icon' },
   '@/components/choice-sheet': { ChoiceSheet: 'Sheet' },

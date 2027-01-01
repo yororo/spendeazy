@@ -1,7 +1,7 @@
+import { iconSize, profileAvatarSize, radius, space, typeScale } from '@/constants/theme';
 import { LoadError } from '@/components/inline-alert';
 import type { ReactNode } from 'react';
 import type { AccessibleSpace } from '@/application/spaces/active-space';
-import { profileAvatarSize, radius, space, typeScale } from '@/constants/theme';
 import { ListSkeleton } from '@/components/skeleton';
 import { PersonAvatar } from '@/components/person-avatar';
 import { Pencil, Settings, LogOut, Mail, UsersRound } from 'lucide-react-native';
@@ -37,8 +37,8 @@ export function ProfileView({
           <PersonAvatar name={name} photoUrl={photoUrl} size={profileAvatarSize} />
           <Text style={{ color: palette.textPrimary, fontFamily: fonts.semibold, fontSize: typeScale.pageTitle, textAlign: 'center' }}>{name}</Text>
           {email ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
-              <Mail accessible={false} size={15} color={palette.textSecondary} />
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.compactInset }}>
+              <Mail accessible={false} size={iconSize.inline} color={palette.textSecondary} />
               <Text selectable style={{ flexShrink: 1, color: palette.textSecondary, fontFamily: fonts.regular, fontSize: typeScale.metadata, textAlign: 'center' }}>{email}</Text>
             </View>
           ) : null}
@@ -47,7 +47,7 @@ export function ProfileView({
         <SecondaryButton icon={Pencil} label="Edit profile" onPress={onEdit} />
         <SecondaryButton icon={Settings} label="Account settings" onPress={onSettings} />
         <View style={{ gap: space.cardGap }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><UsersRound accessible={false} size={18} color={palette.brandPrimary} /><Text accessibilityRole="header" style={{ color: palette.textPrimary, fontFamily: fonts.semibold, fontSize: typeScale.body }}>Shared Space</Text></View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.inline }}><UsersRound accessible={false} size={iconSize.button} color={palette.brandPrimary} /><Text accessibilityRole="header" style={{ color: palette.textPrimary, fontFamily: fonts.semibold, fontSize: typeScale.body }}>Shared Space</Text></View>
           {loading && !error ? <ListSkeleton label="Loading Shared Space" rows={2} /> : error && !sharedSpace ? <LoadError title="Shared Space unavailable" message={error} onRetry={onRefresh} /> : sharedSpace ? (
             <SharedSpaceCard space={sharedSpace} ownMemberId={ownMemberId} onManage={onSharing} />
           ) : (
@@ -58,7 +58,7 @@ export function ProfileView({
           )}
         </View>
         <Text accessibilityRole="header" style={{ color: palette.textPrimary, fontFamily: fonts.semibold, fontSize: typeScale.body }}>Appearance</Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4, padding: 4, borderRadius: radius.control, backgroundColor: palette.segmentedTrack }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.rowGap, padding: space.rowGap, borderRadius: radius.control, backgroundColor: palette.segmentedTrack }}>
           {appearanceOptions.map((option) => (
             <View key={option.value} style={{ flexGrow: 1, flexBasis: 80 }}>
               <CompactAction
@@ -74,7 +74,7 @@ export function ProfileView({
         <CompactAction
           label="Sign out"
           variant="quiet"
-          icon={<LogOut size={17} color={palette.textSecondary} />}
+          icon={<LogOut size={iconSize.button} color={palette.textSecondary} />}
           onPress={onSignOut}
         />
       </StackGap>

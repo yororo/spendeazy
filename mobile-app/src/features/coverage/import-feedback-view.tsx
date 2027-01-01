@@ -1,3 +1,4 @@
+import { space } from '@/constants/theme';
 import { View } from 'react-native';
 import type { MonthlyReview, SpendingHabits } from '@/api/monthly-review-api-client';
 import { CompactAction } from '@/components/buttons';
@@ -27,8 +28,8 @@ function ReviewSummary({ review, updated, habits }: { review: MonthlyReview; upd
     ...changes.findings.after.filter(item => !beforeFindings.has(findingKey(item))).map(item => ({ item, removed: false })),
     ...changes.findings.before.filter(item => !afterFindings.has(findingKey(item))).map(item => ({ item, removed: true })),
   ] : [];
-  return <DesignSurface style={{ padding: 16, gap: 8 }}>
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+  return <DesignSurface style={{ padding: space.cardInset, gap: space.inline }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.inline }}>
       <CoverageMark status={report.coverage.status} /><BodyText>{monthTitle(report.month)}</BodyText>
     </View>
     {updated ? <BodyText>Updated since review</BodyText> : null}

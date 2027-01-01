@@ -1,3 +1,4 @@
+import { comparisonChart, radius } from '@/constants/theme';
 import { View } from 'react-native';
 import Svg, { Polyline } from 'react-native-svg';
 
@@ -11,7 +12,7 @@ export function SpendingMeter({ allocation, excess }: { allocation: number; exce
       accessible={false}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={{ height: 9, borderRadius: 9, flexDirection: 'row', overflow: 'hidden', backgroundColor: palette.meterTrack }}>
+      style={{ height: comparisonChart.meterHeight, borderRadius: radius.badge, flexDirection: 'row', overflow: 'hidden', backgroundColor: palette.meterTrack }}>
       <View style={{ width: `${allocation}%`, backgroundColor: palette.spendingMeter }} />
       <View style={{ width: `${excess}%`, backgroundColor: palette.meterExcess }} />
     </View>

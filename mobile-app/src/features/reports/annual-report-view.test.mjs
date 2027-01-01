@@ -1,3 +1,4 @@
+import * as theme from '../../constants/theme.ts';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import test from 'node:test';
@@ -24,17 +25,17 @@ async function loadComponent(file, extraMocks = {}) {
 }
 const monthTitle = month => ({ '05': 'May', '11': 'November', '12': 'December' })[month.slice(5)] + ' ' + month.slice(0, 4);
 const mocks = {
+  '@/constants/theme': theme,
+  '@/components/pressable': { Pressable: 'Pressable' },
   'react-native': { View: 'View', Pressable: 'Pressable', Text: 'Text', useWindowDimensions: () => ({ width: 360, fontScale: 1.3 }) },
   'lucide-react-native': { ChevronDown: 'Icon', ChevronUp: 'Icon', ChevronLeft: 'Icon', ChevronRight: 'Icon', TriangleAlert: 'Icon', CircleAlert: 'Icon', RefreshCw: 'Icon', Info: 'Icon' },
   '@/components/buttons': { CompactAction: 'Action' },
   '@/components/choice-sheet': { ChoiceSheet: 'Sheet' },
   '@/components/design-surface': { DesignSurface: 'Surface' },
-  '@/constants/theme': { comparisonChart: { labelWidth: 34, amountWidth: 108 }, controlSize: { minimumTarget: 48 }, radius: { control: 14 }, space: { rowGap: 4 }, typeScale: {} },
   '@/features/coverage/month-picker-sheet': { monthTitle },
   '@/features/home/monthly-review-ui': { Divider: 'Divider', ReviewCard: 'Card', ReviewText: 'ReviewText', ReviewLink: 'Link', absolutePeso: value => value.replace(/^-/, ''), peso: value => '₱' + value, reviewSplit: {} },
   '@/navigation/app-theme': { useAppTheme: () => ({ palette: { chartBar: 'spending', meterExcess: 'excess' }, fonts: {} }) },
 };
-mocks['@/constants/theme'].alertStyle = { fillAlpha: '0D', borderAlpha: '66' };
 mocks['@/components/inline-alert'] = await loadComponent('../../components/inline-alert.tsx');
 const { AnnualReportView } = await loadComponent('./annual-report-view.tsx');
 

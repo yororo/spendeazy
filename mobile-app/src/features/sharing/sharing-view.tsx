@@ -1,6 +1,8 @@
+import { controlSize, iconSize, interaction, radius, space, stroke, typeScale } from '@/constants/theme';
+import { Pressable } from '@/components/pressable';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Ellipsis, Info, KeyRound, Link, LogIn, TriangleAlert, X } from 'lucide-react-native';
-import { Keyboard, Pressable, type ScrollView, Text, View } from 'react-native';
+import { Keyboard, type ScrollView, Text, View } from 'react-native';
 
 import type { InvitationInbox } from '@/api/invitations-api-client';
 import { CompactAction, PrimaryButton, SecondaryButton } from '@/components/buttons';
@@ -12,7 +14,6 @@ import { BodyText, Screen, StackGap, SupportingText } from '@/components/screen'
 import { TextField } from '@/components/text-field';
 import type { useSharing } from './use-sharing';
 import { SharedSpaceCard } from './shared-space-card';
-import { controlSize, radius, space, typeScale } from '@/constants/theme';
 import { useAppTheme } from '@/navigation/app-theme';
 
 const confirmationCopy = {
@@ -113,17 +114,17 @@ export function SharingView({
           <SharingSection title="Invite someone">
             {outgoing?.status === 'pending' ? (
               <StackGap>
-                <View style={{ padding: space.screenHorizontal, borderRadius: radius.control, backgroundColor: palette.editorField, borderWidth: 1, borderColor: palette.fieldBorder, gap: 10 }}>
-                  <KeyRound accessible={false} size={20} color={palette.brandPrimary} />
-                  <Text selectable accessibilityLabel={`Invite Code: ${outgoing.code}`} style={{ color: palette.textPrimary, fontFamily: fonts.medium, fontSize: typeScale.sectionTitle, letterSpacing: 1 }}>{outgoing.code}</Text>
+                <View style={{ padding: space.screenHorizontal, borderRadius: radius.control, backgroundColor: palette.editorField, borderWidth: stroke.thin, borderColor: palette.fieldBorder, gap: space.contentGap }}>
+                  <KeyRound accessible={false} size={iconSize.standard} color={palette.brandPrimary} />
+                  <Text selectable accessibilityLabel={`Invite Code: ${outgoing.code}`} style={{ color: palette.textPrimary, fontFamily: fonts.medium, fontSize: typeScale.sectionTitle, letterSpacing: typeScale.labelTracking }}>{outgoing.code}</Text>
                 </View>
                 <SupportingText>{`Expires ${formatDate(outgoing.expiresAt)}`}</SupportingText>
-                <View style={{ flexDirection: 'row', alignItems: 'stretch', gap: 8 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'stretch', gap: space.inline }}>
                   <View style={{ flex: 1 }}>
                     <CodeButton label="Copy code" disabled={disabled} busy={state.busy === 'copy'} onPress={() => { setPreviewFailed(false); void controller.copyCode(); }} />
                   </View>
                   <View ref={manageAnchor} collapsable={false} style={{ width: controlSize.minimumTarget }}>
-                    <Pressable accessibilityRole="button" accessibilityLabel="Manage code" accessibilityState={{ disabled, expanded: manageCode }} disabled={disabled} onPress={() => setManageCode(true)} style={{ flex: 1, minHeight: controlSize.primaryAction, borderRadius: radius.control, borderWidth: 1, borderColor: palette.fieldBorder, backgroundColor: palette.editorField, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.55 : 1 }}>
+                    <Pressable accessibilityRole="button" accessibilityLabel="Manage code" accessibilityState={{ disabled, expanded: manageCode }} disabled={disabled} onPress={() => setManageCode(true)} style={{ flex: 1, minHeight: controlSize.primaryAction, borderRadius: radius.control, borderWidth: stroke.thin, borderColor: palette.fieldBorder, backgroundColor: palette.editorField, alignItems: 'center', justifyContent: 'center', opacity: disabled ? interaction.disabledOpacity : 1 }}>
                       <Ellipsis accessible={false} color={palette.textPrimary} />
                     </Pressable>
                   </View>
@@ -148,7 +149,7 @@ export function SharingView({
                 placeholder="Paste code"
                 autoCapitalize="characters"
                 variant="underlined"
-                icon={<Link size={20} color={palette.textSecondary} />}
+                icon={<Link size={iconSize.standard} color={palette.textSecondary} />}
               />
               <CodeButton label="Preview invite" busy={state.busy === 'claim'} disabled={disabled || code.trim().length === 0} onPress={async () => {
                 const success = await controller.claim(code);
@@ -169,7 +170,7 @@ export function SharingView({
         ) : null}
         {activeSharedSpace ? (
           <SharingSection title="Archive Shared Space">
-            <TriangleAlert accessible={false} size={24} color={palette.stateWarning} />
+            <TriangleAlert accessible={false} size={iconSize.large} color={palette.stateWarning} />
             <SecondaryButton label="Archive" disabled={disabled} onPress={() => setConfirmation('leave')} />
           </SharingSection>
         ) : null}
@@ -188,7 +189,7 @@ export function SharingView({
     </Screen>
     {toast ? (
       <View pointerEvents="none" style={{ position: 'absolute', left: 20, right: 20, bottom: 48, alignItems: 'center' }}>
-        <Text accessibilityLiveRegion="polite" style={{ backgroundColor: palette.textPrimary, color: palette.surfaceModal, borderRadius: radius.control, padding: 12, overflow: 'hidden', fontFamily: fonts.medium }}>
+        <Text accessibilityLiveRegion="polite" style={{ backgroundColor: palette.textPrimary, color: palette.surfaceModal, borderRadius: radius.control, padding: space.group, overflow: 'hidden', fontFamily: fonts.medium }}>
           {toast}
         </Text>
       </View>
@@ -203,7 +204,7 @@ function InvitationInfo() {
   const [visible, setVisible] = useState(false);
   return (
     <View ref={anchor} collapsable={false}>
-      <CompactAction label="About joining" variant="icon" icon={<Info size={18} color={palette.textSecondary} />} onPress={() => setVisible(true)} />
+      <CompactAction label="About joining" variant="icon" icon={<Info size={iconSize.button} color={palette.textSecondary} />} onPress={() => setVisible(true)} />
       <Popover title="About joining" visible={visible} anchorRef={anchor} onDismiss={() => setVisible(false)}>
         <BodyText>Both members can edit the Shared Space. Your Personal Space stays private.</BodyText>
       </Popover>
@@ -213,9 +214,9 @@ function InvitationInfo() {
 
 function SharingSection({ title, children, headerAccessory }: { title: string; children: ReactNode; headerAccessory?: ReactNode }) {
   const { palette, fonts } = useAppTheme();
-  return <DesignSurface style={{ padding: 20, gap: 14 }}>
+  return <DesignSurface style={{ padding: space.section, gap: space.cardGap }}>
     <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-      <Text accessibilityRole="header" style={{ flex: 1, color: palette.textPrimary, fontFamily: fonts.semibold, fontSize: 15 }}>{title}</Text>
+      <Text accessibilityRole="header" style={{ flex: 1, color: palette.textPrimary, fontFamily: fonts.semibold, fontSize: typeScale.button }}>{title}</Text>
       {headerAccessory}
     </View>
     {children}

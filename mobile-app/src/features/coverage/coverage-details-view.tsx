@@ -1,3 +1,4 @@
+import { space } from '@/constants/theme';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { coverageReasons, financialAccountLabel, type CoverageConfirmation, type CoverageRange, type CoverageReason, type FinancialAccount } from '@/api/financial-accounts-api-client';
@@ -49,26 +50,26 @@ export function CoverageDetailsView({ coverage, accounts, confirmations, onImpor
     }
   }
   return <>
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.inline }}>
       <CoverageMark status={coverage.status} /><BodyText>{coverageLabels[coverage.status]}</BodyText>
     </View>
-    <DesignSurface style={{ padding: 16, gap: 16 }}>
+    <DesignSurface style={{ padding: space.cardInset, gap: space.cardInset }}>
       <BodyText>{isUnconfirmed ? 'Coverage unconfirmed' : coverage.status === 'in_progress' ? 'Coverage so far'
         : completeCount + ' of ' + coverage.accounts.length + (coverage.accounts.length === 1 ? ' account complete' : ' accounts complete')}</BodyText>
       {isUnconfirmed ? <SupportingText>Import a statement to identify the accounts used this month.</SupportingText> : null}
-      {coverage.accounts.map(account => <View key={account.accountId} style={{ flexDirection: 'row', gap: 10 }}>
+      {coverage.accounts.map(account => <View key={account.accountId} style={{ flexDirection: 'row', gap: space.contentGap }}>
         <CoverageMark status={account.gaps.length ? 'incomplete' : coverage.status === 'in_progress' ? 'in_progress' : 'complete'} />
-        <View style={{ flex: 1, gap: 6 }}>
+        <View style={{ flex: 1, gap: space.fieldLabelGap }}>
           <BodyText>{accountName(account.accountId)}</BodyText>
           {account.statements.map(range => <SupportingText key={range.fromDate}>{coverageDates(range) + ' · Statement records'}</SupportingText>)}
           {account.hasUndatedStatement ? <SupportingText>Statement dates unavailable</SupportingText> : null}
           {account.confirmations.map(range => <SupportingText key={range.fromDate}>{'Manually confirmed · ' + coverageDates(range)}</SupportingText>)}
-          {confirmations.filter(item => item.accountId === account.accountId).map(item => <View key={item.id} style={{ gap: 4 }}>
+          {confirmations.filter(item => item.accountId === account.accountId).map(item => <View key={item.id} style={{ gap: space.rowGap }}>
             <SupportingText>{coverageDates(item) + ' · ' + coverageReasons[item.reason]}</SupportingText>
             {onRevoke ? <CompactAction variant="quiet" label="Revoke confirmation" accessibilityLabel={'Revoke confirmation for ' + coverageDates(item)}
               onPress={() => { setError(false); setRevoking(item); }} /> : null}
           </View>)}
-          {account.gaps.map(gap => <View key={gap.fromDate} style={{ gap: 4 }}>
+          {account.gaps.map(gap => <View key={gap.fromDate} style={{ gap: space.rowGap }}>
             <SupportingText>{'Missing ' + coverageDates(gap)}</SupportingText>
             {onConfirm ? <CompactAction variant="quiet" label="Confirm gap" accessibilityLabel={'Confirm gap for ' + accountName(account.accountId) + ', ' + coverageDates(gap)}
               onPress={() => { setReason(null); setError(false); setTarget({ accountId: account.accountId, gap }); }} /> : null}

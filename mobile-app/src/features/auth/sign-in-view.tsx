@@ -1,8 +1,8 @@
+import { contentColumn, space, typeScale } from '@/constants/theme';
 import { ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SignInBackground } from '@/features/auth/sign-in-background';
 import { SignInBrandScene } from '@/features/auth/sign-in-brand-scene';
-import { space, typeScale } from '@/constants/theme';
 import { useAppTheme } from '@/navigation/app-theme';
 
 export function SignInView({ phase, failure, onSignIn }: {
@@ -20,6 +20,7 @@ export function SignInView({ phase, failure, onSignIn }: {
       }}>
       <SignInBackground />
       <ScrollView scrollEnabled={phase !== 'success'} contentInsetAdjustmentBehavior="never" automaticallyAdjustContentInsets={false} style={{ flex: 1 }} contentContainerStyle={{
+        ...contentColumn,
         flexGrow: 1,
         paddingTop: insets.top + space.dialogInset,
         paddingBottom: insets.bottom + space.screenBottom,

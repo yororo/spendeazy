@@ -1,3 +1,4 @@
+import { iconSize } from '@/constants/theme';
 import { Popover } from '@/components/popover';
 import type { View } from 'react-native';
 import { X } from 'lucide-react-native';
@@ -57,7 +58,7 @@ export function ManualExpenseForm({ state, onChange, onSave, onRetryCategories, 
   }
 
   return (
-    <Screen compactHeader title="Add expense" headerAccessory={<CompactAction variant="icon" label="Close" icon={<X size={20} color={palette.textSecondary} />} onPress={onBack} />}>
+    <Screen compactHeader title="Add expense" headerAccessory={<CompactAction variant="icon" label="Close" icon={<X size={iconSize.standard} color={palette.textSecondary} />} onPress={onBack} />}>
       <StackGap>
         <ExpenseFields nativeDatePicker categoryRef={categoryRef} categoryDisabled={categories.loading || !!categories.error || categories.items.length === 0} disabled={saving} draft={draft} issues={issues} categoryLabel={selectedCategoryName ?? 'Choose Category'} onChange={onChange} onOpenCategories={() => setCategoryOpen(true)} />
         {categories.error ? (

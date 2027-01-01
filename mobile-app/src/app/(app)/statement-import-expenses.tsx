@@ -2,6 +2,7 @@ import { useCallback, useMemo } from "react";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useSpaces } from "@/application/spaces/provider";
 import { ChevronLeft } from "lucide-react-native";
+import { iconSize } from "@/constants/theme";
 import { CompactAction } from "@/components/buttons";
 import { useAppTheme } from "@/navigation/app-theme";
 import { Screen, SupportingText } from "@/components/screen";
@@ -50,7 +51,7 @@ export default function StatementImportExpensesScreen() {
         <CompactAction
           variant="icon"
           label="Back to Statement Import"
-          icon={<ChevronLeft size={22} color={palette.textPrimary} />}
+          icon={<ChevronLeft size={iconSize.action} color={palette.textPrimary} />}
           onPress={() => router.back()}
         />
       }

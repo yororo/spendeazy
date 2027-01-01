@@ -1,3 +1,5 @@
+import { controlSize, iconSize, radius, space, stroke, typeScale } from '@/constants/theme';
+import { Pressable } from '@/components/pressable';
 import { PersonAvatar } from '@/components/person-avatar';
 import { useState } from "react";
 import type { StatementImportHistoryItem } from "@/api/statement-import-history-api-client";
@@ -10,13 +12,12 @@ import {
   ChevronRight,
   ListFilter,
 } from "lucide-react-native";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { CompactAction, SecondaryButton } from "@/components/buttons";
 import { ChoiceSheet } from "@/components/choice-sheet";
 import { TextField } from "@/components/text-field";
 import { DesignSurface } from "@/components/design-surface";
 import { Screen, StackGap, SupportingText } from "@/components/screen";
-import { radius, space, typeScale } from "@/constants/theme";
 import { useAppTheme } from "@/navigation/app-theme";
 import type { useStatementImportHistory } from "./use-statement-import-history";
 import { ALL_DATES } from "./history-workflow";
@@ -58,7 +59,7 @@ export function StatementImportHistoryView({
             variant="icon"
             label="Filter by confirmation date"
             selected={filtered}
-            icon={<ListFilter size={20} color={filtered ? palette.brandPrimary : palette.textPrimary} />}
+            icon={<ListFilter size={iconSize.standard} color={filtered ? palette.brandPrimary : palette.textPrimary} />}
             onPress={() => setFiltersOpen(true)}
           />
         }
@@ -77,10 +78,10 @@ export function StatementImportHistoryView({
             <SupportingText>{controller.filterError}</SupportingText>
           ) : null}
           {active?.status === "archived" ? (
-            <DesignSurface style={{ padding: 20, gap: 10 }}>
+            <DesignSurface style={{ padding: space.section, gap: space.contentGap }}>
               <LockKeyhole
                 accessible={false}
-                size={20}
+                size={iconSize.standard}
                 color={palette.stateWarning}
               />
               <SupportingText>
@@ -92,10 +93,10 @@ export function StatementImportHistoryView({
           {!controller.filterError &&
           (loading || (!error && active)) &&
           items.length === 0 ? (
-            <DesignSurface style={{ padding: 22, gap: 14 }}>
+            <DesignSurface style={{ padding: space.section, gap: space.cardGap }}>
               <FileClock
                 accessible={false}
-                size={28}
+                size={iconSize.large}
                 color={palette.brandPrimary}
               />
               <SupportingText>
@@ -217,12 +218,12 @@ export function ImportHistoryItem({
       accessibilityLabel={`${provider}, ${statementPeriod}, ${item.fileName}, PDF, ${confirmed}, ${importer}, imported ${imported} Asia/Manila. Open Statement Import`}
       onPress={onPress}
       style={{
-        minHeight: 52,
+        minHeight: controlSize.primaryAction,
         flexDirection: "row",
         alignItems: "center",
-        gap: 12,
+        gap: space.group,
         paddingVertical: space.cardGap,
-        borderBottomWidth: 1,
+        borderBottomWidth: stroke.thin,
         borderColor: palette.divider,
       }}
     >
@@ -231,17 +232,17 @@ export function ImportHistoryItem({
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
         style={{
-          width: 44,
-          height: 48,
+          width: controlSize.segment,
+          height: controlSize.minimumTarget,
           borderRadius: radius.control,
           backgroundColor: palette.selectedSpace,
           alignItems: "center",
           justifyContent: "center",
         }}
       >
-        <Icon size={20} color={palette.brandPrimary} />
+        <Icon size={iconSize.standard} color={palette.brandPrimary} />
       </View>
-      <View style={{ flex: 1, gap: 5 }}>
+      <View style={{ flex: 1, gap: space.fieldLabelGap }}>
         <Text
           style={{
             color: palette.textPrimary,
@@ -259,15 +260,15 @@ export function ImportHistoryItem({
           }}
         >{statementPeriod}</Text>
         <Text style={{ color: palette.textSecondary, fontFamily: fonts.regular, fontSize: typeScale.metadata }}>{`Imported ${imported}`}</Text>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.inline }}>
           <PersonAvatar name={importer} photoUrl={photoUrl} />
           <Text style={{ flex: 1, color: palette.textSecondary, fontFamily: fonts.regular, fontSize: typeScale.metadata }}>{importer}</Text>
         </View>
       </View>
-      <CircleCheck accessible={false} size={18} color={palette.brandPrimary} />
+      <CircleCheck accessible={false} size={iconSize.button} color={palette.brandPrimary} />
       <ChevronRight
         accessible={false}
-        size={16}
+        size={iconSize.inline}
         color={palette.textSecondary}
       />
     </Pressable>

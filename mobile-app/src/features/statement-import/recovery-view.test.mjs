@@ -1,3 +1,4 @@
+import * as theme from '../../constants/theme.ts';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
@@ -15,10 +16,11 @@ let hardwareBack;
 const button = ({ label, ...props }) => React.createElement('Action', { ...props, label });
 const module = { exports: {} };
 new Function('require', 'module', compiled.outputFiles[0].text)(name => {
+  if (name === '@/constants/theme') return theme;
+  if (name === '@/components/pressable') return { Pressable: 'Pressable' };
   if (name === 'react-native') return { View: 'View', Text: 'Text', Pressable: 'Pressable', Platform: { OS: 'ios' }, AccessibilityInfo: { announceForAccessibility() {} }, BackHandler: { addEventListener: (_, callback) => { hardwareBack = callback; return { remove() {} }; } } };
   if (name === 'lucide-react-native') return Object.fromEntries(['CircleCheck', 'CircleHelp', 'CircleX', 'LoaderCircle', 'X'].map(icon => [icon, icon]));
   if (name === '@/navigation/app-theme') return { useAppTheme: () => ({ palette: {}, fonts: {} }) };
-  if (name === '@/constants/theme') return { controlSize: { minimumTarget: 48 }, space: { sheetGap: 20 } };
   if (name === '@/navigation/money-amount') return { displayMoneyAmount: amount => amount.replace(/\B(?=(\d{3})+(?!\d))/g, ',') };
   if (name === './provider-identity') return { ProviderIdentity: 'ProviderIdentity' };
   if (name === '@/components/buttons') return { PrimaryButton: button, SecondaryButton: button, CompactAction: button };

@@ -1,3 +1,4 @@
+import { controlSize, focusRing, glassSurface, iconSize, providerLogoSize, radius, space, stroke, typeScale } from '@/constants/theme';
 import { InlineAlert } from '@/components/inline-alert';
 import { ProviderLogo } from './provider-identity';
 import { FileUp, History } from 'lucide-react-native';
@@ -5,7 +6,6 @@ import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, Alert, Text, TextInput, View } from 'react-native';
 import { CompactAction, PrimaryButton, SecondaryButton } from '@/components/buttons';
 import { DesignSurface } from '@/components/design-surface';
-import { providerLogoSize, space } from '@/constants/theme';
 import { BodyText, Screen, StackGap, SupportingText } from '@/components/screen';
 import { useAppTheme } from '@/navigation/app-theme';
 import type { ImportWarning } from './import-model';
@@ -38,14 +38,14 @@ export function StatementImportView({ controller: c, recentHistory, onHistory, o
   ]);
   return <Screen title="Import statement" onBack={onBack}>
     {c.readOnly ? <SupportingText>This Space is unavailable for new imports or is read-only. Retained extraction results remain available for inspection.</SupportingText> : null}
-    <View style={{ flexDirection: 'row', gap: 8 }} accessibilityLabel="Step 1 of 3, Select file">
-      {['Select file', 'Update', 'Confirm'].map((label, index) => <View key={label} style={{ flex: 1, gap: 7 }}>
-        <View style={{ height: 3, borderRadius: 2, backgroundColor: index === 0 ? palette.brandPrimary : palette.divider }} />
-        <Text style={{ fontFamily: index === 0 ? fonts.semibold : fonts.regular, fontSize: 12, color: index === 0 ? palette.brandPrimary : palette.textSecondary }}>{label}</Text>
+    <View style={{ flexDirection: 'row', gap: space.inline }} accessibilityLabel="Step 1 of 3, Select file">
+      {['Select file', 'Update', 'Confirm'].map((label, index) => <View key={label} style={{ flex: 1, gap: space.compactInset }}>
+        <View style={{ height: controlSize.stepHeight, borderRadius: radius.marker, backgroundColor: index === 0 ? palette.brandPrimary : palette.divider }} />
+        <Text style={{ fontFamily: index === 0 ? fonts.semibold : fonts.regular, fontSize: typeScale.metadata, color: index === 0 ? palette.brandPrimary : palette.textSecondary }}>{label}</Text>
       </View>)}
     </View>
-    <DesignSurface style={{ paddingHorizontal: 20, paddingVertical: 40, gap: 22 }}>
-      <View accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ alignSelf: 'center', width: 90, height: 110, borderRadius: 18, backgroundColor: palette.surfaceModal, alignItems: 'center', justifyContent: 'center', shadowColor: palette.shadow, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 1, shadowRadius: 8, elevation: 3, transform: [{ rotate: '-6deg' }] }}><FileUp size={44} color={palette.brandPrimary} /></View>
+    <DesignSurface style={{ paddingHorizontal: space.section, paddingVertical: space.section * 2, gap: space.section }}>
+      <View accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ alignSelf: 'center', width: 90, height: 110, borderRadius: radius.chip, backgroundColor: palette.surfaceModal, alignItems: 'center', justifyContent: 'center', ...glassSurface(palette), transform: [{ rotate: '-6deg' }] }}><FileUp size={iconSize.illustration} color={palette.brandPrimary} /></View>
       <View accessible accessibilityLabel="Supported providers: BDO AMEX, EastWest VISA, GCash E-Wallet" style={{ flexDirection: 'row', alignSelf: 'center', width: '100%', maxWidth: providerLogoSize.rowWidth, minHeight: providerLogoSize.rowHeight, alignItems: 'center', gap: space.cardGap, marginBottom: space.cardGap }}>
         {(['bdo', 'eastwest', 'gcash'] as const).map(provider => <View key={provider} style={{ flex: 1, alignItems: 'center' }}>
           <ProviderLogo provider={provider} presentation="supported" />
@@ -76,7 +76,7 @@ export function StatementImportView({ controller: c, recentHistory, onHistory, o
     </DesignSurface>
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
       <BodyText>Recent statements</BodyText>
-      <CompactAction label="History" variant="quiet" icon={<History size={18} color={palette.textPrimary} />} onPress={onHistory} />
+      <CompactAction label="History" variant="quiet" icon={<History size={iconSize.button} color={palette.textPrimary} />} onPress={onHistory} />
     </View>
     {recentHistory}
   </Screen>;
@@ -93,17 +93,19 @@ function ExtractionProgress({ completedPages, totalPages }: { completedPages: nu
   } : undefined;
   return <View accessible accessibilityRole="progressbar" accessibilityLabel="Reading PDF"
     accessibilityState={{ busy: true }} accessibilityValue={value}
-    style={{ height: 6, borderRadius: 3, overflow: 'hidden', backgroundColor: palette.meterTrack }}>
-    <View style={{ width: `${percent}%`, height: '100%', borderRadius: 3, backgroundColor: palette.brandPrimary }} />
+    style={{ height: controlSize.progressHeight, borderRadius: radius.track, overflow: 'hidden', backgroundColor: palette.meterTrack }}>
+    <View style={{ width: `${percent}%`, height: '100%', borderRadius: radius.track, backgroundColor: palette.brandPrimary }} />
   </View>;
 }
 
 function PasswordEntry({ onUnlock }: { onUnlock(password: string): void }) {
   const { palette, fonts } = useAppTheme();
+  const [focused, setFocused] = useState(false);
   const [password, setPassword] = useState('');
   return <StackGap>
     <TextInput accessibilityLabel="Statement password" autoFocus secureTextEntry autoCapitalize="none" autoCorrect={false}
-      value={password} onChangeText={setPassword} style={{ minHeight: 52, padding: 12, borderRadius: 16, color: palette.textPrimary, backgroundColor: palette.surfaceModal, borderWidth: 1, borderColor: palette.fieldBorder, fontFamily: fonts.regular }} />
+      onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
+      value={password} onChangeText={setPassword} style={{ ...(focused && focusRing(palette)), minHeight: controlSize.primaryAction, padding: space.group, borderRadius: radius.control, color: palette.textPrimary, backgroundColor: palette.editorField, borderWidth: stroke.thin, borderColor: palette.fieldBorder, fontFamily: fonts.regular }} />
     <PrimaryButton label="Unlock PDF" disabled={!password} onPress={() => { onUnlock(password); setPassword(''); }} />
   </StackGap>;
 }

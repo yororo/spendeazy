@@ -1,6 +1,6 @@
+import { numericText, typeScale } from '@/constants/theme';
 import { Text } from 'react-native';
 
-import { numericText, typeScale } from '@/constants/theme';
 import { displayMoneyAmount } from '@/navigation/money-amount';
 import { useAppTheme } from '@/navigation/app-theme';
 
@@ -15,8 +15,8 @@ export function MoneyAmount({ amount, variant = 'body' }: { amount: string; vari
         color: palette.textPrimary,
         flexShrink: 1,
         fontFamily: variant === 'total' ? fonts.semibold : fonts.medium,
-        fontSize: variant === 'total' ? typeScale.budgetTotal : variant === 'row' ? 15 : typeScale.body,
-        letterSpacing: variant === 'total' ? -2 : 0,
+        fontSize: variant === 'total' ? typeScale.budgetTotal : variant === 'row' ? typeScale.button : typeScale.body,
+        letterSpacing: variant === 'total' ? typeScale.displayTracking : 0,
         ...numericText,
       }}>
       {shown}

@@ -1,7 +1,9 @@
+import { controlSize, iconSize, space, stroke, typeScale } from '@/constants/theme';
+import { Pressable } from '@/components/pressable';
 import { LoadError } from '@/components/inline-alert';
 import { Popover } from '@/components/popover';
 import { type ElementRef, useRef, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import {
   CompactAction,
   PrimaryButton,
@@ -25,7 +27,6 @@ import {
 } from "lucide-react-native";
 import { ExpenseFields } from "./expense-fields";
 import { ExpenseNotice } from "./expense-notice";
-import { space, typeScale } from "@/constants/theme";
 import { useAppTheme } from "@/navigation/app-theme";
 import type { ExpenseActivitySnapshot } from "@/api/expense-response";
 import type { ManualExpenseDraft, ManualExpenseField } from "./manual-draft";
@@ -129,7 +130,7 @@ export function ExpenseDetail({
         <CompactAction
           variant="icon"
           label="Close"
-          icon={<X size={20} color={palette.textSecondary} />}
+          icon={<X size={iconSize.standard} color={palette.textSecondary} />}
           onPress={onBack}
         />
       }
@@ -197,13 +198,13 @@ export function ExpenseDetail({
             ) : (
               <>
                 <View
-                  style={{ alignItems: "center", gap: 5, paddingVertical: 12 }}
+                  style={{ alignItems: "center", gap: space.fieldLabelGap, paddingVertical: space.group }}
                 >
                   <Text
                     style={{
                       color: palette.textSecondary,
                       fontFamily: fonts.regular,
-                      fontSize: 14,
+                      fontSize: typeScale.supporting,
                       textAlign: "center",
                     }}
                   >
@@ -214,34 +215,34 @@ export function ExpenseDetail({
                 </View>
                 <View
                   style={{
-                    minHeight: 58,
+                    minHeight: controlSize.field,
                     flexDirection: "row",
-                    gap: 14,
+                    gap: space.cardGap,
                     alignItems: "center",
-                    borderBottomWidth: 1,
+                    borderBottomWidth: stroke.thin,
                     borderColor: palette.fieldBorder,
                   }}
                 >
                   <CalendarDays
                     color={palette.textSecondary}
-                    size={20}
+                    size={iconSize.standard}
                     accessible={false}
                   />
                   <SupportingText>{expense.expenseDate}</SupportingText>
                 </View>
                 <View
                   style={{
-                    minHeight: 58,
+                    minHeight: controlSize.field,
                     flexDirection: "row",
-                    gap: 14,
+                    gap: space.cardGap,
                     alignItems: "center",
-                    borderBottomWidth: 1,
+                    borderBottomWidth: stroke.thin,
                     borderColor: palette.fieldBorder,
                   }}
                 >
                   <Shapes
                     color={palette.textSecondary}
-                    size={20}
+                    size={iconSize.standard}
                     accessible={false}
                   />
                   <SupportingText>{expense.categoryName}</SupportingText>
@@ -253,7 +254,7 @@ export function ExpenseDetail({
                 <CompactAction
                   variant="icon"
                   label="Delete Expense"
-                  icon={<Trash2 size={20} color={palette.stateNegative} />}
+                  icon={<Trash2 size={iconSize.standard} color={palette.stateNegative} />}
                   disabled={state.editor.phase === "saving" || state.deleting}
                   onPress={() => setDeleteOpen(true)}
                 />
@@ -268,11 +269,11 @@ export function ExpenseDetail({
               accessibilityState={{ expanded: activityOpen }}
               onPress={() => setActivityOpen(!activityOpen)}
               style={{
-                minHeight: 48,
+                minHeight: controlSize.minimumTarget,
                 flexDirection: "row",
                 alignItems: "center",
                 justifyContent: "space-between",
-                borderTopWidth: 1,
+                borderTopWidth: stroke.thin,
                 borderColor: palette.fieldBorder,
               }}
             >
@@ -288,13 +289,13 @@ export function ExpenseDetail({
               {activityOpen ? (
                 <ChevronUp
                   accessible={false}
-                  size={18}
+                  size={iconSize.button}
                   color={palette.textSecondary}
                 />
               ) : (
                 <ChevronDown
                   accessible={false}
-                  size={18}
+                  size={iconSize.button}
                   color={palette.textSecondary}
                 />
               )}
@@ -315,7 +316,7 @@ export function ExpenseDetail({
                   style={{
                     flexDirection: "row",
                     alignItems: "center",
-                    gap: 10,
+                    gap: space.contentGap,
                   }}
                 >
                   <PersonAvatar
@@ -356,8 +357,8 @@ export function ExpenseDetail({
                       key={event.id}
                       style={{
                         gap: space.fieldLabelGap,
-                        paddingVertical: 14,
-                        borderTopWidth: 1,
+                        paddingVertical: space.cardGap,
+                        borderTopWidth: stroke.thin,
                         borderColor: palette.fieldBorder,
                       }}
                     >
@@ -365,7 +366,7 @@ export function ExpenseDetail({
                         style={{
                           flexDirection: "row",
                           alignItems: "center",
-                          gap: 10,
+                          gap: space.contentGap,
                         }}
                       >
                         <PersonAvatar
@@ -387,7 +388,7 @@ export function ExpenseDetail({
                             accessibilityRole="button"
                             accessibilityState={{ expanded: snapshotEventId === event.id }}
                             onPress={() => setSnapshotEventId(snapshotEventId === event.id ? null : event.id)}
-                            style={{ minHeight: 48, justifyContent: "center" }}
+                            style={{ minHeight: controlSize.minimumTarget, justifyContent: "center" }}
                           >
                             <SupportingText>Snapshots</SupportingText>
                           </Pressable>

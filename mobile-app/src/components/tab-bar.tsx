@@ -1,11 +1,12 @@
+import { controlSize, elevation, iconSize, radius, space, typeScale } from '@/constants/theme';
+import { Pressable } from '@/components/pressable';
 import { usePathname, useRouter } from 'expo-router';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { ArrowLeftRight, House, ChartColumn, PieChart, Plus, RotateCcw } from 'lucide-react-native';
-import { Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DesignSurface, SelectedTabBackground } from '@/components/design-surface';
-import { controlSize, radius, space } from '@/constants/theme';
 import { useAppTheme } from '@/navigation/app-theme';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { session } from '@/application/session-runtime';
@@ -73,10 +74,10 @@ export function TabBarView({ current, recovering, addOpen = false, onSelectTab, 
 
   return (
     <>
-      <View pointerEvents="none" accessible={false} style={{ position: 'absolute', zIndex: 1, left: 0, right: 0, bottom: 0, height: Math.max(insets.bottom, 8), backgroundColor: palette.canvas }} />
+      <View pointerEvents="none" accessible={false} style={{ position: 'absolute', zIndex: 1, left: 0, right: 0, bottom: 0, height: Math.max(insets.bottom, space.inline), backgroundColor: palette.canvas }} />
       {/* Native tab screens stay below this floating navigation overlay. */}
-      <View pointerEvents="box-none" style={{ position: 'absolute', zIndex: 1, elevation: 8, left: space.screenHorizontal, right: space.screenHorizontal, bottom: Math.max(insets.bottom, 8), flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <DesignSurface variant="navigation" containerStyle={{ flex: 1 }} style={{ minHeight: controlSize.navigation, padding: 6, paddingHorizontal: width < 324 ? 4 : 6 }}>
+      <View pointerEvents="box-none" style={{ position: 'absolute', zIndex: 1, elevation: elevation.navigation, left: space.screenHorizontal, right: space.screenHorizontal, bottom: Math.max(insets.bottom, space.inline), flexDirection: 'row', alignItems: 'center', gap: space.group }}>
+        <DesignSurface variant="navigation" containerStyle={{ flex: 1 }} style={{ minHeight: controlSize.navigation, padding: space.navigationInset, paddingHorizontal: width < 324 ? space.rowGap : space.navigationInset }}>
           <View accessibilityRole="tablist" onLayout={(event) => setTabWidth(event.nativeEvent.layout.width / tabs.length)} style={{ flexDirection: 'row' }}>
             {selectedIndex >= 0 && tabWidth > 0 ? <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, bottom: 0, left: 0, width: tabWidth }, indicatorStyle]}>
               <SelectedTabBackground />
@@ -84,10 +85,10 @@ export function TabBarView({ current, recovering, addOpen = false, onSelectTab, 
             {tabs.map((tab) => {
               const selected = current === tab.name;
               return (
-                <Pressable key={tab.name} accessibilityRole="tab" accessibilityLabel={tab.label} accessibilityState={{ selected }} onPress={() => onSelectTab(tab.name)} style={{ flex: 1, minHeight: controlSize.minimumTarget, alignItems: 'center', justifyContent: 'center', borderRadius: 28 }}>
-                  <View pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ alignItems: 'center', gap: 2 }}>
-                    <tab.Icon color={selected ? palette.brandPrimary : palette.textSecondary} size={20} />
-                    {showLabels ? <Text style={{ color: selected ? palette.brandPrimary : palette.textSecondary, fontFamily: selected ? fonts.semibold : fonts.medium, fontSize: 11, textAlign: 'center' }}>{tab.label}</Text> : null}
+                <Pressable key={tab.name} accessibilityRole="tab" accessibilityLabel={tab.label} accessibilityState={{ selected }} onPress={() => onSelectTab(tab.name)} style={{ flex: 1, minHeight: controlSize.minimumTarget, alignItems: 'center', justifyContent: 'center', borderRadius: radius.tab }}>
+                  <View pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ alignItems: 'center', gap: space.tight }}>
+                    <tab.Icon color={selected ? palette.brandPrimary : palette.textSecondary} size={iconSize.standard} />
+                    {showLabels ? <Text style={{ color: selected ? palette.brandPrimary : palette.textSecondary, fontFamily: selected ? fonts.semibold : fonts.medium, fontSize: typeScale.metadata, textAlign: 'center' }}>{tab.label}</Text> : null}
                   </View>
                 </Pressable>
               );
@@ -99,7 +100,7 @@ export function TabBarView({ current, recovering, addOpen = false, onSelectTab, 
             <Pressable accessibilityRole="button" accessibilityLabel={recovering ? 'Check import status' : 'Add'} onPress={onAdd}
               onPressIn={() => { pressed.value = withSpring(1, spring); }} onPressOut={() => { pressed.value = withSpring(0, spring); }}
               style={{ flex: 1, borderRadius: radius.navigation, alignItems: 'center', justifyContent: 'center' }}>
-              <Animated.View style={iconStyle} pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><ActionIcon color={palette.onAdd} size={26} /></Animated.View>
+              <Animated.View style={iconStyle} pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><ActionIcon color={palette.onAdd} size={iconSize.large} /></Animated.View>
             </Pressable>
           </DesignSurface>
         </Animated.View>

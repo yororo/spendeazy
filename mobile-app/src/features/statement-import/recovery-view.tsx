@@ -1,12 +1,13 @@
+import { controlSize, iconSize, space, typeScale } from '@/constants/theme';
+import { Pressable } from '@/components/pressable';
 import { useEffect, useRef, useState, type ElementRef, type ReactNode } from 'react';
 import { CircleCheck, CircleHelp, CircleX, LoaderCircle, X } from 'lucide-react-native';
-import { AccessibilityInfo, BackHandler, Platform, Pressable, Text, View } from 'react-native';
+import { AccessibilityInfo, BackHandler, Platform, Text, View } from 'react-native';
 import { CompactAction, PrimaryButton, SecondaryButton } from '@/components/buttons';
 import { CenteredDialog } from '@/components/choice-sheet';
 import { DesignSurface } from '@/components/design-surface';
 import { Screen, SupportingText } from '@/components/screen';
 import { SpaceStatus } from '@/components/space-status';
-import { controlSize, space } from '@/constants/theme';
 import { useAppTheme } from '@/navigation/app-theme';
 import { displayMoneyAmount } from '@/navigation/money-amount';
 import { ProviderIdentity } from './provider-identity';
@@ -47,23 +48,23 @@ export function ImportRecoveryView({ controller: c, destination, writable, histo
   }
   return <Screen title="Import statement" headerAccessory={
     <Pressable ref={closeRef} accessibilityRole="button" accessibilityLabel="Close import" onPress={close}
-      style={({ pressed }) => ({ minWidth: controlSize.minimumTarget, minHeight: controlSize.minimumTarget, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.55 : 1 })}>
-      <X size={22} color={palette.textPrimary} accessible={false} />
+      style={{ minWidth: controlSize.minimumTarget, minHeight: controlSize.minimumTarget, alignItems: 'center', justifyContent: 'center' }}>
+      <X size={iconSize.action} color={palette.textPrimary} accessible={false} />
     </Pressable>
   }>
     <DesignSurface style={{ padding: space.sheetGap, gap: space.sheetGap }}>
       <View accessibilityLiveRegion="polite" style={{ gap: space.sheetGap }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-          <StatusIcon size={27} color={statusColor} accessible={false} />
-          <Text accessibilityRole="header" style={{ flexShrink: 1, textAlign: 'center', color: palette.textPrimary, fontFamily: fonts.semibold, fontSize: 27 }}>{title}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.inline }}>
+          <StatusIcon size={iconSize.large} color={statusColor} accessible={false} />
+          <Text accessibilityRole="header" style={{ flexShrink: 1, textAlign: 'center', color: palette.textPrimary, fontFamily: fonts.semibold, fontSize: typeScale.pageTitle }}>{title}</Text>
         </View>
         {account ? <View accessible accessibilityLabel={`${account.provider === 'bdo' ? 'BDO' : account.provider === 'eastwest' ? 'EastWest' : 'GCash'}, ${account.format === 'e-wallet' ? 'E-wallet' : account.format.toUpperCase()}`} style={{ alignItems: 'center' }}>
           <ProviderIdentity account={account} showName={false} logoHeight={28} />
         </View> : null}
         {c.message ? <SupportingText>{c.message}</SupportingText> : null}
-        {c.result ? <View style={{ alignItems: 'center', gap: 4 }}>
-          <Text selectable accessibilityLabel={`Imported total, ${c.result.originalExpenseTotal} Philippine pesos`} style={{ alignSelf: 'stretch', textAlign: 'center', color: palette.textPrimary, fontFamily: fonts.semibold, fontSize: 42, letterSpacing: -2, fontVariant: ['tabular-nums'] }}>{`₱${displayMoneyAmount(c.result.originalExpenseTotal)}`}</Text>
-          <Text style={{ textAlign: 'center', color: palette.textSecondary, fontFamily: fonts.regular, fontSize: 15 }}>{`${displayMoneyAmount(c.result.originalExpenseCount)} ${c.result.originalExpenseCount === '1' ? 'Expense' : 'Expenses'}`}</Text>
+        {c.result ? <View style={{ alignItems: 'center', gap: space.rowGap }}>
+          <Text selectable accessibilityLabel={`Imported total, ${c.result.originalExpenseTotal} Philippine pesos`} style={{ alignSelf: 'stretch', textAlign: 'center', color: palette.textPrimary, fontFamily: fonts.semibold, fontSize: typeScale.budgetTotal, letterSpacing: typeScale.displayTracking, fontVariant: ['tabular-nums'] }}>{`₱${displayMoneyAmount(c.result.originalExpenseTotal)}`}</Text>
+          <Text style={{ textAlign: 'center', color: palette.textSecondary, fontFamily: fonts.regular, fontSize: typeScale.button }}>{`${displayMoneyAmount(c.result.originalExpenseCount)} ${c.result.originalExpenseCount === '1' ? 'Expense' : 'Expenses'}`}</Text>
         </View> : null}
         <View style={{ alignSelf: 'center' }}><SpaceStatus readOnly spaceId={c.receipt?.spaceId} /></View>
         {c.phase === 'not_committed' ? <SupportingText>{c.handoff ? 'Your review and staged Rules are ready to continue.' : 'Review data is unavailable after restart. Select the statement to start a new review.'}</SupportingText> : null}

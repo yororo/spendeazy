@@ -1,13 +1,14 @@
+import { controlSize, radius, space, stroke, typeScale } from '@/constants/theme';
+import { Pressable } from '@/components/pressable';
 import { LoadError } from '@/components/inline-alert';
 import { useState, type ReactNode } from 'react';
 import { Check, ChevronDown } from 'lucide-react-native';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { CompactAction, PrimaryButton, SecondaryButton } from '@/components/buttons';
 import { ChoiceSheet } from '@/components/choice-sheet';
 import { DesignSurface } from '@/components/design-surface';
 import { Screen, SupportingText } from '@/components/screen';
 import { TextField } from '@/components/text-field';
-import { controlSize, radius, space, typeScale } from '@/constants/theme';
 import { useAppTheme } from '@/navigation/app-theme';
 import { defaultCoverageMonth, matchingAccounts, resolveImportCoverage, type AccountChoice } from './account-matching';
 import { ProviderIdentity } from './provider-identity';
@@ -59,7 +60,7 @@ export function StatementAccountMatchView({ review, readOnly, onContinue, onCanc
         <Pressable accessibilityRole="button" accessibilityLabel={'Financial Account, ' + (selected?.label ?? 'Choose account')}
           accessibilityState={{ disabled, expanded: sheet }} disabled={disabled} onPress={() => setSheet(true)}
           style={{ minHeight: controlSize.field, flexDirection: 'row', alignItems: 'center', gap: space.rowGap, paddingHorizontal: space.cardGap,
-            borderColor: palette.fieldBorder, borderWidth: 1, borderRadius: radius.control }}>
+            borderColor: palette.fieldBorder, borderWidth: stroke.thin, borderRadius: radius.control }}>
           <Text style={{ flex: 1, color: palette.textPrimary, fontFamily: fonts.medium, fontSize: typeScale.body }}>{selected?.label ?? 'Choose account'}</Text>
           <ChevronDown size={typeScale.sectionTitle} color={palette.textSecondary} />
         </Pressable>

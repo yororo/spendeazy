@@ -1,3 +1,4 @@
+import { contentColumn, controlSize, iconSize, space, typeScale } from '@/constants/theme';
 import { InlineAlert } from '@/components/inline-alert';
 import { useEffect, useState } from 'react';
 import { List, TriangleAlert } from 'lucide-react-native';
@@ -5,7 +6,6 @@ import { BackHandler, ScrollView, Text, View, useWindowDimensions } from 'react-
 import Svg, { Circle } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CompactAction, PrimaryButton, SecondaryButton } from '@/components/buttons';
-import { space, typeScale } from '@/constants/theme';
 import { CenteredDialog } from '@/components/choice-sheet';
 import { CategoryIconMark } from '@/components/category-mark';
 import { CanvasBackground, DesignSurface } from '@/components/design-surface';
@@ -58,30 +58,30 @@ export function ImportConfirmationView({ controller: c, readOnly, onDiscard }: {
   const centerTotal = fontScale <= 1.2 && total.length <= 11;
   return <View style={{ flex: 1, backgroundColor: palette.canvas }}>
     <CanvasBackground />
-    <ScrollView contentInsetAdjustmentBehavior="never" automaticallyAdjustContentInsets={false} contentContainerStyle={{ paddingTop: insets.top + 14, paddingBottom: insets.bottom + 24, paddingHorizontal: 20, gap: 22 }}>
+    <ScrollView contentInsetAdjustmentBehavior="never" automaticallyAdjustContentInsets={false} contentContainerStyle={{ ...contentColumn, paddingTop: insets.top + space.cardGap, paddingBottom: insets.bottom + space.dialogInset, paddingHorizontal: space.section, gap: space.section }}>
       <ScreenHeader title="Import statement" />
-      <View accessibilityLabel="Step 3 of 3, Confirm" style={{ flexDirection: 'row', gap: 8 }}>
-        {['Select file', 'Update', 'Confirm'].map((label, index) => <View key={label} style={{ flex: 1, gap: 7 }}>
-          <View style={{ height: 3, backgroundColor: index === 2 ? palette.brandPrimary : palette.divider }} />
-          <Text style={{ fontSize: 12, fontFamily: fonts.medium, color: index === 2 ? palette.brandPrimary : palette.textSecondary }}>{label}</Text>
+      <View accessibilityLabel="Step 3 of 3, Confirm" style={{ flexDirection: 'row', gap: space.inline }}>
+        {['Select file', 'Update', 'Confirm'].map((label, index) => <View key={label} style={{ flex: 1, gap: space.compactInset }}>
+          <View style={{ height: controlSize.stepHeight, backgroundColor: index === 2 ? palette.brandPrimary : palette.divider }} />
+          <Text style={{ fontSize: typeScale.metadata, fontFamily: fonts.medium, color: index === 2 ? palette.brandPrimary : palette.textSecondary }}>{label}</Text>
         </View>)}
       </View>
-      <DesignSurface style={{ padding: 20, gap: 20 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <View accessible accessibilityLabel={`${statement.account.provider.toUpperCase()}, ${statement.account.format}${statementDate ? `. Statement date: ${statementDate}` : ''}`} style={{ flex: 1, gap: 4 }}>
+      <DesignSurface style={{ padding: space.section, gap: space.section }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.group }}>
+          <View accessible accessibilityLabel={`${statement.account.provider.toUpperCase()}, ${statement.account.format}${statementDate ? `. Statement date: ${statementDate}` : ''}`} style={{ flex: 1, gap: space.rowGap }}>
             <ProviderIdentity account={statement.account} showName={false} />
-            {statementDate ? <Text style={{ color: palette.textSecondary, fontFamily: fonts.regular, fontSize: 12 }}>{statementDate}</Text> : null}
+            {statementDate ? <Text style={{ color: palette.textSecondary, fontFamily: fonts.regular, fontSize: typeScale.metadata }}>{statementDate}</Text> : null}
           </View>
           <SpaceStatus readOnly />
         </View>
-        <View style={{ flexDirection: 'row', gap: 12 }}>
-          {[['Found', summary.found], ['Import', summary.included], ['Excluded', summary.excluded]].map(([label, count]) => <View key={label} accessible accessibilityLabel={`${label}: ${withThousandsSeparators(count)}`} style={{ flex: 1, alignItems: 'center', gap: 4 }}>
-            <Text style={{ color: palette.textPrimary, fontFamily: fonts.semibold, fontSize: 18 }}>{withThousandsSeparators(count)}</Text>
-            <Text style={{ color: palette.textSecondary, fontFamily: fonts.regular, fontSize: 12 }}>{String(label)}</Text>
+        <View style={{ flexDirection: 'row', gap: space.group }}>
+          {[['Found', summary.found], ['Import', summary.included], ['Excluded', summary.excluded]].map(([label, count]) => <View key={label} accessible accessibilityLabel={`${label}: ${withThousandsSeparators(count)}`} style={{ flex: 1, alignItems: 'center', gap: space.rowGap }}>
+            <Text style={{ color: palette.textPrimary, fontFamily: fonts.semibold, fontSize: typeScale.sectionTitle }}>{withThousandsSeparators(count)}</Text>
+            <Text style={{ color: palette.textSecondary, fontFamily: fonts.regular, fontSize: typeScale.metadata }}>{String(label)}</Text>
           </View>)}
         </View>
       </DesignSurface>
-      <View style={{ alignItems: 'center', gap: 14 }}>
+      <View style={{ alignItems: 'center', gap: space.cardGap }}>
         <View style={{ width: 224, height: 224 }}>
           <View accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           <Svg width={224} height={224} viewBox="0 0 224 224">
@@ -90,24 +90,24 @@ export function ImportConfirmationView({ controller: c, readOnly, onDiscard }: {
               strokeDasharray={`${s.fraction * 603.186} 603.186`} strokeDashoffset={-s.start * 603.186} rotation={-90} origin="112,112" />)}
           </Svg>
           </View>
-          {centerTotal ? <View style={{ position: 'absolute', top: 0, left: 22, right: 22, bottom: 0, justifyContent: 'center', alignItems: 'center', gap: 6 }}>
+          {centerTotal ? <View style={{ position: 'absolute', top: 0, left: 22, right: 22, bottom: 0, justifyContent: 'center', alignItems: 'center', gap: space.fieldLabelGap }}>
             <SupportingText>₱</SupportingText>
-            <Text accessibilityLabel={`Reviewed import total, ₱${total}`} style={{ color: palette.textPrimary, fontFamily: fonts.semibold, fontSize: 28 }}>{total}</Text>
+            <Text accessibilityLabel={`Reviewed import total, ₱${total}`} style={{ color: palette.textPrimary, fontFamily: fonts.semibold, fontSize: typeScale.pageTitle }}>{total}</Text>
             <SupportingText>to import</SupportingText>
           </View> : null}
         </View>
-        {!centerTotal ? <View style={{ alignItems: 'center', gap: 6 }}>
-          <Text accessibilityRole="header" style={{ color: palette.textPrimary, fontFamily: fonts.semibold, fontSize: 34 }}>{`₱${total}`}</Text>
+        {!centerTotal ? <View style={{ alignItems: 'center', gap: space.fieldLabelGap }}>
+          <Text accessibilityRole="header" style={{ color: palette.textPrimary, fontFamily: fonts.semibold, fontSize: typeScale.budgetAmount }}>{`₱${total}`}</Text>
           <SupportingText>Reviewed import total</SupportingText>
         </View> : null}
       </View>
-      <View style={{ gap: 16 }}>
-        {summary.categories.map(({ category, total }) => <View key={category.id} accessible accessibilityLabel={`${category.name}, ₱${formatAmount(total)}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      <View style={{ gap: space.cardInset }}>
+        {summary.categories.map(({ category, total }) => <View key={category.id} accessible accessibilityLabel={`${category.name}, ₱${formatAmount(total)}`} style={{ flexDirection: 'row', alignItems: 'center', gap: space.group }}>
           <CategoryIconMark iconKey={category.iconKey} colorKey={category.colorKey} />
           <View style={{ flex: 1 }}><BodyText>{category.name}</BodyText></View><BodyText>{`₱${formatAmount(total)}`}</BodyText>
         </View>)}
       </View>
-      <View accessibilityLiveRegion="polite" style={{ gap: 12 }}>
+      <View accessibilityLiveRegion="polite" style={{ gap: space.group }}>
         {confirmationWarnings(c.preview?.warnings ?? []).map(w => <View key={w.id} style={{ gap: space.rowGap }}>
           <InlineAlert tone="warning" title={w.type === 'probable_duplicate' ? 'Possible duplicates' : 'Check statement'} message={w.message} />
           {w.type === 'probable_duplicate' && w.sourceRowIds.length > 0 ? <>
@@ -119,12 +119,12 @@ export function ImportConfirmationView({ controller: c, readOnly, onDiscard }: {
             </View>) : null}
           </> : null}
         </View>)}
-        {c.message ? <View accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ gap: 8 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <TriangleAlert size={22} color={palette.stateNegative} accessible={false} />
-            <Text style={{ color: palette.stateNegative, fontFamily: fonts.semibold, fontSize: 15 }}>Import blocked</Text>
+        {c.message ? <View accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ gap: space.inline }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.inline }}>
+            <TriangleAlert size={iconSize.action} color={palette.stateNegative} accessible={false} />
+            <Text style={{ color: palette.stateNegative, fontFamily: fonts.semibold, fontSize: typeScale.button }}>Import blocked</Text>
           </View>
-          <Text style={{ color: palette.stateNegative, fontFamily: fonts.regular, fontSize: 15 }}>{c.message}</Text>
+          <Text style={{ color: palette.stateNegative, fontFamily: fonts.regular, fontSize: typeScale.button }}>{c.message}</Text>
         </View> : null}
         {readOnly ? <SupportingText>This destination is read-only. Your review remains available to inspect.</SupportingText> : null}
         {!c.canSend ? <SupportingText>Saving is unavailable.</SupportingText> : null}

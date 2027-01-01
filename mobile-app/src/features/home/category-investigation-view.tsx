@@ -1,3 +1,4 @@
+import { comparisonChart, radius, space } from '@/constants/theme';
 import { useState } from 'react';
 import { View } from 'react-native';
 import type { ReviewInvestigation } from '@/api/monthly-review-api-client';
@@ -37,13 +38,13 @@ export function CategoryInvestigationView({ data, window, onWindow, onExpense, a
       <ReviewText numeric>{peso(category.actual)} spent of {peso(category.allocated)}</ReviewText>
       {Number(category.exceptionalActual) > 0 ? <ReviewText kind="support">{peso(category.exceptionalActual)} marked exceptional</ReviewText> : null}
     </ReviewCard>
-    <View style={{ gap: 8 }}>
+    <View style={{ gap: space.inline }}>
       <ReviewText kind="title">Largest purchases</ReviewText>
       <ReviewCard>
         {shown.length ? shown.map((expense, index) => <View key={expense.id}>
           {index > 0 ? <Divider /> : null}
           <ReviewLink label={expense.description} onPress={() => onExpense(expense.id)}>
-            <View style={{ flex: 1, paddingVertical: 7 }}>
+            <View style={{ flex: 1, paddingVertical: space.compactInset }}>
               <ReviewText>{expense.description || 'Purchase'}</ReviewText>
               <ReviewText kind="support">{labelMonth(expense.expenseDate.slice(0, 7))} {Number(expense.expenseDate.slice(-2))}{expense.exceptional ? ' · Exceptional' : ''}</ReviewText>
             </View>
@@ -54,7 +55,7 @@ export function CategoryInvestigationView({ data, window, onWindow, onExpense, a
           onPress={() => setShowMore(open => !open)} /> : null}
       </ReviewCard>
     </View>
-    {comparison ? <View style={{ gap: 8 }}>
+    {comparison ? <View style={{ gap: space.inline }}>
       <ReviewText kind="title">What changed?</ReviewText>
       <ReviewCard>
         <Measure label="Measure" before={labelMonth(comparison.month)} after={labelMonth(month)} />
@@ -72,11 +73,11 @@ export function CategoryInvestigationView({ data, window, onWindow, onExpense, a
         </ReviewText>
       </ReviewCard>
     </View> : null}
-    <View style={{ gap: 8 }}>
+    <View style={{ gap: space.inline }}>
       <ReviewText kind="title">Monthly spending</ReviewText>
       <ReviewCard>
         <ReviewText kind="caption">Line marks the monthly budget · <ReviewText tone="negative" kind="caption">Over budget</ReviewText></ReviewText>
-        <View style={{ ...reviewRow, flexWrap: 'wrap', gap: 5 }}>
+        <View style={{ ...reviewRow, flexWrap: 'wrap', gap: space.fieldLabelGap }}>
           {(['6', '12', 'ytd'] as const).map(item => <CompactAction key={item} label={windows[item]} selected={window === item} onPress={() => onWindow(item)} />)}
         </View>
         {history.map(point => {
@@ -89,10 +90,10 @@ export function CategoryInvestigationView({ data, window, onWindow, onExpense, a
             : ', ' + coverageLabels[point.coverageStatus])} style={reviewRow}>
             <View style={{ minWidth: 40 }}><ReviewText kind="support">{caption}</ReviewText></View>
             {full ? <>
-              <View style={{ flex: 1, height: 10, borderRadius: 8, backgroundColor: palette.meterTrack, flexDirection: 'row' }}>
-                <View style={{ width: (Math.min(actual, budget) / maximum * 100) + '%' as `${number}%`, borderRadius: 8, backgroundColor: palette.spendingMeter }} />
-                <View style={{ width: (Math.max(actual - budget, 0) / maximum * 100) + '%' as `${number}%`, borderRadius: 8, backgroundColor: palette.meterExcess }} />
-                {budget > 0 ? <View style={{ position: 'absolute', left: (budget / maximum * 100) + '%' as `${number}%`, top: -2, height: 14, width: 2, backgroundColor: palette.textSecondary }} /> : null}
+              <View style={{ flex: 1, height: comparisonChart.meterHeight, borderRadius: radius.badge, backgroundColor: palette.meterTrack, flexDirection: 'row' }}>
+                <View style={{ width: (Math.min(actual, budget) / maximum * 100) + '%' as `${number}%`, borderRadius: radius.badge, backgroundColor: palette.spendingMeter }} />
+                <View style={{ width: (Math.max(actual - budget, 0) / maximum * 100) + '%' as `${number}%`, borderRadius: radius.badge, backgroundColor: palette.meterExcess }} />
+                {budget > 0 ? <View style={{ position: 'absolute', left: (budget / maximum * 100) + '%' as `${number}%`, top: -2, height: 14, width: comparisonChart.markerWidth, backgroundColor: palette.textSecondary }} /> : null}
               </View>
               <View style={{ width: '26%', alignItems: 'flex-end' }}><ReviewText kind="support" numeric tone={actual > budget ? 'negative' : undefined}>{peso(point.category.actual)}</ReviewText></View>
             </> : <ReviewText kind="support" grow>{point.coverageStatus === 'in_progress' ? 'In progress' : 'No complete coverage'}</ReviewText>}

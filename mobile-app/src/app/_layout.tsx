@@ -4,11 +4,11 @@ import { Stack } from 'expo-router/stack';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
-import { Text, View } from 'react-native';
+import { Text, useColorScheme, View } from 'react-native';
 
 import { SignInTransitionProvider, useSignInTransition } from '@/features/auth/sign-in-transition';
 
-import { palette, typeScale } from '@/constants/theme';
+import { paletteFor, space, typeScale } from '@/constants/theme';
 import { useAppTheme } from '@/navigation/app-theme';
 import { AppearanceGate } from '@/navigation/appearance-gate';
 import { observeAuthUser, useSessionSnapshot, session as sessionOwner } from '@/application/session-runtime';
@@ -115,17 +115,18 @@ function ClerkConfiguration() {
 }
 
 function CenteredMessage({ children }: { children: ReactNode }) {
+  const colors = paletteFor(useColorScheme() === 'dark' ? 'dark' : 'light');
   return (
     <View
       style={{
         flex: 1,
-        backgroundColor: palette.light.canvas,
+        backgroundColor: colors.canvas,
         justifyContent: 'center',
-        padding: 24,
+        padding: space.dialogInset,
       }}>
       <Text
         selectable
-        style={{ color: palette.light.textPrimary, fontSize: typeScale.body }}>
+        style={{ color: colors.textPrimary, fontSize: typeScale.body }}>
         {children}
       </Text>
     </View>

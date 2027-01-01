@@ -1,7 +1,8 @@
+import { controlSize, iconSize, numericText, space, stroke, typeScale } from '@/constants/theme';
+import { Pressable } from '@/components/pressable';
 import { ChevronRight } from 'lucide-react-native';
 import type { ReactNode } from 'react';
-import { Pressable, Text, View } from 'react-native';
-import { controlSize, numericText, space, typeScale } from '@/constants/theme';
+import { Text, View } from 'react-native';
 import { CategoryIconMark } from '@/components/category-mark';
 import { DesignSurface } from '@/components/design-surface';
 import { CATEGORY_COLOR_VALUES, CATEGORY_ICON_COMPONENTS } from '@/features/categories/category-catalog';
@@ -62,10 +63,10 @@ export function ReviewLink({ label, onPress, children }: { label: string; onPres
 export function ReviewCategoryIcon({ category }: { category: Category }) {
   const icon = category.iconKey && Object.hasOwn(CATEGORY_ICON_COMPONENTS, category.iconKey) ? category.iconKey as keyof typeof CATEGORY_ICON_COMPONENTS : 'shapes';
   const color = category.colorKey && Object.hasOwn(CATEGORY_COLOR_VALUES, category.colorKey) ? category.colorKey as keyof typeof CATEGORY_COLOR_VALUES : 'teal';
-  return <CategoryIconMark iconKey={icon} colorKey={color} size={17} />;
+  return <CategoryIconMark iconKey={icon} colorKey={color} size={iconSize.button} />;
 }
 
 export function Divider() {
   const { palette } = useAppTheme();
-  return <View style={{ height: 1, backgroundColor: palette.sharedCardBorder }} />;
+  return <View style={{ height: stroke.thin, backgroundColor: palette.divider }} />;
 }

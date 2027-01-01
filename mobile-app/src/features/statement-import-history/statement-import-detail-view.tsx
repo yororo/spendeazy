@@ -1,3 +1,4 @@
+import { contentColumn, space, typeScale } from '@/constants/theme';
 import { LoadError } from '@/components/inline-alert';
 import { PullRefreshControl } from '@/components/pull-refresh-control';
 import { displayMoneyAmount } from '../../navigation/money-amount';
@@ -10,7 +11,6 @@ import { SecondaryButton } from "@/components/buttons";
 import { CanvasBackground, DesignSurface } from "@/components/design-surface";
 import { BodyText, StackGap, SupportingText } from "@/components/screen";
 import { ScreenHeader } from "@/components/screen-header";
-import { space, typeScale } from "@/constants/theme";
 import { useAppTheme } from "@/navigation/app-theme";
 import { spaceIdentityLabel } from "@/application/spaces/active-space";
 import type { useStatementImportDetail } from "./use-statement-import-detail";
@@ -50,9 +50,10 @@ export function StatementImportDetailView({
         data={expanded ? (d?.rows ?? []) : []}
         keyExtractor={(row) => row.sourceRowId}
         contentContainerStyle={{
+          ...contentColumn,
           paddingTop: insets.top + space.cardGap,
           paddingHorizontal: space.screenHorizontal,
-          paddingBottom: insets.bottom + 24,
+          paddingBottom: insets.bottom + space.dialogInset,
           gap: space.cardGap,
         }}
         refreshControl={
@@ -103,7 +104,7 @@ export function StatementImportDetailView({
                   <SupportingText>{`Statement date: ${d.statementDate ?? "Unavailable"}`}</SupportingText>
                   <SupportingText>{`History dates: ${d.historyFromDate ?? "Unavailable"} to ${d.historyToDate ?? "Unavailable"}`}</SupportingText>
                   <SupportingText>{`Confirmed ${manilaTime(d.importedAt)} · Asia/Manila`}</SupportingText>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.contentGap }}>
                     <PersonAvatar name={c.importer} photoUrl={c.importerPhoto} />
                     <View style={{ flex: 1 }}><BodyText>{`Imported by ${c.importer}`}</BodyText></View>
                   </View>

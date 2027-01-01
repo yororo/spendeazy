@@ -1,6 +1,8 @@
+import { controlSize, iconSize, space } from '@/constants/theme';
+import { Pressable } from '@/components/pressable';
 import { useState } from 'react';
 import { ChevronDown, ChevronRight, CircleAlert, Target } from 'lucide-react-native';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { CompactAction, PrimaryButton, SecondaryButton } from '@/components/buttons';
 import { ChoiceSheet } from '@/components/choice-sheet';
 import { monthTitle } from '@/features/coverage/month-picker-sheet';
@@ -27,7 +29,7 @@ export function FindingsView({ report, initialFilter = 'all', onCategory, onStar
   const categories = new Map(report.categories.map(category => [category.categoryId, category]));
   return <>
     <ReviewText kind="support">{monthTitle(report.month)} · {report.findings.length} {report.findings.length === 1 ? 'finding' : 'findings'}{critical ? ' · ' + critical + ' critical' : ''}</ReviewText>
-    <View style={{ ...reviewRow, flexWrap: 'wrap', gap: 5 }}>
+    <View style={{ ...reviewRow, flexWrap: 'wrap', gap: space.fieldLabelGap }}>
       {(['all', ...severities] as const).map(severity =>
         <CompactAction key={severity} label={labels[severity]} selected={severity === filter} onPress={() => setFilter(severity)} />,
       )}
@@ -36,7 +38,7 @@ export function FindingsView({ report, initialFilter = 'all', onCategory, onStar
     {severities.map(severity => {
       const rows = filterFindings(visible, severity);
       if (!rows.length) return null;
-      return <View key={severity} style={{ gap: 8 }}>
+      return <View key={severity} style={{ gap: space.inline }}>
         <ReviewText kind="title" tone={tones[severity]}>{labels[severity]} · {rows.length}</ReviewText>
         <ReviewCard>{rows.map((finding, index) => {
           const ids = finding.categoryIds;
@@ -46,16 +48,16 @@ export function FindingsView({ report, initialFilter = 'all', onCategory, onStar
           const Chevron = open ? ChevronDown : ChevronRight;
           const EvidenceIcon = severity === 'opportunity' ? Target : CircleAlert;
           const groupLabel = finding.kind === 'near-limit' ? 'Near their limits' : summaries[finding.kind];
-          return <View key={key} style={{ gap: 7 }}>
+          return <View key={key} style={{ gap: space.compactInset }}>
             {index > 0 ? <Divider /> : null}
             <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setExpanded(previous => {
               const next = new Set(previous);
               if (next.has(key)) next.delete(key);
               else next.add(key);
               return next;
-            })} style={{ ...reviewRow, minHeight: 48 }}>
-              {category ? <ReviewCategoryIcon category={category} /> : <EvidenceIcon size={23} color={palette.brandPrimary} />}
-              <View style={{ flex: 1, gap: 3 }}>
+            })} style={{ ...reviewRow, minHeight: controlSize.minimumTarget }}>
+              {category ? <ReviewCategoryIcon category={category} /> : <EvidenceIcon size={iconSize.action} color={palette.brandPrimary} />}
+              <View style={{ flex: 1, gap: space.rowGap }}>
                 <View style={reviewSplit}>
                   <ReviewText grow>{category?.name ?? groupLabel}</ReviewText>
                   {category && finding.kind === 'overrun' ? <ReviewText tone="negative" numeric>+{peso(category.variance)}</ReviewText> : null}
@@ -65,9 +67,9 @@ export function FindingsView({ report, initialFilter = 'all', onCategory, onStar
                 </View>
                 <ReviewText kind="support">{category ? summaries[finding.kind] : ids.length + ' categories'}</ReviewText>
               </View>
-              <Chevron accessible={false} size={16} color={palette.textSecondary} />
+              <Chevron accessible={false} size={iconSize.inline} color={palette.textSecondary} />
             </Pressable>
-            {open ? <View style={{ gap: 8 }}>
+            {open ? <View style={{ gap: space.inline }}>
               {finding.explanations.map((explanation, number) => <ReviewText key={number} kind="support">{formatFindingEvidence(explanation)}</ReviewText>)}
               {category ? <><PrimaryButton label="Investigate" onPress={() => onCategory(category.categoryId)} />
                   {onStartHabit ? <SecondaryButton label="Work on this habit" onPress={() => onStartHabit(category.categoryId)} /> : null}</>

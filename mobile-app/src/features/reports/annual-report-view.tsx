@@ -1,13 +1,14 @@
+import { comparisonChart, controlSize, numericText, radius, space, typeScale } from '@/constants/theme';
+import { Pressable } from '@/components/pressable';
 import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { useState } from 'react';
-import { Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { Text, useWindowDimensions, View } from 'react-native';
 
 import type { AnnualReport } from '@/api/monthly-review-api-client';
 import { CompactAction } from '@/components/buttons';
 import { ChoiceSheet } from '@/components/choice-sheet';
 import { DesignSurface } from '@/components/design-surface';
 import { InlineAlert } from '@/components/inline-alert';
-import { comparisonChart, controlSize, numericText, radius, space, typeScale } from '@/constants/theme';
 import { monthTitle } from '@/features/coverage/month-picker-sheet';
 import { absolutePeso, Divider, peso, ReviewCard, ReviewLink, ReviewText, reviewSplit } from '@/features/home/monthly-review-ui';
 import { useAppTheme } from '@/navigation/app-theme';
@@ -158,7 +159,7 @@ export function AnnualReportView({ mode, year, report, categoryId, onMode, onYea
     {report && summary ? <>
       {!showCategories ? <CompactAction label={category?.name ?? 'All categories'} wrapLabel onPress={() => setChoice('category')}
         icon={<ChevronDown size={typeScale.body} color={palette.textPrimary} />} /> : null}
-      {forecast || report.completeMonthCount > 0 ? <DesignSurface style={{ padding: space.cardInset, gap: space.fieldLabelGap, backgroundColor: palette.selectedSpace, borderWidth: 0 }}>
+      {forecast || report.completeMonthCount > 0 ? <DesignSurface style={{ padding: space.cardInset, gap: space.fieldLabelGap, backgroundColor: palette.selectedSpace, borderColor: palette.selectedSpaceBorder }}>
         {forecast ? <>
           <ReviewText kind="support">Annual allocation</ReviewText>
           <Text style={{ color: palette.textPrimary, fontFamily: fonts.semibold, fontSize: typeScale.budgetAmount, ...numericText }}>{peso(summary.forecastAllocated)}</Text>

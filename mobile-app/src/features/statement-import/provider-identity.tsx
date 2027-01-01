@@ -1,7 +1,7 @@
+import { providerLogoSize, space, typeScale } from '@/constants/theme';
 import { Image } from 'expo-image';
 import { Wallet } from 'lucide-react-native';
 import { Text, View } from 'react-native';
-import { providerLogoSize } from '@/constants/theme';
 import { useAppTheme } from '@/navigation/app-theme';
 import type { ImportAccount } from './import-model';
 
@@ -37,12 +37,12 @@ export function ProviderIdentity({ account, showName = true, networkPlacement = 
 }) {
   const { palette, fonts } = useAppTheme();
   const network = account.statementType === 'credit-card' ? networkLogos[account.format] : null;
-  return <View style={{ gap: 4 }}>
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: networkPlacement === 'trailing' ? 'space-between' : 'flex-start', gap: 8 }}>
+  return <View style={{ gap: space.rowGap }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: networkPlacement === 'trailing' ? 'space-between' : 'flex-start', gap: space.inline }}>
       <ProviderLogo provider={account.provider} height={logoHeight} />
       {network ? <Image source={network.source} contentFit="contain" accessible accessibilityLabel={network.label} style={{ height: logoHeight, aspectRatio: network.aspectRatio }} />
         : account.statementType === 'e-wallet' ? <Wallet size={logoHeight} color={palette.textSecondary} accessibilityLabel="E-wallet" accessible /> : null}
     </View>
-    {showName ? <Text style={{ color: palette.textSecondary, fontFamily: fonts.medium, fontSize: 13 }}>{`${providerNames[account.provider]} ${account.format === 'e-wallet' ? 'E-wallet' : account.format.toUpperCase()}`}</Text> : null}
+    {showName ? <Text style={{ color: palette.textSecondary, fontFamily: fonts.medium, fontSize: typeScale.supporting }}>{`${providerNames[account.provider]} ${account.format === 'e-wallet' ? 'E-wallet' : account.format.toUpperCase()}`}</Text> : null}
   </View>;
 }

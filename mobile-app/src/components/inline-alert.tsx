@@ -1,7 +1,8 @@
+import { alertStyle, controlSize, radius, space, typeScale } from '@/constants/theme';
+import { Pressable } from '@/components/pressable';
 import { ChevronDown, ChevronUp, CircleAlert, CircleCheck, Info, RefreshCw, TriangleAlert } from 'lucide-react-native';
 import { type ReactNode, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
-import { alertStyle, controlSize, radius, space, typeScale } from '@/constants/theme';
+import { Text, View } from 'react-native';
 import { useAppTheme } from '@/navigation/app-theme';
 
 const variants = {

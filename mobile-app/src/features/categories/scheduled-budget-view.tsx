@@ -1,7 +1,9 @@
+import { controlSize, iconSize, numericText, space, stroke, typeScale } from '@/constants/theme';
+import { Pressable } from '@/components/pressable';
 import { InlineAlert, LoadError } from '@/components/inline-alert';
 import { useState, type ReactNode } from 'react';
 import { ChevronDown, ChevronLeft, ChevronRight, Plus } from 'lucide-react-native';
-import { Pressable, Switch, Text, View } from 'react-native';
+import { Switch, Text, View } from 'react-native';
 import type { BudgetPlanCategory, BudgetPreview, BudgetRevision, BudgetSchedule } from '@/api/categories-api-client';
 import { CompactAction, PrimaryButton, SecondaryButton } from '@/components/buttons';
 import { CategoryIconMark } from '@/components/category-mark';
@@ -10,7 +12,6 @@ import { DesignSurface } from '@/components/design-surface';
 import { Screen } from '@/components/screen';
 import { ListSkeleton } from '@/components/skeleton';
 import { TextField } from '@/components/text-field';
-import { controlSize, numericText, space, typeScale } from '@/constants/theme';
 import { useAppTheme } from '@/navigation/app-theme';
 
 const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -41,7 +42,7 @@ export function BudgetText({ children, kind = 'body' }: { children: ReactNode; k
     style={{ flexShrink: 1,
       color: kind === 'muted' ? palette.textSecondary : kind === 'error' ? palette.stateNegative : palette.textPrimary,
       fontFamily: ['title', 'total', 'amount'].includes(kind) ? fonts.semibold : fonts.medium,
-      fontSize: kind === 'total' ? 29 : kind === 'title' ? typeScale.sectionTitle : kind === 'muted' ? 14 : kind === 'amount' ? 18 : typeScale.body,
+      fontSize: kind === 'total' ? typeScale.pageTitle : kind === 'title' ? typeScale.sectionTitle : kind === 'muted' ? typeScale.supporting : kind === 'amount' ? typeScale.sectionTitle : typeScale.body,
       ...(['amount', 'total'].includes(kind) ? numericText : {}),
     }}>{children}</Text>;
 }
@@ -50,7 +51,7 @@ function SelectField<T extends string>({ label, value, choices, onChange, disabl
   label: string; value: T; choices: readonly { value: T; label: string }[]; onChange: (value: T) => void; disabled?: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  return <View style={{ gap: 3 }}>
+  return <View style={{ gap: space.rowGap }}>
     <BudgetText kind="muted">{label}</BudgetText>
     <SecondaryButton label={choices.find(choice => choice.value === value)?.label ?? label}
       icon={ChevronDown} disabled={disabled} onPress={() => setOpen(true)} />
@@ -66,12 +67,12 @@ function MonthControl({ label, value, onChange, disabled }: { label: string; val
   const { palette } = useAppTheme();
   return <>
     <View style={rowStyle}>
-      <CompactAction variant="icon" label={'Previous ' + label.toLowerCase()} icon={<ChevronLeft size={20} color={palette.textPrimary} />}
+      <CompactAction variant="icon" label={'Previous ' + label.toLowerCase()} icon={<ChevronLeft size={iconSize.standard} color={palette.textPrimary} />}
         disabled={disabled} onPress={() => onChange(shiftBudgetMonth(value, -1))} />
       <View style={{ flex: 1 }}>
         <SecondaryButton label={budgetMonthLabel(value)} disabled={disabled} onPress={() => setDraft(value)} />
       </View>
-      <CompactAction variant="icon" label={'Next ' + label.toLowerCase()} icon={<ChevronRight size={20} color={palette.textPrimary} />}
+      <CompactAction variant="icon" label={'Next ' + label.toLowerCase()} icon={<ChevronRight size={iconSize.standard} color={palette.textPrimary} />}
         disabled={disabled} onPress={() => onChange(shiftBudgetMonth(value, 1))} />
     </View>
     <ChoiceSheet title={label} visible={draft !== null} onDismiss={() => setDraft(null)} showClose>
@@ -124,14 +125,14 @@ export function BudgetPlanView({ rows, month, onMonth, loading, error, onRetry, 
     const amount = next?.amount ?? item.total;
     return <Pressable accessibilityRole="button" key={item.category.id}
       onPress={() => onOpen(item.category.id, next?.month ?? month)}
-      style={{ ...rowStyle, minHeight: controlSize.minimumTarget, paddingVertical: 8, borderTopWidth: 1, borderColor: palette.divider }}>
-      <CategoryIconMark iconKey={item.category.iconKey} colorKey={item.category.colorKey} size={31} />
+      style={{ ...rowStyle, minHeight: controlSize.minimumTarget, paddingVertical: space.inline, borderTopWidth: stroke.thin, borderColor: palette.divider }}>
+      <CategoryIconMark iconKey={item.category.iconKey} colorKey={item.category.colorKey} size={iconSize.large} />
       <View style={{ flex: 1 }}>
         <BudgetText>{item.category.name}</BudgetText>
         {detail ? <BudgetText kind="muted">{detail}</BudgetText> : null}
       </View>
       <BudgetText>{amount === '0.00' ? '—' : pesos(amount)}</BudgetText>
-      <ChevronRight size={15} color={palette.textSecondary} accessible={false} />
+      <ChevronRight size={iconSize.inline} color={palette.textSecondary} accessible={false} />
     </Pressable>;
   }
   const section = (title: string, items: BudgetPlanCategory[]) => items.length ? <DesignSurface style={cardStyle}>
@@ -150,7 +151,7 @@ export function BudgetPlanView({ rows, month, onMonth, loading, error, onRetry, 
         <BudgetText kind="total">{pesos(decimal(monthlyTotal + scheduledTotal))}</BudgetText>
         <View style={{ ...rowStyle, justifyContent: 'space-between' }}><BudgetText>Monthly</BudgetText><BudgetText>{pesos(decimal(monthlyTotal))}</BudgetText></View>
         <View style={{ ...rowStyle, justifyContent: 'space-between' }}><BudgetText>Scheduled</BudgetText><BudgetText>{pesos(decimal(scheduledTotal))}</BudgetText></View>
-        {onForecast ? <CompactAction variant="quiet" label="Annual forecast" icon={<ChevronRight size={16} color={palette.brandPrimary} />} onPress={onForecast} /> : null}
+        {onForecast ? <CompactAction variant="quiet" label="Annual forecast" icon={<ChevronRight size={iconSize.inline} color={palette.brandPrimary} />} onPress={onForecast} /> : null}
       </DesignSurface>
       <View style={{ ...rowStyle, flexWrap: 'wrap' }}>
         <CompactAction label="This month" selected={!all} onPress={() => { setAll(false); setUpcomingOpen(false); }} />
@@ -162,7 +163,7 @@ export function BudgetPlanView({ rows, month, onMonth, loading, error, onRetry, 
       {upcoming.length > 0 ? <DesignSurface style={cardStyle}>
         <Pressable accessibilityRole="button" accessibilityState={{ expanded: upcomingOpen }} onPress={() => setUpcomingOpen(!upcomingOpen)}
           style={{ ...rowStyle, minHeight: controlSize.minimumTarget }}>
-          {upcomingOpen ? <ChevronDown size={17} color={palette.textSecondary} /> : <ChevronRight size={17} color={palette.textSecondary} />}
+          {upcomingOpen ? <ChevronDown size={iconSize.button} color={palette.textSecondary} /> : <ChevronRight size={iconSize.button} color={palette.textSecondary} />}
           <BudgetText kind="title">{'Upcoming · ' + upcoming.length}</BudgetText>
         </Pressable>
         {upcomingOpen ? <>
@@ -192,7 +193,7 @@ export function ScheduleFields({ schedule, onChange, disabled }: {
     {schedule.frequency === 'annual' ? <SelectField label="Payment month" value={String(schedule.months[0] ?? '')}
       choices={monthNames.map((label, index) => ({ value: String(index + 1), label }))} disabled={disabled}
       onChange={(value) => onChange({ ...schedule, months: [Number(value)] })} /> : null}
-    {schedule.frequency === 'selected' ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4 }}>
+    {schedule.frequency === 'selected' ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.rowGap }}>
       {monthNames.map((label, index) => {
         const selected = schedule.months.includes(index + 1);
         return <CompactAction key={label} label={label.slice(0, 3)} accessibilityLabel={label} selected={selected} disabled={disabled}
@@ -203,8 +204,8 @@ export function ScheduleFields({ schedule, onChange, disabled }: {
     <MonthControl label="Effective month" value={schedule.effectiveMonth} disabled={disabled}
       onChange={(effectiveMonth) => onChange({ ...schedule, effectiveMonth })} />
     <Pressable accessibilityRole="button" accessibilityState={{ expanded: advanced }} onPress={() => setAdvanced(!advanced)}
-      style={{ ...rowStyle, minHeight: controlSize.minimumTarget, borderTopWidth: 1, borderColor: palette.divider }}>
-      {advanced ? <ChevronDown size={17} color={palette.textSecondary} /> : <ChevronRight size={17} color={palette.textSecondary} />}
+      style={{ ...rowStyle, minHeight: controlSize.minimumTarget, borderTopWidth: stroke.thin, borderColor: palette.divider }}>
+      {advanced ? <ChevronDown size={iconSize.button} color={palette.textSecondary} /> : <ChevronRight size={iconSize.button} color={palette.textSecondary} />}
       <BudgetText>Advanced settings</BudgetText>
     </Pressable>
     {advanced ? <>
@@ -240,7 +241,7 @@ export function BudgetReviewView({ name, description, preview, historical, space
   }
   return <Screen key="review-budget" title="Review changes" onBack={onBack} headerAccessory={spaceStatus}>
     <BudgetText>{name + ' · ' + description}</BudgetText>
-    {preview.affectedMonths.map(row => <DesignSurface key={row.month} style={{ ...cardStyle, gap: 8 }}>
+    {preview.affectedMonths.map(row => <DesignSurface key={row.month} style={{ ...cardStyle, gap: space.inline }}>
       <BudgetText kind="title">{budgetMonthLabel(row.month)}</BudgetText>
       <BudgetText kind="muted">Category allocation</BudgetText>
       <BudgetText kind="total">{pesos(row.before.total) + ' → ' + pesos(row.after.total)}</BudgetText>
@@ -322,7 +323,7 @@ export function BudgetEditorView({ item, month, spaceStatus, editable, onBack, o
     spaceStatus={spaceStatus} onBack={onClearPreview} onCancel={onBack} onConfirm={onConfirm} busy={busy} error={error} />;
 
   return <Screen title={item.category.name} onBack={onBack} headerAccessory={spaceStatus}>
-    <DesignSurface style={{ ...cardStyle, gap: 12 }}>
+    <DesignSurface style={{ ...cardStyle, gap: space.group }}>
       <BudgetText kind="muted">{budgetMonthLabel(month) + ' · ' + scheduleLabel(item.version)}</BudgetText>
       <BudgetText kind="total">{pesos(item.total)}</BudgetText>
       {details ? <BudgetText kind="muted">{details}</BudgetText> : null}
